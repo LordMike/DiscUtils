@@ -228,7 +228,7 @@ For example, a test fixture object whose stream is always supplied by its initia
 
 ## 8. Testing and review evidence (required)
 
-Place format tests below [Tests/LibraryTests](Tests/LibraryTests). Reuse shared filesystem and disk test patterns when applicable, and register suitable new instances with shared test data sources where practical. Review the current test project, shared test build properties and CI workflows before choosing test commands or target frameworks.
+Place format tests below [Tests/LibraryTests](Tests/LibraryTests). The exception is the corpus of independently made images: a format with such a set has a `Tests/CorpusTests.<format>` project over [Tests/CorpusTests](Tests/CorpusTests), see [BUILD.md](BUILD.md#corpus-sets). Reuse shared filesystem and disk test patterns when applicable, and register suitable new instances with shared test data sources where practical. Review the current test project, shared test build properties and CI workflows before choosing test commands or target frameworks.
 
 Include applicable coverage for:
 

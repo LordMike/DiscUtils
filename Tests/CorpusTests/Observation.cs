@@ -1,0 +1,395 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using System.Threading;
+
+namespace CorpusTests;
+
+/// <summary>Something that went wrong beside the plain errors of objects: hang, crash, timeout, loop or memory, and the operation and object it happened at.</summary>
+/// <param name="Kind">One of these words, or "refused" for the exception of a reader that does not open the volume.</param>
+/// <param name="Operation">mount, or one of <see cref="Observation.Step" />.</param>
+/// <param name="Path">The path of the object, or "volume".</param>
+/// <param name="What">What happened, for the report.</param>
+public sealed record ReadEvent(string Kind, string Operation, string Path, string What);
+
+/// <summary>An object of a listing, or of a change to it.</summary>
+/// <param name="Path">Its path. More than one can have it.</param>
+/// <param name="Type">Its type, or null where a change does not say it.</param>
+/// <param name="Size">Its size, or null.</param>
+/// <param name="Content">The hash and the holes, or null.</param>
+/// <param name="VolumeId">The ID of a logical volume.</param>
+public sealed record ExpectedObject(string Path, string? Type, long? Size, JsonObject? Content, string? VolumeId);
+
+/// <summary>
+/// What a reader gives of a volume, in the form of the listing: the volume's fields, then a line for each object. It is written out as it
+/// grows, with the name of each operation before it runs, so that a reader that hangs or dies leaves all that it gave and the place.
+/// </summary>
+public sealed class Observation
+{
+    /// <summary>The operation that opens the volume, whose path is <see cref="VolumePath" />.</summary>
+    internal const string Mount = "mount";
+
+    internal const string VolumePath = "volume";
+
+    internal const string Done = "# done";
+
+    /// <summary>How much is read of a file or volume for which no answer has a content: enough to see that it can be read.</summary>
+    private const long UnknownContentLimit = 2L << 30;
+
+    private const int HoleSample = 64 << 10;
+
+    private const int HolesSampled = 64;
+
+    private readonly TextWriter _output;
+    private readonly Dictionary<(string, string), string> _skip;
+    private readonly ILookup<string, ExpectedObject> _expectedByPath;
+    private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
+    private readonly int _limit;
+    private JsonObject? _current;
+    private int _count;
+    private long _progress = Environment.TickCount64;
+
+    internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output)
+    {
+        _output = output;
+        _skip = skip.DistinctBy(e => (e.Operation, e.Path)).ToDictionary(e => (e.Operation, e.Path), e => $"{e.Kind}: {e.What}");
+        Expected = ExpectedObjects(format, fixture);
+        _expectedByPath = Expected.ToLookup(e => e.Path);
+        _expectedByFolder = new(() => Expected.ToLookup(e => FolderOf(e.Path)));
+        _limit = 4 * Expected.Count + 10_000;
+        _current = Volume;
+    }
+
+    /// <summary>The volume's fields.</summary>
+    public JsonObject Volume { get; } = [];
+
+    /// <summary>
+    /// The objects of the listing that the reader may give, and those that the expect block gives a line or a value. A hint for a shim: which parts of a file are
+    /// holes, or what the path of an object is that the reader names only in part. What the reader gives must not be taken from it.
+    /// </summary>
+    public IReadOnlyList<ExpectedObject> Expected { get; }
+
+    /// <summary>Whether the reader has given far more objects than there are.</summary>
+    internal bool IsFull => _count > _limit;
+
+    internal int Limit => _limit;
+
+    /// <summary>What runs, or ran last.</summary>
+    internal (string Operation, string Path) Place { get; private set; } = (Mount, VolumePath);
+
+    /// <summary>When the reader last got on, in the time of <see cref="Environment.TickCount64" />.</summary>
+    internal long LastProgress => Volatile.Read(ref _progress);
+
+    /// <summary>Adds an object. The one before it is complete then. A path may be added more than once.</summary>
+    public JsonObject Add(string path)
+    {
+        WriteCurrent();
+        _count++;
+        return _current = new JsonObject { ["path"] = path };
+    }
+
+    /// <summary>
+    /// Runs one operation on the reader. An exception becomes an error of the object, and false is returned. The operation is one of those
+    /// that the guide counts: lstat for the type and the metadata, readdir, open, read, readlink.
+    /// </summary>
+    public bool Step(string operation, JsonObject line, Action action)
+    {
+        var path = line == Volume ? VolumePath : Judge.PathOf(line);
+        if (_skip.TryGetValue((operation, path), out var reason))
+        {
+            Fail(line, operation, reason);
+            return false;
+        }
+
+        Begin(operation, path);
+        try
+        {
+            action();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Fail(line, operation, Text(e));
+            if (e is OutOfMemoryException)
+            {
+                Report("memory", operation, path, e.Message);
+            }
+
+            return false;
+        }
+        finally
+        {
+            Progress();
+        }
+    }
+
+    /// <summary>Gives the object an error at an operation.</summary>
+    public void Fail(JsonObject line, string operation, string what)
+    {
+        if (line["errors"] is not JsonObject errors)
+        {
+            line["errors"] = errors = [];
+        }
+
+        errors[operation] = what;
+    }
+
+    /// <summary>Reports that the reader goes round in circles at a folder.</summary>
+    public void Loop(string path, string what) => Report("loop", "readdir", path, what);
+
+    /// <summary>
+    /// Reads the object and sets its content: the SHA-256 of what is outside the holes that the listing has for it. The holes may be
+    /// enormous, so of them only samples are read, which have to be zero.
+    /// </summary>
+    public void Content(JsonObject line, Func<Stream> open)
+    {
+        Stream? stream = null;
+        if (Step("open", line, () => stream = open()))
+        {
+            using (stream)
+            {
+                Step("read", line, () => line["content"] = Hash(line, stream!));
+            }
+        }
+    }
+
+    /// <summary>A time in the form of the listing.</summary>
+    public static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", CultureInfo.InvariantCulture) + "00Z";
+
+    /// <summary>Opens the volume. False: the reader refuses it.</summary>
+    internal bool TryOpen<T>(Func<T> open, [MaybeNullWhen(false)] out T reader)
+    {
+        Begin(Mount, VolumePath);
+        try
+        {
+            reader = open();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Report(e is OutOfMemoryException ? "memory" : "refused", Mount, VolumePath, Text(e));
+            reader = default;
+            return false;
+        }
+        finally
+        {
+            Progress();
+        }
+    }
+
+    internal void WriteCurrent()
+    {
+        if (_current is { } line)
+        {
+            _current = null;
+            Write(line == Volume ? new JsonObject { ["volume"] = line.DeepClone() }.ToJsonString() : WithPath(line));
+        }
+    }
+
+    // The path is written apart: it can have half pairs.
+    private static string WithPath(JsonObject line)
+    {
+        var rest = line.DeepClone().AsObject();
+        rest.Remove("path");
+        var text = rest.ToJsonString();
+        return $"{{\"path\":{HalfPairs.ToJson(Judge.PathOf(line))}{(rest.Count > 0 ? "," : "")}{text[1..]}";
+    }
+
+    internal void Report(string kind, string operation, string path, string what) =>
+        Write($"! {HalfPairs.ToJson(new ReadEvent(kind, operation, path, what))}");
+
+    internal void Write(string line)
+    {
+        // The watchdog writes too.
+        lock (_output)
+        {
+            // The tab is the sign of a whole line: the process can end while it writes. In JSON a tab is escaped.
+            _output.Write(line + "\t\n");
+            _output.Flush();
+        }
+    }
+
+    internal static string Text(Exception e) => $"{e.GetType().Name}: {e.Message}";
+
+    private static List<ExpectedObject> ExpectedObjects(ICorpusFormat format, Fixture fixture)
+    {
+        // A value for an object of the listing becomes an object of its own, with the size that goes with it when it says one.
+        var changes = (fixture.Expect["right"] as JsonArray ?? [])
+            .Concat(fixture.Expect["cases"]!.AsArray().SelectMany(entry => entry!["lenient"] as JsonArray ?? []))
+            .Select(change => change!.AsObject());
+
+        // Listings can have more than a million objects, most of them with one of a few contents.
+        var contents = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        ExpectedObject ObjectOf(string path, JsonObject line)
+        {
+            JsonObject? content = null;
+            if (line["content"] is JsonObject given && given.ToJsonString() is var text && !contents.TryGetValue(text, out content))
+            {
+                contents[text] = content = given.DeepClone().AsObject();
+            }
+
+            return new(path, (string?)line["type"], (long?)line["size"], content, (string?)line["lvm:lv_uuid"]);
+        }
+
+        var objects = new List<ExpectedObject>();
+        var others = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in fixture.Listing().Skip(1))
+        {
+            if (format.MayGive(line))
+            {
+                objects.Add(ObjectOf(Judge.PathOf(line), line));
+            }
+            else
+            {
+                others.Add(Judge.PathOf(line));
+            }
+        }
+
+        foreach (var change in changes)
+        {
+            if ((change["line"] ?? (change["field"] is { } field ? new JsonObject { [Guide.Str(field)] = change["value"]?.DeepClone() } : null)) is JsonObject line
+                && Guide.Str(change["path"]) is var path && !others.Contains(path))
+            {
+                var whole = line.DeepClone().AsObject();
+                whole["path"] = path;
+                if (format.MayGive(whole))
+                {
+                    objects.Add(ObjectOf(path, line));
+                }
+            }
+        }
+
+        return objects;
+    }
+
+    private static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
+
+    private void Begin(string operation, string path)
+    {
+        Progress();
+        Place = (operation, path);
+        Write($"@ {operation} {HalfPairs.ToJson(path)}");
+    }
+
+    /// <summary>Tells the watchdog that the reader got on.</summary>
+    internal void Progress() => Volatile.Write(ref _progress, Environment.TickCount64);
+
+    private JsonObject Hash(JsonObject line, Stream stream)
+    {
+        var size = (long)line["size"]!;
+        var contents = ContentsOf(line, size);
+        if (contents.Count == 0)
+        {
+            return new() { ["sha256"] = HashOutside(stream, Math.Min(size, UnknownContentLimit), []) };
+        }
+
+        // A reader that gives a size beyond every answer is wrong already, and the size may be anything.
+        var path = Judge.PathOf(line);
+        size = Math.Min(size, _expectedByPath[path].Max(e => e.Size) ?? size);
+
+        // The answers for one object can have different holes, and each hash is compared with the answer of the same holes.
+        var hashes = new JsonArray();
+        foreach (var sameHoles in contents.GroupBy(content => content["holes"]?.ToJsonString() ?? "[]"))
+        {
+            // Two answers with the same holes can leave different ranges undefined. The hash of the one that is right stands for both.
+            var found = sameHoles.Select(content => (Content: content, Hash: HashOf(stream, size, content))).ToList();
+            var (first, hash) = found.Find(f => f.Hash == (string?)f.Content["sha256"]) is { Content: not null } right ? right : found[0];
+            hashes.Add(new JsonObject { ["holes"] = first["holes"]?.DeepClone(), ["sha256"] = hash });
+        }
+
+        var result = new JsonObject { ["sha256"] = hashes[0]!["sha256"]!.DeepClone() };
+        if (hashes.Count > 1)
+        {
+            result["by_holes"] = hashes;
+        }
+
+        return result;
+    }
+
+    /// <summary>The contents that the answers give the object, one for each set of holes and undefined ranges.</summary>
+    private List<JsonObject> ContentsOf(JsonObject line, long size)
+    {
+        // Where names cannot be compared the object is none of the listing's by name: then it can be any of its folder with the same size.
+        var path = Judge.PathOf(line);
+        var objects = _expectedByPath.Contains(path)
+            ? _expectedByPath[path]
+            : _expectedByFolder.Value[FolderOf(path)].Where(e => e.Size == size);
+        return [.. objects.Select(e => e.Content).OfType<JsonObject>().DistinctBy(content => (content["holes"]?.ToJsonString() ?? "[]", string.Join(',', Undefined(content))))];
+    }
+
+    private string HashOf(Stream stream, long size, JsonObject content)
+    {
+        var holes = Pairs(content["holes"] as JsonArray ?? []);
+        return HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()])
+            is var hash && NotZero(stream, size, holes) is { } offset ? string.Create(CultureInfo.InvariantCulture, $"the byte at {offset} in a hole is not zero") : hash;
+    }
+
+    private static IEnumerable<(long Offset, long Length)> Undefined(JsonObject content) => (content["ranges"] as JsonArray ?? [])
+        .Where(range => (string?)range!["kind"] == "undefined")
+        .Select(range => ((long)range!["offset"]!, (long)range["length"]!));
+
+    private static List<(long Offset, long Length)> Pairs(JsonArray holes) =>
+        [.. holes.Select(hole => ((long)hole![0]!, (long)hole[1]!))];
+
+    /// <summary>The guide's content_sha256().</summary>
+    private string HashOutside(Stream stream, long size, List<(long Offset, long Length)> leftOut)
+    {
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[1 << 20];
+        long at = 0;
+        foreach (var (offset, length) in leftOut.Append((size, 0)))
+        {
+            var end = Math.Min(offset, size);
+            if (at < end)
+            {
+                stream.Position = at;
+            }
+
+            while (at < end)
+            {
+                var read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, end - at));
+                Progress();
+                if (read <= 0)
+                {
+                    return "the content ends early";
+                }
+
+                digest.AppendData(buffer, 0, read);
+                at += read;
+            }
+
+            // The end of a hole can lie beyond the largest offset.
+            at = Math.Max(at, offset > long.MaxValue - length ? long.MaxValue : offset + length);
+        }
+
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    }
+
+    /// <summary>The offset of a byte that is not zero at the start or the end of a hole, or null.</summary>
+    private long? NotZero(Stream stream, long size, List<(long Offset, long Length)> holes)
+    {
+        var buffer = new byte[HoleSample];
+        foreach (var (offset, length) in holes.Where(hole => hole.Offset < size).Take(HolesSampled))
+        {
+            var end = length > size - offset ? size : offset + length;
+            foreach (var start in new[] { offset, Math.Max(offset, end - HoleSample) }.Distinct())
+            {
+                stream.Position = start;
+                var sample = buffer.AsSpan(0, (int)Math.Min(HoleSample, end - start));
+                var read = stream.ReadAtLeast(sample, sample.Length, throwOnEndOfStream: false);
+                Progress();
+                if (sample[..read].IndexOfAnyExcept((byte)0) is >= 0 and var index)
+                {
+                    return start + index;
+                }
+            }
+        }
+
+        return null;
+    }
+}

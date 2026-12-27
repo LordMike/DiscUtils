@@ -68,6 +68,13 @@
   <Folder Name="/Tests/">
     <File Path="Tests/Directory.Build.props" />
     <Project Path="Tests/CompatibilityConsumer/CompatibilityConsumer.csproj" />
+    <Project Path="Tests/CorpusTests/CorpusTests.csproj" />
+    <Project Path="Tests/CorpusTests.Ext4/CorpusTests.Ext4.csproj" />
+    <Project Path="Tests/CorpusTests.Fat/CorpusTests.Fat.csproj" />
+    <Project Path="Tests/CorpusTests.Lvm/CorpusTests.Lvm.csproj" />
+    <Project Path="Tests/CorpusTests.SquashFs/CorpusTests.SquashFs.csproj" />
+    <Project Path="Tests/CorpusTests.Udf/CorpusTests.Udf.csproj" />
+    <Project Path="Tests/CorpusTests.Xfs/CorpusTests.Xfs.csproj" />
     <Project Path="Tests/ExFat.Generator/ExFat.Generator.csproj" />
     <Project Path="Tests/GeneratedRegistrationPlugin/GeneratedRegistrationPlugin.csproj" />
     <Project Path="Tests/LibraryTests/LibraryTests.csproj" />

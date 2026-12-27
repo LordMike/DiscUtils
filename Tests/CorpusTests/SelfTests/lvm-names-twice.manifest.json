@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "lvm-names-twice",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-names-twice-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "79d58dab5192e2cf86ab031d7b4c27c6dbe13cc31f98caab4f002648c4e817ec",
+      "published": {
+        "path": "lvm-3/lvm-names-twice-img0.vhdx.zst",
+        "bytes": 11545,
+        "sha256": "a27d7fbf5856b468f565eac766cb6cf56865561c38e2e187428f4cfccb9ee50b"
+      }
+    },
+    {
+      "file": "lvm-names-twice-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "1c2d0993cf23845f40f82f5005da775eb978940fe530c8a7cfe0edc74da8cc7c",
+      "published": {
+        "path": "lvm-3/lvm-names-twice-img1.vhdx.zst",
+        "bytes": 11623,
+        "sha256": "3a746273b2345d5bf01aa3e50ea2953be1239226e1135b15a861c6fc88f6df3d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-names-twice.view.jsonl",
+      "bytes": 16642,
+      "sha256": "5a311c190fb3c87900370b4abe4148cbbec1eb97b8689634889638165622f75e",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-3/lvm-names-twice.view.jsonl.zst",
+        "bytes": 1723,
+        "sha256": "d36d90f82a127960aeb7187e720355a1634f310b0274953e82133ab8b07a4de6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-names-twice.dump.txt",
+      "bytes": 6463,
+      "sha256": "2ebe502b9dfb7632212ea543e6af6aaf40de16ca8e42f70509faa0f1148fb03e",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-3/lvm-names-twice.dump.txt.zst",
+        "bytes": 1409,
+        "sha256": "dd07e032cc66b13830ea4e359f0a7becc2082c138f3c13f95de429ef4ba82e51"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-names-twice.tally.json",
+      "bytes": 11699,
+      "sha256": "9e22602ecf73930adcd8370965698c093e97faeac851a257a686509fc8316d19",
+      "published": {
+        "path": "lvm-3/lvm-names-twice.tally.json.zst",
+        "bytes": 2124,
+        "sha256": "8ee504f93bdc9fc523c26af4c629c92bde9b112c75085ef171976ca31fb3189d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VG-100",
+        "volume": true,
+        "form": "Two VGs with the same name and different ids, both local, scanned by one host",
+        "result": "reads-as-valid",
+        "mistake": "A reader that keys groups by name merges the two or keeps one, and loses a volume.",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-6.schema.json",
+  "fixture": "fat-inv-sfn-003-b0",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-inv-sfn-003-b0-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "389e4bb21097266275f17e12528dd73faeca6ba957a2fa88c444b696c9526070",
+      "published": {
+        "path": "fat-3/fat-inv-sfn-003-b0-img0.vhdx.zst",
+        "bytes": 2725,
+        "sha256": "8122a2370156c14522d13ff47538a237991c805fc5de86778b6cb2a1b24f09a0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-inv-sfn-003-b0.view.jsonl",
+      "bytes": 9920,
+      "sha256": "8d7c14b23334533021f7df01e51725011113854e7cde6c6a7b4a5128195ea2ce",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-inv-sfn-003-b0.view.jsonl.zst",
+        "bytes": 1562,
+        "sha256": "6d86b72a6377713836f765ac4470062924582f3c23a53ed80dbd0def319ce087"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-inv-sfn-003-b0.dump.txt",
+      "bytes": 2489,
+      "sha256": "2b3d7cfabdf40711a5c486f1a001c755eead98d95f4f19a31e80a0cbbaf13f9b",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-inv-sfn-003-b0.dump.txt.zst",
+        "bytes": 929,
+        "sha256": "b6ac351c1130de5e5f7ce3af425e76d44576e7cd752999fab06d529747fedb53"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-inv-sfn-003-b0.tally.json",
+      "bytes": 26476,
+      "sha256": "7622541f7d965ba31e64f0c9c5fd500746690d0cd986137c2c488b080dee1e50",
+      "published": {
+        "path": "fat-3/fat-inv-sfn-003-b0.tally.json.zst",
+        "bytes": 2738,
+        "sha256": "392de42618316a6c7801c81f3889d63924ac316dffc82168748d346eaee0c32b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-INV-SFN-003",
+        "path": "/cases/FAT-INV-SFN-003",
+        "field": "errors",
+        "value": {
+          "readdir": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_bfree",
+      "fat:statfs_bavail",
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-INV-SFN-003",
+        "paths": [
+          "/cases/FAT-INV-SFN-003"
+        ],
+        "edit": "put entry:/cases/FAT-INV-SFN-003/ABCDEFGH.TXT+0 2020202020202020202020",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/FAT-INV-SFN-003",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "mistake": "lists a name with a slash, or one without a character, all spaces too (name-any-character: shows /)",
+        "proven": true
+      }
+    ]
+  }
+}

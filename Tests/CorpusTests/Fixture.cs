@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace CorpusTests;
+
+/// <summary>An image of a fixture. Its file may be named after another fixture, whose image it then is.</summary>
+/// <param name="File">The name of the file, without the .zst of the published form.</param>
+/// <param name="Role">image, journal, volume, realtime, log or pv.</param>
+public sealed record FixtureImage(string File, string Role);
+
+/// <summary>Whether a volume has to open. Unlisted: it has to, and only the objects of the block are known.</summary>
+public enum ExpectOpen
+{
+    /// <summary>It has to open.</summary>
+    Ok,
+
+    /// <summary>It has to be refused.</summary>
+    Refuses,
+
+    /// <summary>It has to open, and the block does not say all that is in it.</summary>
+    Unlisted,
+}
+
+/// <summary>What a right reader does with a case.</summary>
+public enum CaseResult
+{
+    /// <summary>It gives what is listed.</summary>
+    ReadsAsValid,
+
+    /// <summary>It gives an error for the object.</summary>
+    ErrorOnAccess,
+
+    /// <summary>It does not open the volume.</summary>
+    Refuses,
+}
+
+/// <summary>A case of the <c>expect</c> block, for the verdicts and messages; <see cref="Guide" /> reads the block itself.</summary>
+/// <param name="Id">The case's ID.</param>
+/// <param name="Result">The right answer, or the strict one of two.</param>
+/// <param name="HasLenient">Whether a reader that does not check has a right answer too.</param>
+/// <param name="WholeVolume">Whether it is about the volume.</param>
+/// <param name="Paths">The objects it is about. A folder stands for all below it.</param>
+/// <param name="Mistake">What a wrong reader does. It is printed, and no test depends on it.</param>
+/// <param name="Proven">Whether a reader with that mistake was run and caught when the fixture was made.</param>
+public sealed record ExpectCase(string Id, CaseResult Result, bool HasLenient, bool WholeVolume, IReadOnlyList<string> Paths, string? Mistake, bool Proven)
+{
+    /// <summary>The result in the word of the block.</summary>
+    public string ResultText => Result switch
+    {
+        CaseResult.ReadsAsValid => "reads-as-valid",
+        CaseResult.ErrorOnAccess => "error-on-access",
+        _ => "refuses",
+    };
+}
+
+/// <summary>A fixture's manifest.</summary>
+public sealed class Fixture
+{
+    private readonly JsonObject _view;
+
+    internal Fixture(CorpusSet set, string name, JsonObject manifest)
+    {
+        Set = set;
+        Name = name;
+        Images = [.. manifest["images"]!.AsArray().Select(image => new FixtureImage((string)image!["file"]!, (string)image["role"]!))];
+        _view = manifest["views"]![0]!.AsObject();
+        Mount = [.. (_view["mount"] as JsonArray ?? []).Select(option => (string)option!)];
+        Expect = manifest["expect"]!.AsObject();
+        Open = OpenOf((string)Expect["open"]!);
+        if (Expect["linux"] is { } linux)
+        {
+            OpenOf((string)linux!);
+        }
+
+        Cases = [.. Expect["cases"]!.AsArray().Select(entry => CaseOf(entry!.AsObject()))];
+    }
+
+    /// <summary>The fixture's name.</summary>
+    public string Name { get; }
+
+    /// <summary>The set it is of.</summary>
+    public CorpusSet Set { get; }
+
+    /// <summary>In the manifest's order.</summary>
+    public IReadOnlyList<FixtureImage> Images { get; }
+
+    /// <summary>The options that Linux was given to mount the volume.</summary>
+    public IReadOnlyList<string> Mount { get; }
+
+    /// <summary>The block as it stands in the manifest.</summary>
+    public JsonObject Expect { get; }
+
+    /// <summary>Whether the volume has to open.</summary>
+    public ExpectOpen Open { get; }
+
+    /// <summary>The cases of the block. A few fixtures have none.</summary>
+    public IReadOnlyList<ExpectCase> Cases { get; }
+
+    /// <summary>The text about the fixture for people.</summary>
+    public string ReadmePath => Path.Combine(Set.ManifestFolder, Name + ".readme.md");
+
+    internal string ListingFile => (string)_view["file"]!;
+
+    /// <summary>The value of a mount option: "2048" of <c>bs=2048</c>, "" of a flag, null when it is not there.</summary>
+    public string? MountOption(string name)
+    {
+        foreach (var option in Mount)
+        {
+            if (option == name)
+            {
+                return "";
+            }
+
+            if (option.StartsWith(name + "=", StringComparison.Ordinal))
+            {
+                return option[(name.Length + 1)..];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The value of a mount option that every fixture of the format has.</summary>
+    public string NeedMountOption(string name) =>
+        MountOption(name) ?? throw new InvalidDataException($"{Name} has no mount option {name}.");
+
+    /// <summary>The size of the listing. It is up to 1.7 GB.</summary>
+    internal long ListingBytes => (long?)_view["bytes"] ?? 0;
+
+    /// <summary>What Linux shows of the volume: the volume's line, then one for each object.</summary>
+    public IEnumerable<JsonObject> Listing()
+    {
+        using var reader = new StreamReader(Set.OpenFile(ListingFile));
+        while (reader.ReadLine() is { } line)
+        {
+            if (line.Length > 0)
+            {
+                yield return JsonNode.Parse(line)!.AsObject();
+            }
+        }
+    }
+
+    /// <summary>All of <see cref="Listing" />.</summary>
+    public List<JsonObject> ReadListing() => [.. Listing()];
+
+    // A word that is not known here stops the test: the contract has changed.
+    private static ExpectOpen OpenOf(string word) => word switch
+    {
+        "ok" => ExpectOpen.Ok,
+        "refuses" => ExpectOpen.Refuses,
+        "unlisted" => ExpectOpen.Unlisted,
+        _ => throw new InvalidDataException($"Unknown word in the expect block: open '{word}'."),
+    };
+
+    private static ExpectCase CaseOf(JsonObject entry) => new(
+        (string)entry["id"]!,
+        (string)entry["result"]! switch
+        {
+            "reads-as-valid" => CaseResult.ReadsAsValid,
+            "error-on-access" => CaseResult.ErrorOnAccess,
+            "refuses" => CaseResult.Refuses,
+            var word => throw new InvalidDataException($"Unknown word in the expect block: result '{word}'."),
+        },
+        entry.ContainsKey("lenient"),
+        entry.ContainsKey("volume"),
+        [.. (entry["paths"] as JsonArray ?? []).Select(Guide.Str)],
+        (string?)entry["mistake"],
+        (bool?)entry["proven"] ?? false);
+}

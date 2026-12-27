@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using DiscUtils;
+using DiscUtils.Streams;
+
+namespace CorpusTests;
+
+/// <summary>A format under test, as the runner sees it.</summary>
+public interface ICorpusFormat
+{
+    /// <summary>The name of the set's folder ("squashfs"), and the end of the name of its variable.</summary>
+    string Name { get; }
+
+    /// <summary>What is not compared, or coarser. This is the only way for a format to have less compared.</summary>
+    IReadOnlyList<Gap> Gaps { get; }
+
+    /// <summary>Those of <see cref="Gaps" /> that a fixture has.</summary>
+    IReadOnlyList<Gap> GapsOf(Fixture fixture);
+
+    /// <summary>Whether the reader's API gives this object of the listing, so that a reader without it is wrong.</summary>
+    bool CanSee(JsonObject expectedLine);
+
+    /// <summary>Whether a reader can give this object without being wrong. When <see cref="CanSee" /> is false it counts neither way.</summary>
+    bool MayGive(JsonObject expectedLine);
+
+    /// <summary>Whether a reader that gives no object says with it that it refuses the volume.</summary>
+    bool EmptyMeansRefused { get; }
+
+    /// <summary>
+    /// Opens the volume and reads all of it. Only an exception of the reader is its refusal; one of the format's own code fails the test.
+    /// </summary>
+    void Read(Fixture fixture, FixtureDisks disks, Observation into);
+}
+
+/// <summary>A field that the reader's API cannot give, or gives coarser, or that the reader gives wrongly everywhere.</summary>
+/// <param name="Field">Its name in the listing.</param>
+/// <param name="Reason">For the report.</param>
+/// <param name="Precision">How coarse the reader's times are. Null: the field is not compared.</param>
+/// <param name="Defect">It is a defect of the reader and no limit of its API: left out so that it does not hide all else.</param>
+public sealed record Gap(string Field, string Reason, TimeSpan? Precision = null, bool Defect = false);
+
+/// <summary>A format whose reader is a <typeparamref name="TReader" />.</summary>
+/// <typeparam name="TReader">What the reader gives when it opened a volume.</typeparam>
+public abstract class CorpusFormat<TReader> : ICorpusFormat
+{
+    /// <inheritdoc />
+    public abstract string Name { get; }
+
+    /// <inheritdoc />
+    public virtual IReadOnlyList<Gap> Gaps => [];
+
+    /// <inheritdoc />
+    public virtual IReadOnlyList<Gap> GapsOf(Fixture fixture) => Gaps;
+
+    /// <inheritdoc />
+    public virtual bool CanSee(JsonObject expectedLine) => true;
+
+    /// <inheritdoc />
+    public virtual bool MayGive(JsonObject expectedLine) => CanSee(expectedLine);
+
+    /// <inheritdoc />
+    public virtual bool EmptyMeansRefused => false;
+
+    /// <inheritdoc />
+    public void Read(Fixture fixture, FixtureDisks disks, Observation into)
+    {
+        if (into.TryOpen(Opening(fixture, disks), out var reader))
+        {
+            Observe(reader, fixture, into);
+        }
+    }
+
+    /// <summary>
+    /// Works out what the reader is given, and returns the call that opens the volume. An exception of that call alone is a refusal.
+    /// </summary>
+    protected abstract Func<TReader> Opening(Fixture fixture, FixtureDisks disks);
+
+    /// <summary>Records what the reader gives of the volume.</summary>
+    protected abstract void Observe(TReader reader, Fixture fixture, Observation into);
+}
+
+/// <summary>A format that is read through <see cref="DiscFileSystem" />: the walk is here, the format opens the volume and adds its own fields.</summary>
+/// <typeparam name="T">The file system.</typeparam>
+public abstract class FileSystemFormat<T> : CorpusFormat<T>
+    where T : DiscFileSystem
+{
+    /// <summary>The deepest folder that is entered: far beyond any fixture, and far from a stack overflow in the reader.</summary>
+    private const int MaxDepth = 64;
+
+    /// <summary>Adds the format's own fields to the volume. The label is there already.</summary>
+    protected virtual void Volume(T fs, JsonObject volume)
+    {
+    }
+
+    /// <summary>Adds the format's own fields to an object. The common ones are there already.</summary>
+    protected virtual void Entry(T fs, string fsPath, string type, JsonObject line)
+    {
+    }
+
+    /// <summary>The device number of a device file. This is Linux' new_decode_dev().</summary>
+    protected virtual (long Major, long Minor) Device(long deviceId) =>
+        ((deviceId & 0xfff00) >> 8, (deviceId & 0xff) | ((deviceId >> 12) & 0xfff00));
+
+    /// <summary>The volume that begins at the offset a mount option gives, if any.</summary>
+    protected static Stream At(Stream volume, string? offset) =>
+        offset is null ? volume : new SubStream(volume, long.Parse(offset, CultureInfo.InvariantCulture), volume.Length - long.Parse(offset, CultureInfo.InvariantCulture));
+
+    /// <inheritdoc />
+    protected sealed override void Observe(T fs, Fixture fixture, Observation into)
+    {
+        into.Step("lstat", into.Volume, () =>
+        {
+            into.Volume["label"] = fs.VolumeLabel is { Length: > 0 } label ? label : null;
+            Volume(fs, into.Volume);
+        });
+
+        // The reader resolves links in every path, so a link to a folder looks like the folder. Only the listing says that it is
+        // none to enter.
+        var links = into.Expected.Where(e => e.Type == "symlink").Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
+        var entered = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<(string FsPath, string Path)>([(Path.DirectorySeparatorChar.ToString(), "/")]);
+        while (pending.TryPop(out var entry))
+        {
+            var (fsPath, path) = entry;
+            var line = into.Add(path);
+            if (!into.Step("lstat", line, () => Describe(fs, fsPath, line)))
+            {
+                continue;
+            }
+
+            if ((string?)line["type"] == "file")
+            {
+                into.Content(line, () => fs.OpenFile(fsPath, FileMode.Open, FileAccess.Read));
+            }
+            else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(path) && CanEnter(path, into))
+            {
+                foreach (var name in Names(fs, fsPath, line, into).AsEnumerable().Reverse())
+                {
+                    // A slash cannot be in a name. It is written so that the path is no other object's, and never right.
+                    pending.Push((Below(fsPath) + name, $"{path.TrimEnd('/')}/{name.Replace("/", "%2F", StringComparison.Ordinal)}"));
+                }
+            }
+        }
+    }
+
+    private static bool CanEnter(string path, Observation into)
+    {
+        var why = path[(path.LastIndexOf('/') + 1)..] is "." or ".." || path.Length > 1 && path[^1] == '/' ? "the folder lists itself"
+            : path.Count(c => c == '/') > MaxDepth ? $"deeper than {MaxDepth} folders"
+            : into.IsFull ? $"more than {into.Limit} objects"
+            : null;
+        if (why is not null)
+        {
+            into.Loop(path, why);
+        }
+
+        return why is null;
+    }
+
+    private static List<string> Names(T fs, string fsPath, JsonObject line, Observation into)
+    {
+        var names = new List<string>();
+        var folder = Below(fsPath);
+        into.Step("readdir", line, () =>
+        {
+            foreach (var entry in fs.GetFileSystemEntries(fsPath))
+            {
+                into.Progress();
+                if (names.Count > into.Limit)
+                {
+                    into.Loop(Judge.PathOf(line), $"more than {into.Limit} names");
+                    break;
+                }
+
+                // The reader puts the folder before the name.
+                var name = entry.StartsWith(folder, StringComparison.Ordinal) ? entry[folder.Length..]
+                    : entry == fsPath ? ""
+                    : entry.TrimStart(Path.DirectorySeparatorChar);
+                names.Add(name);
+            }
+        });
+        return names;
+    }
+
+    private static string Below(string fsPath) => fsPath.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+    private void Describe(T fs, string fsPath, JsonObject line)
+    {
+        string type;
+        if (fs is IUnixFileSystem unix)
+        {
+            var info = unix.GetUnixFileInfo(fsPath);
+            type = NameOf(info.FileType);
+            line["type"] = type;
+            line["mode_octal"] = "0" + Convert.ToString(((int)info.FileType << 12) | ((int)info.Permissions & 0xfff), 8);
+            line["owner"] = new JsonObject { ["uid"] = (uint)info.UserId, ["gid"] = (uint)info.GroupId };
+            line["nlink"] = info.LinkCount;
+            line["object"] = info.Inode;
+            if (type is "blockdev" or "chardev")
+            {
+                var (major, minor) = Device(info.DeviceId);
+                line[Name + ":rdev"] = new JsonArray(major, minor);
+            }
+        }
+        else
+        {
+            type = (fs.GetAttributes(fsPath) & FileAttributes.Directory) != 0 ? "dir" : "file";
+            line["type"] = type;
+        }
+
+        line["mtime"] = Observation.Time(fs.GetLastWriteTimeUtc(fsPath));
+        line["atime"] = Observation.Time(fs.GetLastAccessTimeUtc(fsPath));
+        line["btime"] = Observation.Time(fs.GetCreationTimeUtc(fsPath));
+        if (type == "file")
+        {
+            line["size"] = fs.GetFileLength(fsPath);
+        }
+
+        Entry(fs, fsPath, type, line);
+    }
+
+    private static string NameOf(UnixFileType type) => type switch
+    {
+        UnixFileType.Regular => "file",
+        UnixFileType.Directory => "dir",
+        UnixFileType.Link => "symlink",
+        UnixFileType.Character => "chardev",
+        UnixFileType.Block => "blockdev",
+        UnixFileType.Fifo => "fifo",
+        UnixFileType.Socket => "socket",
+        _ => type.ToString(),
+    };
+}

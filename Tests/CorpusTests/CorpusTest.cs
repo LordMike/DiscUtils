@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace CorpusTests;
+
+/// <summary>A test of a format's set: skipped when there is no set.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class CorpusFactAttribute : FactAttribute
+{
+    /// <summary>The test needs the set of this format.</summary>
+    public CorpusFactAttribute(string format) => Skip = CorpusSet.SkipReason(format);
+}
+
+/// <summary>A theory over a format's set: skipped when there is no set.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class CorpusTheoryAttribute : TheoryAttribute
+{
+    /// <summary>The test needs the set of this format.</summary>
+    public CorpusTheoryAttribute(string format) => Skip = CorpusSet.SkipReason(format);
+}
+
+/// <summary>
+/// The tests of a format. The class of a format has the methods with the attributes, which cannot take the format's name from here.
+/// </summary>
+/// <typeparam name="TFormat">The format.</typeparam>
+/// <param name="run">The run that all rows share.</param>
+public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixture<CorpusRun<TFormat>>
+    where TFormat : ICorpusFormat, new()
+{
+    private const int FailuresShown = 20;
+
+    /// <summary>The names of the fixtures.</summary>
+    public static IEnumerable<object[]> Fixtures => CorpusRun<TFormat>.Fixtures;
+
+    /// <summary>The verdicts of a fixture are those of the known failures.</summary>
+    protected async Task Judge(string fixture)
+    {
+        var result = await run.Result(fixture);
+        if (!CorpusRun<TFormat>.WritesBaseline)
+        {
+            result.AssertMatchesBaseline(run.Baseline);
+        }
+    }
+
+    /// <summary>Every file that a manifest of the set names is there.</summary>
+    protected static void CheckSet()
+    {
+        var set = CorpusRun<TFormat>.Set;
+        Assert.True(set.Missing.Count == 0, Shown($"{set.Missing.Count} files are missing:", [.. set.Missing.Select(m => $"{m.File} of {m.Fixture}")]));
+        Assert.NotEmpty(set.Fixtures);
+    }
+
+    /// <summary>The right answer itself is judged right, for every fixture. This has no reader read an image.</summary>
+    protected static void CheckListings()
+    {
+        var format = new TFormat();
+        var set = CorpusRun<TFormat>.Set;
+        var wrong = set.Fixtures.AsParallel().WithDegreeOfParallelism(Room.Parallel).SelectMany(name =>
+        {
+            var fixture = set.Load(name);
+            using var room = Room.For(fixture).GetAwaiter().GetResult();
+            var (expect, listing, _, _) = CorpusTests.Judge.Prepare(format, format.GapsOf(fixture), fixture.Expect, fixture.ReadListing());
+            var mine = fixture.Open == ExpectOpen.Refuses ? null : WithFaults(expect, Guide.Corrected(expect, listing));
+            return Guide.Check(expect, listing, mine).Wrong.Select(w => $"{name} {w.Path}: {w.What}").ToList();
+        }).ToList();
+        Assert.True(wrong.Count == 0, Shown($"{wrong.Count} differences between a listing and itself:", wrong));
+    }
+
+    /// <summary>
+    /// The corrected listing with the errors of a reader that checks. Where a case has a second answer without its fault, and
+    /// Linux gives that one, the listing has no error: it is then at the case's own paths, or where both answers have it.
+    /// </summary>
+    private static List<JsonObject> WithFaults(JsonObject expect, List<JsonObject> lines)
+    {
+        foreach (var entry in expect["cases"]!.AsArray().Select(e => e!.AsObject()).Where(e => Guide.Str(e["result"]) == "error-on-access"))
+        {
+            var own = (entry["paths"] as JsonArray ?? []).Select(Guide.Str).ToList();
+            var faults = (entry["lenient"] as JsonArray ?? []).Select(change => change!.AsObject())
+                .Where(change => (change["line"]?["errors"] ?? (change["field"] is { } field && Guide.Str(field) == "errors" ? change["value"] : null)) is not null)
+                .Select(change => Guide.Str(change["path"]))
+                .ToList();
+            if (faults.Count == 0 && entry.ContainsKey("lenient") && !lines.Any(line => line["errors"] is JsonObject && own.Any(p => Guide.Covers(p, CorpusTests.Judge.PathOf(line)))))
+            {
+                faults = own;
+            }
+
+            foreach (var line in lines.Skip(1).Where(line => line["errors"] is null && faults.Contains(CorpusTests.Judge.PathOf(line))).ToList())
+            {
+                line["errors"] = new JsonObject { ["read"] = "a fault" };
+            }
+        }
+
+        return lines;
+    }
+
+    private static string Shown(string title, List<string> lines) => string.Join('\n', lines.Take(FailuresShown).Prepend(title));
+}

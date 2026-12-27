@@ -1,0 +1,24 @@
+<Project>
+  <!-- What the corpus test projects have in common: CorpusTests and one per format. -->
+  <PropertyGroup>
+    <!-- The frameworks of the other test projects without .NET Framework. -->
+    <TargetFrameworks>$(TargetFrameworks.Replace('net46;', '').Replace('net48;', ''))</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <!-- WorkerProgram.cs has the entry point, which reads one fixture in a child process. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'CorpusTests'">
+    <Compile Include="$(MSBuildThisFileDirectory)WorkerProgram.cs" Link="WorkerProgram.cs" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)CorpusTests.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.9.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

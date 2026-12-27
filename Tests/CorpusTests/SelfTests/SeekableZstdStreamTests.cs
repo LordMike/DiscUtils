@@ -1,10 +1,9 @@
-#if NET5_0_OR_GREATER
 using System;
 using System.IO;
 using Xunit;
 using ZstdSharp;
 
-namespace LibraryTests.Corpus;
+namespace CorpusTests.SelfTests;
 
 public class SeekableZstdStreamTests
 {
@@ -19,7 +18,7 @@ public class SeekableZstdStreamTests
         return data;
     }
 
-    private static byte[] Seekable(byte[] content, bool checksum = false)
+    internal static byte[] Seekable(byte[] content, bool checksum = false)
     {
         using var file = new MemoryStream();
         using var compressor = new Compressor(3);
@@ -111,5 +110,3 @@ public class SeekableZstdStreamTests
         Assert.Contains("add up", e.Message);
     }
 }
-
-#endif

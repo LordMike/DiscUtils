@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shared part of the corpus tests, and its self-tests. The corpus needs modern .NET: the fixtures are zstd files, and each is read in a child process. -->
+  <Import Project="CorpusTests.Format.props" />
+
+  <ItemGroup>
+    <EmbeddedResource Include="Vectors\guide-vectors.json" />
+    <EmbeddedResource Include="SelfTests\*.manifest.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Library\DiscUtils.Core\DiscUtils.Core.csproj" />
+    <ProjectReference Include="..\..\Library\DiscUtils.Fat\DiscUtils.Fat.csproj" />
+    <ProjectReference Include="..\..\Library\DiscUtils.Streams\DiscUtils.Streams.csproj" />
+    <ProjectReference Include="..\..\Library\DiscUtils.Vhdx\DiscUtils.Vhdx.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+  </ItemGroup>
+</Project>

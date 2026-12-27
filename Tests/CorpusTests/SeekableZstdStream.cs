@@ -1,10 +1,9 @@
-#if NET5_0_OR_GREATER
 using System;
 using System.Collections.Generic;
 using System.IO;
 using ZstdSharp;
 
-namespace LibraryTests.Corpus;
+namespace CorpusTests;
 
 /// <summary>
 /// A read-only, seekable stream over a file in the zstd seekable format: independent zstd frames followed by a seek table in a trailing
@@ -277,5 +276,3 @@ internal sealed class SeekableZstdStream : Stream
         base.Dispose(disposing);
     }
 }
-
-#endif
