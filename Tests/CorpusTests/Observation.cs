@@ -223,7 +223,7 @@ public sealed class Observation
             .Concat(fixture.Expect["cases"]!.AsArray().SelectMany(entry => entry!["lenient"] as JsonArray ?? []))
             .Select(change => change!.AsObject());
 
-        // Listings can have more than a million objects, most of them with one of a few contents.
+        // A listing can have a great many objects, and most of them share their content with others.
         var contents = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         ExpectedObject ObjectOf(string path, JsonObject line)
         {

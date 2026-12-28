@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace CorpusTests;
 
 /// <summary>
-/// Limits how much this process does at a time. A listing in memory is several times its file, which is up to 1.7 GB, so of the large ones
+/// Limits how much this process does at a time. A listing in memory is several times its file, so of the large ones
 /// only one is worked on.
 /// </summary>
 internal static class Room

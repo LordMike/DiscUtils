@@ -15,7 +15,7 @@ internal sealed class SeekableZstdStream : Stream
     private const uint SkippableMagic = 0x184D2A5E;
     private const uint SeekableMagic = 0x8F92EAB1;
     private const int FooterSize = 9;
-    // Eight 4 MiB frames (32 MiB) hold nine in ten corpus images whole once read.
+    // Enough to keep most images whole once they are read.
     private const int CacheFrames = 8;
 
     private readonly Stream _inner;

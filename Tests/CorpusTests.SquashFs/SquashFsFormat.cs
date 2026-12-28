@@ -18,7 +18,7 @@ public sealed class SquashFsFormat : FileSystemFormat<SquashFileSystemReader>
     ];
 
     /// <inheritdoc />
-    // One fixture has the volume 4096 bytes into the disk.
+    // The volume can start inside the disk: the mount option says where.
     protected override Func<SquashFileSystemReader> Opening(Fixture fixture, FixtureDisks disks)
     {
         var volume = At(disks.Image.Content, fixture.MountOption("offset"));

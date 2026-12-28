@@ -96,7 +96,7 @@ public sealed class Fixture
     /// <summary>Whether the volume has to open.</summary>
     public ExpectOpen Open { get; }
 
-    /// <summary>The cases of the block. A few fixtures have none.</summary>
+    /// <summary>The cases of the block. It can be empty.</summary>
     public IReadOnlyList<ExpectCase> Cases { get; }
 
     /// <summary>The text about the fixture for people.</summary>
