@@ -12,9 +12,19 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
 {
     public override string Name => "selftest";
 
-    public override IReadOnlyList<Gap> Gaps => [new("atime", "whole seconds", TimeSpan.FromSeconds(1)), new("nlink", "always 0", Defect: true)];
+    public override IReadOnlyList<Gap> Gaps => [new("atime", "whole seconds", TimeSpan.FromSeconds(1)), new("nlink", "always 0", Defect: true),
+        new("serial", "always 0", Defect: true), new("mode_octal", "made up", Defect: true, Path: "/")];
 
     public override bool CanSee(JsonObject expectedLine) => expectedLine["hidden"] is null;
+
+    public override Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) => (string?)volume?["aside"] switch
+    {
+        "wrong" when known.WholeVolume => new("aside", "it differs"),
+        "not-tested" when known.WholeVolume => Aside.NotTested,
+        _ => null,
+    };
+
+    public override bool CanAsk(Fixture fixture) => fixture.MountOption("do") != "what-the-api-cannot";
 
     protected override Func<string> Opening(Fixture fixture, FixtureDisks disks)
     {

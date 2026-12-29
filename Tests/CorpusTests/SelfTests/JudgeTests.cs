@@ -102,12 +102,58 @@ public sealed class JudgeTests : IDisposable
     }
 
     [Fact]
+    public void AGapIsOfTheVolumeToo()
+    {
+        const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}}],'right':[{{'case':'V','path':'volume','field':'serial','value':7}}]";
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["serial"] = 0 } }, TemporarySet.Json(A)], [], true, 1);
+        Assert.Equal(["V right []"], Verdicts(expect, [A], answer));
+    }
+
+    [Fact]
+    public void AGapWithAPathIsOfThatObjectAlone()
+    {
+        string[] Lines(string mode) => [$"{{'path':'/','type':'dir','mode_octal':'{mode}'}}", $"{{'path':'/a','type':'file','mode_octal':'{mode}'}}"];
+        Assert.Equal(["A wrong [mode_octal]"], Verdicts($"'ok','cases':[{CaseA}]", Lines("0100644"), Gave(Lines("0100600"))));
+    }
+
+    [Fact]
     public void WhatTheApiCannotGiveCountsNeitherWay()
     {
         const string hidden = "{'path':'/b','type':'file','size':4,'hidden':true}";
         const string expect = $"'ok','cases':[{CaseA},{CaseB}]";
         Assert.Equal(["A right []", "B not-tested []"], Verdicts(expect, [A, hidden], Gave([A])));
         Assert.Equal(["A right []", "B not-tested []"], Verdicts(expect, [A, hidden], Gave([A, "{'path':'/b','type':'file','size':9}"])));
+    }
+
+    [Theory]
+    [InlineData("wrong", "V wrong [aside]")]
+    [InlineData("not-tested", "V not-tested []")]
+    [InlineData("right", "V right []")]
+    public void AFormatCanSayWhatTheListingDoesNotShow(string says, string verdict)
+    {
+        const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}},{CaseA}]";
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["aside"] = says } }, TemporarySet.Json(A)], [], true, 1);
+        Assert.Equal([verdict, "A right []"], Verdicts(expect, [A], answer));
+    }
+
+    [Fact]
+    public void WhatTheApiCannotBeAskedForIsNotTested()
+    {
+        var fixture = _made.Add("n", $"{{'open':'ok','cases':[{CaseA}]}}", [TemporarySet.Volume, A], "'do=what-the-api-cannot'");
+        Assert.Equal(["A not-tested []"], Judge.Of(new SelfTestFormat(), fixture, Gave([])).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
+        Assert.Equal(["A hang [hang]"], Judge.Of(new SelfTestFormat(), fixture, Gave([A], new ReadEvent("hang", "read", "/a", ""))).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
+    }
+
+    [Fact]
+    public void BootEntriesAreNoObjects()
+    {
+        const string fault = "{'id':'B','volume':true,'boot':true,'edit':'e','result':'error-on-access'}";
+        var fixture = _made.Add("b", $"{{'open':'ok','cases':[{fault}]}}", [TemporarySet.Volume, "{'boot':0}", A]);
+
+        Assert.True(fixture.Cases.Single().IsBootFault);
+        Assert.Single(fixture.BootEntries());
+        Assert.Equal(["B right []"], Judge.Of(new SelfTestFormat(), fixture, Gave([A])).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
+        Assert.Equal(["B wrong [open]"], Judge.Of(new SelfTestFormat(), fixture, Refused()).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
     }
 
     [Fact]
@@ -151,6 +197,19 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["A: wrong [size] -> right fixed", gone, none], Changes(A, B));
         Assert.Equal(["A: wrong [size] -> wrong [type]", "B: right -> wrong [size]", gone, none],
             Changes("{'path':'/a','type':'dir','size':3}", "{'path':'/b','type':'file','size':9}"));
+    }
+
+    [Theory]
+    [InlineData("hang\thang", "memory", true)]
+    [InlineData("wrong\tmemory", "hang", true)]
+    [InlineData("wrong\tmemory,size", "hang", false)]
+    [InlineData("crash\tcrash", "hang", false)]
+    public void OutOfTimeAndOutOfMemoryAreOneKnownFailure(string listed, string kind, bool same)
+    {
+        var file = System.IO.Path.Combine(_made.Folder, "known-failures.tsv");
+        System.IO.File.WriteAllLines(file, [$"a\tA\t{listed}"]);
+        var result = Result($"'ok','cases':[{CaseA}]", [A], Gave([A], new ReadEvent(kind, "read", "/a", "")));
+        Assert.Equal(same, Baseline.Load(file).Compare(result).Count == 0);
     }
 
     [Fact]

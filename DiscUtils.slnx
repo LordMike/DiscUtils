@@ -69,8 +69,11 @@
     <File Path="Tests/Directory.Build.props" />
     <Project Path="Tests/CompatibilityConsumer/CompatibilityConsumer.csproj" />
     <Project Path="Tests/CorpusTests/CorpusTests.csproj" />
+    <Project Path="Tests/CorpusTests.Btrfs/CorpusTests.Btrfs.csproj" />
+    <Project Path="Tests/CorpusTests.ExFat/CorpusTests.ExFat.csproj" />
     <Project Path="Tests/CorpusTests.Ext4/CorpusTests.Ext4.csproj" />
     <Project Path="Tests/CorpusTests.Fat/CorpusTests.Fat.csproj" />
+    <Project Path="Tests/CorpusTests.Iso9660/CorpusTests.Iso9660.csproj" />
     <Project Path="Tests/CorpusTests.Lvm/CorpusTests.Lvm.csproj" />
     <Project Path="Tests/CorpusTests.SquashFs/CorpusTests.SquashFs.csproj" />
     <Project Path="Tests/CorpusTests.Udf/CorpusTests.Udf.csproj" />

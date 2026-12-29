@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\CorpusTests\CorpusTests.Format.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Library\DiscUtils.Iso9660\DiscUtils.Iso9660.csproj" />
+  </ItemGroup>
+</Project>

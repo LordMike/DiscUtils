@@ -26,11 +26,13 @@ public static class Guide
     /// <summary>The guide's check(). mine is null when the reader refused the volume.</summary>
     public static Checked Check(JsonObject expect, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject>? mine, bool strict = false)
     {
+        listing = [.. listing.Where(line => !Fixture.IsBootLine(line))];    // boot entries are no objects, and are not compared
+        mine = mine is null ? null : [.. mine.Where(line => !Fixture.IsBootLine(line))];
         var entries = Objects(expect["cases"]);
         var refused = entries.Where(e => Result(e) == "refuses").ToList();
         var opened = !strict && refused.Count != 0 && refused.All(e => e.ContainsKey("lenient"));    // a lenient reader opens what has to be refused
         var everyone = entries.Select(Id).ToList();
-        var onlyFaults = entries.Count != 0 && entries.All(e => Result(e) != "reads-as-valid");
+        var onlyFaults = entries.Count != 0 && entries.All(e => Result(e) != "reads-as-valid" && !e.ContainsKey("boot"));
         var word = Str(expect["open"]);
         var none = new HashSet<string>();
         if (word == "refuses" && mine is not null && !opened)
@@ -211,6 +213,11 @@ public static class Guide
     /// <summary>Where a strict reader gives an error for an entry: what fails in the listing at its paths, without what another entry is closer to; else the path itself.</summary>
     private static HashSet<string> FaultsOf(JsonObject entry, IReadOnlyList<JsonObject> listing, List<JsonObject> entries)
     {
+        if (entry.ContainsKey("boot"))
+        {
+            return [];    // a fault of the boot catalog, at no object
+        }
+
         static int Near(JsonObject e, string path) => Paths(e).Where(p => Covers(p, path)).Select(p => p.Length).DefaultIfEmpty(0).Max();
 
         var rest = entries.Where(e => !ReferenceEquals(e, entry) && Result(e) == "error-on-access").ToList();
@@ -865,7 +872,7 @@ public static class Guide
 
         foreach (var (field, right) in r)    // the Python takes these in no fixed order
         {
-            if (field is "errors" or "path" or "nth" || !g.TryGetPropertyValue(field, out var got))
+            if (field is "errors" or "path" or "nth" or "content_prefix" || !g.TryGetPropertyValue(field, out var got))
             {
                 continue;
             }

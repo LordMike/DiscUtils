@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using DiscUtils;
@@ -14,16 +12,6 @@ namespace CorpusTests.Fat;
 /// <summary>FAT12, FAT16 and FAT32.</summary>
 public sealed class FatFormat : FileSystemFormat<FatFileSystem>
 {
-    // In the order of the listing.
-    private static readonly (FileAttributes Flag, string Name)[] Attributes =
-    [
-        (FileAttributes.ReadOnly, "ro"),
-        (FileAttributes.Hidden, "hidden"),
-        (FileAttributes.System, "sys"),
-        (FileAttributes.Directory, "dir"),
-        (FileAttributes.Archive, "arch"),
-    ];
-
     /// <inheritdoc />
     public override string Name => "fat";
 
@@ -56,7 +44,6 @@ public sealed class FatFormat : FileSystemFormat<FatFileSystem>
     protected override void Entry(FatFileSystem fs, string fsPath, string type, JsonObject line)
     {
         line["fat:short_name"] = fs.GetShortName(fsPath);
-        var attributes = fs.GetAttributes(fsPath);
-        line["fat:attributes"] = new JsonArray([.. Attributes.Where(a => attributes.HasFlag(a.Flag)).Select(a => JsonValue.Create(a.Name))]);
+        line["fat:attributes"] = DosAttributes.Of(fs.GetAttributes(fsPath));
     }
 }

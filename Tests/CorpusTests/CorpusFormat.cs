@@ -31,9 +31,29 @@ public interface ICorpusFormat
     bool EmptyMeansRefused { get; }
 
     /// <summary>
+    /// What the reader did with a case that the objects of the listing do not show, or not all of. Null: they do.
+    /// </summary>
+    /// <param name="fixture">The fixture.</param>
+    /// <param name="known">The case.</param>
+    /// <param name="volume">The volume's fields as the reader gave them, or null when it refused the volume.</param>
+    Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume);
+
+    /// <summary>Whether the reader's API can be asked for what the fixture is about at all. If not, none of its cases is tested, but the reader still has to end.</summary>
+    bool CanAsk(Fixture fixture);
+
+    /// <summary>
     /// Opens the volume and reads all of it. Only an exception of the reader is its refusal; one of the format's own code fails the test.
     /// </summary>
     void Read(Fixture fixture, FixtureDisks disks, Observation into);
+}
+
+/// <summary>What a format says of a case beside the comparison with the listing.</summary>
+/// <param name="Field">What differs, as a kind of the verdict. Null: nothing, but the reader's API does not come to what the case is about, so it is not right either.</param>
+/// <param name="What">The difference, for the report.</param>
+public sealed record Aside(string? Field, string What)
+{
+    /// <summary>The API does not come to it.</summary>
+    public static readonly Aside NotTested = new(null, "");
 }
 
 /// <summary>A field that the reader's API cannot give, or gives coarser, or that the reader gives wrongly everywhere.</summary>
@@ -41,7 +61,8 @@ public interface ICorpusFormat
 /// <param name="Reason">For the report.</param>
 /// <param name="Precision">How coarse the reader's times are. Null: the field is not compared.</param>
 /// <param name="Defect">It is a defect of the reader and no limit of its API: left out so that it does not hide all else.</param>
-public sealed record Gap(string Field, string Reason, TimeSpan? Precision = null, bool Defect = false);
+/// <param name="Path">The one object that it is about. Null: every object, and the volume.</param>
+public sealed record Gap(string Field, string Reason, TimeSpan? Precision = null, bool Defect = false, string? Path = null);
 
 /// <summary>A format whose reader is a <typeparamref name="TReader" />.</summary>
 /// <typeparam name="TReader">What the reader gives when it opened a volume.</typeparam>
@@ -64,6 +85,12 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
 
     /// <inheritdoc />
     public virtual bool EmptyMeansRefused => false;
+
+    /// <inheritdoc />
+    public virtual Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) => null;
+
+    /// <inheritdoc />
+    public virtual bool CanAsk(Fixture fixture) => true;
 
     /// <inheritdoc />
     public void Read(Fixture fixture, FixtureDisks disks, Observation into)
@@ -101,6 +128,12 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     {
     }
 
+    /// <summary>Whether the volume has the Unix fields: some formats have them only as an extension.</summary>
+    protected virtual bool HasUnixInfo(T fs) => fs is IUnixFileSystem;
+
+    /// <summary>Turns a name of the reader into what the listing writes, for what the set itself changes in names.</summary>
+    protected virtual Func<string, string> Shown(T fs, Fixture fixture) => name => name;
+
     /// <summary>The device number of a device file. This is Linux' new_decode_dev().</summary>
     protected virtual (long Major, long Minor) Device(long deviceId) =>
         ((deviceId & 0xfff00) >> 8, (deviceId & 0xff) | ((deviceId >> 12) & 0xfff00));
@@ -122,6 +155,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         // none to enter.
         var links = into.Expected.Where(e => e.Type == "symlink").Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
         var entered = new HashSet<string>(StringComparer.Ordinal);
+        var shown = Shown(fs, fixture);
         var pending = new Stack<(string FsPath, string Path)>([(Path.DirectorySeparatorChar.ToString(), "/")]);
         while (pending.TryPop(out var entry))
         {
@@ -141,7 +175,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
                 foreach (var name in Names(fs, fsPath, line, into).AsEnumerable().Reverse())
                 {
                     // A slash cannot be in a name. It is written so that the path is no other object's, and never right.
-                    pending.Push((Below(fsPath) + name, $"{path.TrimEnd('/')}/{name.Replace("/", "%2F", StringComparison.Ordinal)}"));
+                    pending.Push((Below(fsPath) + name, $"{path.TrimEnd('/')}/{shown(name).Replace("/", "%2F", StringComparison.Ordinal)}"));
                 }
             }
         }
@@ -179,6 +213,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
                 // The reader puts the folder before the name.
                 var name = entry.StartsWith(folder, StringComparison.Ordinal) ? entry[folder.Length..]
                     : entry == fsPath ? ""
+                    : entry.StartsWith(folder[1..], StringComparison.Ordinal) ? entry[(folder.Length - 1)..]    // some leave the first separator out
                     : entry.TrimStart(Path.DirectorySeparatorChar);
                 names.Add(name);
             }
@@ -191,7 +226,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     private void Describe(T fs, string fsPath, JsonObject line)
     {
         string type;
-        if (fs is IUnixFileSystem unix)
+        if (HasUnixInfo(fs) && fs is IUnixFileSystem unix)
         {
             var info = unix.GetUnixFileInfo(fsPath);
             type = NameOf(info.FileType);

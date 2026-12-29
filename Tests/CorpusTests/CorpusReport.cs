@@ -73,6 +73,7 @@ internal static class CorpusReport
         foreach (var gap in format.Gaps)
         {
             var what = gap.Precision is { } precision ? string.Create(CultureInfo.InvariantCulture, $"{gap.Field}, compared to {precision.TotalSeconds} s") : gap.Field;
+            what += gap.Path is null ? "" : $" of {gap.Path}";
             yield return $"- {what}: {gap.Reason}{(gap.Defect ? " (a defect of the reader)" : "")}";
         }
 
