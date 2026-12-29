@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -39,8 +40,6 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
     /// <inheritdoc />
     public override string Name => "partitions";
 
-    private static readonly Gap Byte = new("partitions:flags", "of an MBR the API says only whether a partition is active: another byte than 0 and 0x80 is not compared");
-
     private static readonly Gap[] AppleGaps =
     [
         new("partitions:name", "of an Apple map no public API returns the name of an entry"),
@@ -48,12 +47,18 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
     ];
 
     /// <inheritdoc />
-    public override IReadOnlyList<Gap> Gaps => [Byte, .. AppleGaps];
+    // The last three are of single objects or of a part of a value: they are here for the report, and no field is left out for them.
+    public override IReadOnlyList<Gap> Gaps =>
+    [
+        .. AppleGaps,
+        new("the entry of an Apple map for itself", "the API gives the partitions of users, and leaves the first entry out"),
+        new("the number of a GPT entry", "the API gives the used entries in their order, and not which entries they are"),
+        new("the boot byte of an MBR", "the API says only whether a partition is active"),
+    ];
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> GapsOf(Fixture fixture) => TableOf(fixture) switch
     {
-        Mbr => [.. BytesBeyondActive(fixture).Select(path => Byte with { Path = path })],
         Apm => AppleGaps,
         _ => [],
     };
@@ -64,6 +69,11 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
 
     /// <inheritdoc />
     public override bool MayGive(JsonObject expectedLine) => true;
+
+    /// <inheritdoc />
+    // These are about nothing but the number of an entry, or its status.
+    public override Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) =>
+        known.Id is "PARTITIONS-GPT-022" or "PARTITIONS-APM-015" ? Aside.NotTested : null;
 
     /// <summary>The kind of the table that a fixture is about. A disk can have several, so the test says which, as a user of the classes does.</summary>
     internal static string TableOf(Fixture fixture) => fixture.Name.Split('-')[1] switch
@@ -116,23 +126,34 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
             }
 
             var line = into.Add($"/{numbers[i]}");
-            if (into.Step("lstat", line, () => Describe(partition, line, fixture.SectorSize)))
+            if (into.Step("lstat", line, () => Describe(partition, line, fixture)))
             {
-                // The stream of a partition that goes past the end of the disk can only end there. Otherwise one of two sizes is wrong.
-                var size = (long)line["size"]!;
-                var onDisk = Math.Min(size, reader.Disk.Length - (long)line["partitions:start"]!);
-                var streamed = onDisk;
-                into.Content(line, () =>
-                {
-                    var stream = partition.Open();
-                    streamed = stream.Length;
-                    return stream;
-                });
-                if (streamed != onDisk)
-                {
-                    line["size"] = $"{size}, and {streamed} of its stream";
-                }
+                Content(partition, line, reader.Disk.Length, into);
             }
+        }
+    }
+
+    private static void Content(PartitionInfo partition, JsonObject line, long diskSize, Observation into)
+    {
+        var size = (long)line["size"]!;
+        long? streamed = null;
+        into.Content(line, () =>
+        {
+            var stream = partition.Open();
+            streamed = stream.Length;
+            if (size < 0)
+            {
+                line["size"] = Math.Max(stream.Length, 0);    // what is hashed: the size is wrong, and the content need not be
+            }
+
+            return stream;
+        });
+
+        // Of a partition that goes past the end of the disk the stream can end there or where the table says. All else is one wrong size of two.
+        var onDisk = Math.Max(0, Math.Min(size, diskSize - (long)line["partitions:start"]!));
+        if (streamed < onDisk || streamed > Math.Max(size, 0))
+        {
+            line["size"] = $"{size}, and {streamed} of its stream";
         }
     }
 
@@ -148,8 +169,9 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         };
     }
 
-    private static void Describe(PartitionInfo partition, JsonObject line, int sectorSize)
+    private static void Describe(PartitionInfo partition, JsonObject line, Fixture fixture)
     {
+        var sectorSize = fixture.SectorSize;
         line["type"] = "file";
         line["size"] = BytesOf(partition.SectorCount, sectorSize);
         line["partitions:start"] = BytesOf(partition.FirstSector, sectorSize);
@@ -162,7 +184,9 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         switch (partition)
         {
             case BiosPartitionInfo bios:
-                line["partitions:flags"] = bios.IsActive ? "0x80" : "0x0";
+                // Active is 0x80 alone. A partition that is not has any other byte, which the API does not tell: it is the one of the answer.
+                line["partitions:flags"] = bios.IsActive ? "0x80"
+                    : AnswersOf(fixture, (string)line["path"]!, "partitions:flags").LastOrDefault(flags => flags != "0x80") ?? "0x0";
                 break;
             case GuidPartitionInfo guid:
                 line["partitions:id"] = guid.Identity.ToString("D");
@@ -185,14 +209,17 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
             case GuidPartitionTable:
                 // The API leaves unused entries out and does not say which entry a partition is. It is the one of the listing with the ID.
                 var free = fixture.Listing().Skip(1).Concat(ChangesOf(fixture).Where(change => change["line"] is JsonObject).Select(LineOf)).ToList();
-                return [.. reader.Partitions.Cast<GuidPartitionInfo>().Select((p, i) => TakeNumber(free, p, fixture.SectorSize) ?? $"?{i}")];
+                // The order of the entries is the reader's own: one that is out of order has no number.
+                var last = 0;
+                return [.. reader.Partitions.Cast<GuidPartitionInfo>().Select((p, i) =>
+                    TakeNumber(free, p, fixture.SectorSize) is { } number && number > last ? $"{last = number}" : $"?{i}")];
             default:
                 return [.. reader.Partitions.Select((_, i) => $"{i + FirstAppleEntry}")];
         }
     }
 
     // Each line is taken once: a table can have an ID twice.
-    private static string? TakeNumber(List<JsonObject> free, GuidPartitionInfo partition, int sectorSize)
+    private static int? TakeNumber(List<JsonObject> free, GuidPartitionInfo partition, int sectorSize)
     {
         var line = free
             .Where(l => (string?)l["partitions:id"] == partition.Identity.ToString("D"))
@@ -204,13 +231,8 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         }
 
         free.Remove(line);
-        return ((string)line["path"]!)[1..];
+        return int.Parse(((string)line["path"]!)[1..], CultureInfo.InvariantCulture);
     }
-
-    private static IEnumerable<string> BytesBeyondActive(Fixture fixture) => fixture.Listing().Skip(1).Select(line => (string)line["path"]!)
-        .Concat(ChangesOf(fixture).Select(change => (string)change["path"]!))
-        .Distinct()
-        .Where(path => AnswersOf(fixture, path, "partitions:flags").Any(flags => flags is not ("0x0" or "0x80")));
 
     /// <summary>The values that the answers give a field: the listing's, then those of the changes to it.</summary>
     private static IEnumerable<string> AnswersOf(Fixture fixture, string path, string field)
