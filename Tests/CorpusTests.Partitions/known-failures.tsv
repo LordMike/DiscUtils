@@ -1,0 +1,17 @@
+# fixture	case	verdict	kinds
+partitions-apm-above-1t	-	wrong	size
+partitions-apm-above-1t	PARTITIONS-APM-010	wrong	size
+partitions-apm-block-2048	PARTITIONS-APM-007	wrong	open
+partitions-apm-block-4096	PARTITIONS-APM-007	wrong	open
+partitions-apm-map-entry-second	-	wrong	missing
+partitions-apm-packed-cd	PARTITIONS-APM-008	wrong	content,partitions:start,size
+partitions-apm-slots-unused	PARTITIONS-APM-002	wrong	extra
+partitions-gpt-name-residue	PARTITIONS-GPT-031	wrong	partitions:name
+partitions-mbr-end-above-2t	PARTITIONS-MBR-039	wrong	content,size
+partitions-mbr-extended-85	PARTITIONS-MBR-003	wrong	extra,missing
+partitions-mbr-inv-mbr-001-b0	PARTITIONS-INV-MBR-001	hang	hang
+partitions-mbr-inv-mbr-001-b1	PARTITIONS-INV-MBR-001	hang	hang
+partitions-mbr-inv-mbr-007-b0	PARTITIONS-INV-MBR-007	wrong	content,missing,partitions:start,partitions:type,size
+partitions-mbr-links-0f-85	PARTITIONS-MBR-029	wrong	content,partitions:start,partitions:type,size
+partitions-mbr-logical-above-2t	PARTITIONS-MBR-012	wrong	open
+partitions-mixed-hybrid-ee-last	PARTITIONS-MIXED-001	wrong	open

@@ -70,6 +70,7 @@ public sealed class Fixture
         Images = [.. manifest["images"]!.AsArray().Select(image => new FixtureImage((string)image!["file"]!, (string)image["role"]!))];
         _view = manifest["views"]![0]!.AsObject();
         Mount = [.. (_view["mount"] as JsonArray ?? []).Select(option => (string)option!)];
+        SectorSize = (int?)manifest["sector_size"] ?? 512;
         Expect = manifest["expect"]!.AsObject();
         Open = OpenOf((string)Expect["open"]!);
         if (Expect["linux"] is { } linux)
@@ -91,6 +92,9 @@ public sealed class Fixture
 
     /// <summary>The options that Linux was given to mount the volume.</summary>
     public IReadOnlyList<string> Mount { get; }
+
+    /// <summary>The bytes in a sector of the disk. A container can say another size than the disk is made for.</summary>
+    public int SectorSize { get; }
 
     /// <summary>The block as it stands in the manifest.</summary>
     public JsonObject Expect { get; }

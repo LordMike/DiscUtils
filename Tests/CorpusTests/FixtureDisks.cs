@@ -6,7 +6,7 @@ using DiscUtils.Streams;
 
 namespace CorpusTests;
 
-/// <summary>The disks of a fixture, opened read-only. Each is the bare volume, without a partition table.</summary>
+/// <summary>The disks of a fixture, opened read-only. Each is the bare volume, except where the partition table is what the set is about.</summary>
 public sealed class FixtureDisks : IDisposable
 {
     private readonly List<(string Role, VirtualDisk Disk)> _disks = [];

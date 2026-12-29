@@ -136,6 +136,13 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["A right []", "B not-tested []"], Verdicts(expect, [A, hidden], Gave([A, "{'path':'/b','type':'file','size':9}"])));
     }
 
+    [Fact]
+    public void ACorrectionCanSayThatTheApiCannotGiveAnObject()
+    {
+        const string expect = $"'ok','right':[{{'case':'B','path':'/b','field':'hidden','value':true}}],'cases':[{CaseA},{CaseB}]";
+        Assert.Equal(["A right []", "B not-tested []"], Verdicts(expect, [A, B], Gave([A])));
+    }
+
     [Theory]
     [InlineData("wrong", "V wrong [aside]")]
     [InlineData("not-tested", "V not-tested []")]

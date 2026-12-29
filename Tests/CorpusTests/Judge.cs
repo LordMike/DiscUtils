@@ -226,7 +226,10 @@ internal static partial class Judge
             return can;
         }
 
-        var lines = listing.Skip(1).Where(CanSee).ToList();
+        // What an object is can be known only from the corrections, where Linux does not say it.
+        var corrections = changes.Where(c => c.List == expect["right"] && c.Change["field"] is not null && !c.Change.ContainsKey("nth"))
+            .ToLookup(c => PathOf(c.Change), c => c.Change);
+        var lines = listing.Skip(1).Where(line => CanSee(Corrected(line, corrections[PathOf(line)]))).ToList();
         foreach (var (list, change) in changes)
         {
             if (change["line"] is JsonObject line)
@@ -267,6 +270,17 @@ internal static partial class Judge
         var unseen = expect["cases"]!.AsArray().Select(e => e!.AsObject()).Where(Only).Select(e => Guide.Str(e["id"])).ToHashSet(StringComparer.Ordinal);
         hidden.ExceptWith(seen);
         return (expect, [listing[0], .. lines], hidden, unseen);
+    }
+
+    private static JsonObject Corrected(JsonObject line, IEnumerable<JsonObject> corrections)
+    {
+        foreach (var correction in corrections)
+        {
+            line = line.DeepClone().AsObject();
+            line[Guide.Str(correction["field"])] = correction["value"]?.DeepClone();
+        }
+
+        return line;
     }
 
     /// <summary>The errors that the reader gave for an object, for the report.</summary>

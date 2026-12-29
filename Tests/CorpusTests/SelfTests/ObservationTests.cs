@@ -41,6 +41,13 @@ public sealed class ObservationTests : IDisposable
     }
 
     [Fact]
+    public void ASizeBeyondEveryNumberIsNoHint()
+    {
+        var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, "{'path':'/a','type':'file','size':99999999999999999999}"]);
+        Assert.Null(new Observation(new SelfTestFormat(), fixture, [], new StringWriter()).Expected.Single().Size);
+    }
+
+    [Fact]
     public void EachSetOfHolesHasItsHash()
     {
         var line = Hash(new MemoryStream("\0bc"u8.ToArray()), "{'sha256':'?','holes':[]}",

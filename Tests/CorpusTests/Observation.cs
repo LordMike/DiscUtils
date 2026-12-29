@@ -233,7 +233,7 @@ public sealed class Observation
                 contents[text] = content = given.DeepClone().AsObject();
             }
 
-            return new(path, (string?)line["type"], (long?)line["size"], content, (string?)line["lvm:lv_uuid"]);
+            return new(path, (string?)line["type"], SizeOf(line["size"]), content, (string?)line["lvm:lv_uuid"]);
         }
 
         var objects = new List<ExpectedObject>();
@@ -266,6 +266,9 @@ public sealed class Observation
 
         return objects;
     }
+
+    // A damaged table can say a size beyond a long, and no reader has a hint of it.
+    private static long? SizeOf(JsonNode? size) => size is JsonValue value && value.TryGetValue(out long bytes) ? bytes : null;
 
     private static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
 
