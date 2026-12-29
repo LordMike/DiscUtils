@@ -64,6 +64,35 @@ public class GuideVerdictTests
     }
 
     [Fact]
+    public void AnOptionalObjectMayBeMissing()
+    {
+        var block = Block("refuses", Case("refuses", "'volume':true", more: "'lenient':[{'path':'/b','optional':true},{'path':'/b','field':'size','value':9}]"), "'linux':'ok'");
+        Right(block, Plain, null);
+        Right(block, Plain, [Volume, Root, A, With(B, "size", "9")]);
+        Right(block, Plain, [Volume, Root, A]);
+        Wrong(block, Plain, Plain, "/b size");
+        Wrong(block, Plain, [Volume, Root, A, With(B, "content", "{'sha256':'cc'}")], "/b content", "/b size");
+        Wrong(block, Plain, [Volume, Root, A, With(B, "size", "9"), With(B, "size", "9")], "/b -");
+        Wrong(block, Plain, [Volume, Root], "/a -");
+        Wrong(block, Plain, [Volume, Root, With(B, "size", "9")], "/a -");
+        Assert.Equal(["X-A-001"], Check(block, Plain, [Volume, Root, A]).Lenient);
+        Assert.NotEmpty(Check(block, Plain, [Volume, Root, A], strict: true).Wrong);
+    }
+
+    [Fact]
+    public void AnOptionalFolderIsMissingWithWhatIsInIt()
+    {
+        const string folder = "{'path':'/d','type':'dir'}";
+        const string file = "{'path':'/d/f','type':'file','size':3}";
+        string[] listing = [.. Plain, folder, file];
+        var block = Block("ok", Case(), "'right':[{'case':'X-A-001','path':'/d','optional':true}]");
+        Right(block, listing, listing);
+        Right(block, listing, Plain);
+        Wrong(block, listing, [.. Plain, folder], "/d/f -");
+        Wrong(block, listing, [Volume, Root, A], "/b -");
+    }
+
+    [Fact]
     public void RefusesWithLenientWhereLinuxRefusesToo()
     {
         var block = Block("refuses", Case("refuses", more: "'lenient':[{'path':'/','line':{'type':'dir'}},{'path':'/a','line':{'type':'file','size':3}}]"));

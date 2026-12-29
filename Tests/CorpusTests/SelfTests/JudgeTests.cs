@@ -37,6 +37,17 @@ public sealed class JudgeTests : IDisposable
     }
 
     [Fact]
+    public void AnOptionalObjectIsRightWhenItIsMissingAndWrongWhenItIsWrong()
+    {
+        const string expect = $"'refuses','linux':'ok','cases':[{{'id':'R','volume':true,'result':'refuses','lenient':[{{'path':'/b','optional':true}}]}}]";
+        Assert.Equal(["R right []"], Verdicts(expect, [A, B], Gave([A, B])));
+        Assert.Equal(["R right []"], Verdicts(expect, [A, B], Gave([A])));
+        Assert.Equal(["R right []"], Verdicts(expect, [A, B], Refused()));
+        Assert.Equal(["R wrong [size]"], Verdicts(expect, [A, B], Gave([A, "{'path':'/b','type':'file','size':9}"])));
+        Assert.Equal(["R wrong [missing]"], Verdicts(expect, [A, B], Gave([B])));
+    }
+
+    [Fact]
     public void ARefusalOfAVolumeThatHasToOpen() =>
         Assert.Equal(["A wrong [open]"], Verdicts($"'ok','cases':[{CaseA}]", [A], Refused()));
 

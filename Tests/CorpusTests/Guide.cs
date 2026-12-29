@@ -61,8 +61,16 @@ public static class Guide
         var hard = entries.Where(e => !In(mild, e)).ToList();
         var rightBy = ByPath(held);
         var wrong = new List<Wrong>();
-        foreach (var (path, right, got) in ToCompare(hard, forced, StillFailing(mild), rightBy, AnyName(expect, rightBy, ByPath(mine))))
+        var mineBy = AnyName(expect, rightBy, ByPath(mine));
+        var spared = Objects(expect["right"]).Concat(mild.SelectMany(e => Objects(e["lenient"])))    // the reader may leave these out
+            .Where(x => x.ContainsKey("optional")).Select(PathOf).Where(p => !mineBy.ContainsKey(p)).ToList();
+        foreach (var (path, right, got) in ToCompare(hard, forced, StillFailing(mild), rightBy, mineBy))
         {
+            if (got.Count == 0 && spared.Any(p => Covers(p, path)))
+            {
+                continue;
+            }
+
             if (right.Count == 0 && word != "ok" && !opened)
             {
                 continue;    // only the objects of `right` are known
@@ -656,6 +664,10 @@ public static class Guide
                 Remove(meant);
                 lines.Add(line);
                 paths.Add(PathOf(line));
+            }
+            else if (x.ContainsKey("optional"))
+            {
+                continue;    // it stays in the listing; Check() knows that it may be missing
             }
             else if (x.ContainsKey("absent"))
             {
