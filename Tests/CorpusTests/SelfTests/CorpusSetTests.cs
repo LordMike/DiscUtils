@@ -85,6 +85,18 @@ public sealed class CorpusSetTests : IDisposable
     }
 
     [Fact]
+    public void OnlyABrokenDiskHasALimit()
+    {
+        _made.Manifest("sound", "{'open':'ok','cases':[{'id':'X-VAL-A-001','class':'VAL','volume':true,'result':'reads-as-valid'}]}");
+        _made.Manifest("broken", "{'open':'ok','cases':[{'id':'X-CHK-A-002','class':'CHK','volume':true,'result':'refuses','limit':{'seconds':20,'memory_mb':64}}]}");
+        _made.Manifest("unmeasured", "{'open':'ok','cases':[{'id':'X-DMG-A-003','class':'DMG','volume':true,'result':'refuses'}]}");
+        var set = _made.Set();
+        Assert.Null(set.Load("sound").Limit);
+        Assert.Equal(new DiskLimit(TimeSpan.FromSeconds(20), 64 << 20), set.Load("broken").Limit);
+        Assert.Equal(new DiskLimit(TimeSpan.FromSeconds(10), 256 << 20), set.Load("unmeasured").Limit);
+    }
+
+    [Fact]
     public void AFatManifest()
     {
         var fixture = Embedded("fat-inv-sfn-003-b0");

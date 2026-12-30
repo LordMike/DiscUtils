@@ -33,7 +33,8 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
             return null;
         }
 
-        if (known.Id.Contains("-LABEL-", StringComparison.Ordinal))
+        // Two cases of the area are about the volume GUID, which lies beside the label: the label does not count for them.
+        if (known.Id.Contains("-LABEL-", StringComparison.Ordinal) && known.Id is not ("EXFAT-VAL-LABEL-001" or "EXFAT-VAL-LABEL-002"))
         {
             // Without a label to give, the reader is right only because it never gives one.
             var right = (string?)Right(fixture, "label");

@@ -35,12 +35,23 @@ internal sealed record ReaderLimits(TimeSpan Idle, TimeSpan Budget, TimeSpan Sta
 
     public static readonly ReaderLimits Default = new(TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 2L << 30);
 
-    /// <summary>These limits for a fixture with a listing of this size.</summary>
-    public ReaderLimits For(long listingBytes)
+    /// <summary>
+    /// These limits for a fixture with a listing of this size. The memory of a broken disk's limit takes the place of the heap, and the
+    /// listing, which the child holds too, still adds to it. Its time does not end the reading: see <see cref="TimeFor" />.
+    /// </summary>
+    public ReaderLimits For(long listingBytes, DiskLimit? disk = null)
     {
-        var more = TimeSpan.FromSeconds(listingBytes / BytesPerSecond);
+        if (disk is not null)
+        {
+            return (this with { HeapBytes = disk.MemoryBytes }).For(listingBytes);
+        }
+
+        var more = TimeFor(listingBytes);
         return this with { Budget = Budget + more, Start = Start + more, HeapBytes = HeapBytes + HeapPerListingByte * listingBytes };
     }
+
+    /// <summary>The time that a listing of this size adds: to the budget, and to the time of a broken disk's limit.</summary>
+    public static TimeSpan TimeFor(long listingBytes) => TimeSpan.FromSeconds(listingBytes / BytesPerSecond);
 }
 
 /// <summary>Has a fixture read by child processes (<see cref="CorpusWorker" />).</summary>
@@ -59,7 +70,8 @@ internal static class FixtureReader
     /// </summary>
     public static async Task<Answer> Read(ICorpusFormat format, CorpusSet set, string fixture, ReaderLimits limits, CancellationToken cancel)
     {
-        limits = limits.For(set.Load(fixture).ListingBytes);
+        var loaded = set.Load(fixture);
+        limits = limits.For(loaded.ListingBytes, loaded.Limit);
         var ends = new List<ReadEvent>();
         var clock = new Stopwatch();
         for (var attempt = 1; ; attempt++)
@@ -67,16 +79,29 @@ internal static class FixtureReader
             var (output, end) = await RunChild(format, set, fixture, ends, limits, clock, cancel).ConfigureAwait(false);
             if (end is null)
             {
+                // A reader that hung or died has failed already. One that ended by itself has to have been in time.
+                if (ends.Count == 0 && loaded.Limit is { } limit && clock.Elapsed > limit.Time + ReaderLimits.TimeFor(loaded.ListingBytes))
+                {
+                    ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {clock.Elapsed.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
+                }
+
                 return ToAnswer(output, ends, true, attempt);
             }
 
-            ends.Add(end);
-            if (end.Operation == Observation.Mount || end.Kind == Judge.Timeout || clock.Elapsed >= limits.Budget || attempt == MaxAttempts)
+            // Where the disk has a limit, a reader that is still at it when the time is up has missed it, and that is a failure of it.
+            var isLate = end.Kind == Judge.Timeout;
+            ends.Add(isLate && loaded.Limit is not null && end.Operation != Observation.Mount ? end with { Kind = Judge.Limit } : end);
+            if (end.Operation == Observation.Mount || isLate || clock.Elapsed >= limits.Budget || attempt == MaxAttempts)
             {
                 return ToAnswer(output, ends, false, attempt);
             }
         }
     }
+
+    // It is the case's failure: at its first object, or at the volume.
+    private static ReadEvent Late(Fixture fixture, string operation, string what) =>
+        new(Judge.Limit, operation,
+            fixture.Cases.SelectMany(known => known.Paths).FirstOrDefault() ?? Observation.VolumePath, what);
 
     /// <summary>Reads a fixture in this process, for a debugger. A hang hangs, and a crash ends the test run.</summary>
     public static Answer ReadHere(ICorpusFormat format, CorpusSet set, string fixture)

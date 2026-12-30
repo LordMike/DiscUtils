@@ -23,10 +23,11 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
     // The known failures of detection. The class of the table fails on each of them too.
     private static readonly string[] Undetected =
     [
-        "partitions-apm-block-2048",
-        "partitions-apm-block-4096",
-        "partitions-mbr-logical-above-2t",
-        "partitions-mixed-hybrid-ee-last",
+        "partitions-val-apm-block-2048",
+        "partitions-val-apm-block-4096",
+        "partitions-val-mbr-010",
+        "partitions-val-mbr-036",
+        "partitions-val-mixed-hybrid-ee-last",
     ];
 
     /// <summary>Without being told the kind of table, the library finds the one that Linux finds on a disk that has no fault.</summary>

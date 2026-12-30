@@ -71,15 +71,16 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
     public override bool MayGive(JsonObject expectedLine) => true;
 
     /// <inheritdoc />
-    // These are about nothing but the number of an entry, or its status.
+    // It is about nothing but the number of an entry.
     public override Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) =>
-        known.Id is "PARTITIONS-GPT-022" or "PARTITIONS-APM-015" ? Aside.NotTested : null;
+        known.Id is "PARTITIONS-VAL-GPT-014" ? Aside.NotTested : null;
 
     /// <summary>The kind of the table that a fixture is about. A disk can have several, so the test says which, as a user of the classes does.</summary>
-    internal static string TableOf(Fixture fixture) => fixture.Name.Split('-')[1] switch
+    internal static string TableOf(Fixture fixture) => fixture.Name.Split('-') switch
     {
-        "mixed" => AnswersOf(fixture, VolumePath, "partitions:table").Last(),
-        var kind => kind,
+        // A broken disk can have no listing: its name says the kind. A valid one can be named for a table beside the one that is read.
+        [_, not "val", var kind, ..] when kind != "mixed" => kind,
+        _ => AnswersOf(fixture, VolumePath, "partitions:table").Last(),
     };
 
     /// <summary>The kind that a class of the library reads.</summary>

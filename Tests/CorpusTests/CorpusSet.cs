@@ -16,7 +16,7 @@ public sealed class CorpusSet
 
     private const string ManifestSuffix = ".manifest.json";
 
-    private readonly Lazy<(List<string> Fixtures, List<(string, string)> Missing)> _fixtures;
+    private readonly Lazy<(List<string> Fixtures, List<(string, string)> Missing, List<string> Unfinished)> _fixtures;
 
     internal CorpusSet(string format, string manifestFolder, string? imagesFolder = null, IReadOnlyCollection<string>? only = null)
     {
@@ -41,6 +41,9 @@ public sealed class CorpusSet
     /// <summary>The files that a manifest names and that are not there.</summary>
     public IReadOnlyList<(string Fixture, string File)> Missing => _fixtures.Value.Missing;
 
+    /// <summary>The fixtures whose manifest has no <c>expect</c> block yet, which the schema allows. There is nothing to judge them by.</summary>
+    public IReadOnlyList<string> Unfinished => _fixtures.Value.Unfinished;
+
     /// <summary>Whether <c>DISCUTILS_CORPUS_ONLY</c> narrows the fixtures.</summary>
     public static bool IsNarrowed => Only().Length != 0;
 
@@ -58,8 +61,10 @@ public sealed class CorpusSet
         : null;
 
     /// <summary>Reads the manifest of a fixture.</summary>
-    public Fixture Load(string fixture) =>
-        new(this, fixture, JsonNode.Parse(File.ReadAllBytes(Path.Combine(ManifestFolder, fixture + ManifestSuffix)))!.AsObject());
+    public Fixture Load(string fixture) => new(this, fixture, Manifest(fixture));
+
+    private JsonObject Manifest(string fixture) =>
+        JsonNode.Parse(File.ReadAllBytes(Path.Combine(ManifestFolder, fixture + ManifestSuffix)))!.AsObject();
 
     /// <summary>Opens a listing or an image: the file itself, or its published form &lt;file&gt;.zst.</summary>
     public Stream OpenFile(string file)
@@ -99,7 +104,7 @@ public sealed class CorpusSet
             .SelectMany(folder => new[] { Path.Combine(folder, file), Path.Combine(folder, file + ".zst") })
             .FirstOrDefault(File.Exists);
 
-    private (List<string> Fixtures, List<(string Fixture, string File)> Missing) FindFixtures(IReadOnlyCollection<string> only)
+    private (List<string> Fixtures, List<(string Fixture, string File)> Missing, List<string> Unfinished) FindFixtures(IReadOnlyCollection<string> only)
     {
         var names = Directory.EnumerateFiles(ManifestFolder, "*" + ManifestSuffix)
             .Select(path => Path.GetFileName(path)[..^ManifestSuffix.Length])
@@ -107,8 +112,15 @@ public sealed class CorpusSet
             .Order(StringComparer.Ordinal);
         var fixtures = new List<string>();
         var missing = new List<(string, string)>();
+        var unfinished = new List<string>();
         foreach (var name in names)
         {
+            if (!Manifest(name).ContainsKey("expect"))
+            {
+                unfinished.Add(name);
+                continue;
+            }
+
             var fixture = Load(name);
             var absent = fixture.Images.Select(image => image.File).Prepend(fixture.ListingFile).Where(file => Find(file) is null).ToList();
             missing.AddRange(absent.Select(file => (name, file)));
@@ -118,6 +130,6 @@ public sealed class CorpusSet
             }
         }
 
-        return (fixtures, missing);
+        return (fixtures, missing, unfinished);
     }
 }

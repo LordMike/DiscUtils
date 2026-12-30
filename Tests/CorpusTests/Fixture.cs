@@ -58,6 +58,11 @@ public sealed record ExpectCase(
     };
 }
 
+/// <summary>How long and with how much memory a right reader ends on a broken disk.</summary>
+/// <param name="Time">The time, without starting the process.</param>
+/// <param name="MemoryBytes">The memory.</param>
+public sealed record DiskLimit(TimeSpan Time, long MemoryBytes);
+
 /// <summary>A fixture's manifest.</summary>
 public sealed class Fixture
 {
@@ -79,7 +84,11 @@ public sealed class Fixture
         }
 
         Cases = [.. Expect["cases"]!.AsArray().Select(entry => CaseOf(entry!.AsObject()))];
+        Limit = LimitOf(manifest, Expect);
     }
+
+    /// <summary>The limit of a broken disk, or null: the disk is sound, or its manifest is older than version 7.</summary>
+    public DiskLimit? Limit { get; }
 
     /// <summary>The fixture's name.</summary>
     public string Name { get; }
@@ -167,6 +176,24 @@ public sealed class Fixture
         "unlisted" => ExpectOpen.Unlisted,
         _ => throw new InvalidDataException($"Unknown word in the expect block: open '{word}'."),
     };
+
+    // A broken disk is one with a case of a class other than VAL. Version 6 has no classes. A block that does not give the limit yet has
+    // the default one of fixture.md, section 3: 10 s and 1 s for each 100 MiB of the stored images, and 256 MiB.
+    private static DiskLimit? LimitOf(JsonObject manifest, JsonObject expect)
+    {
+        var broken = expect["cases"]!.AsArray().Select(entry => entry!.AsObject())
+            .Where(entry => (string?)entry["class"] is { } word && word != "VAL")
+            .ToList();
+        if (broken.Count == 0)
+        {
+            return null;
+        }
+
+        var stored = manifest["images"]!.AsArray().Sum(image => (long?)image!["bytes"] ?? 0);
+        var seconds = broken.Max(entry => (double?)entry["limit"]?["seconds"] ?? 10 + stored / (double)(100 << 20));
+        var mebibytes = broken.Max(entry => (double?)entry["limit"]?["memory_mb"] ?? 256);
+        return new(TimeSpan.FromSeconds(seconds), (long)(mebibytes * (1 << 20)));
+    }
 
     private static ExpectCase CaseOf(JsonObject entry) => new(
         (string)entry["id"]!,

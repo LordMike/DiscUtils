@@ -31,7 +31,7 @@ public enum Verdict
 /// <summary>What a reader did with one case of a fixture.</summary>
 /// <param name="Case">The case's ID, or <see cref="Judge.NoCase" />.</param>
 /// <param name="Verdict">The verdict.</param>
-/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, hang, crash, timeout, loop, memory.</param>
+/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, hang, crash, timeout, limit, loop, memory.</param>
 /// <param name="Answer">"strict" or "lenient", where the case has both answers: the one that the reader was held to.</param>
 /// <param name="Differences">Where the reader differs from the right answer.</param>
 public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<string> Kinds, string? Answer, IReadOnlyList<Guide.Wrong> Differences)
@@ -119,6 +119,9 @@ internal static partial class Judge
     /// <summary>The kind of an event where the time was up while the reader still got on. That is no fault of it.</summary>
     internal const string Timeout = "timeout";
 
+    /// <summary>The kind of an event where a reader missed the time of a broken disk's limit.</summary>
+    internal const string Limit = "limit";
+
     private static readonly string[] TimeFields = ["mtime", "atime", "ctime", "btime"];
 
     public static string PathOf(JsonObject line) => Guide.Str(line["path"]);
@@ -164,8 +167,9 @@ internal static partial class Judge
         var unread = refused ? [] : corrected.Skip(1).Select(PathOf)
             .Where(path => !read.Contains(path) && (!answer.IsComplete || closed.Any(c => c != path && Guide.Covers(c, path))))
             .ToHashSet(StringComparer.Ordinal);
+        var errorsOf = ErrorsOf(mine);
         var differences = check.Wrong.Where(w => !ended.Contains(w.Path) && (KindOf(w) != "missing" || !unread.Contains(w.Path)))
-            .Select(w => w.Field == "errors" ? w with { What = w.What + ErrorsOf(mine, w.Path) } : w)
+            .Select(w => w.Field == "errors" ? w with { What = w.What + string.Concat(errorsOf[w.Path]) } : w)
             .ToList();
 
         var entries = expect["cases"]!.AsArray();
@@ -283,10 +287,14 @@ internal static partial class Judge
         return line;
     }
 
-    /// <summary>The errors that the reader gave for an object, for the report.</summary>
-    private static string ErrorsOf(IReadOnlyList<JsonObject> mine, string path) =>
-        string.Concat(mine.Skip(1).Where(line => PathOf(line) == path).Select(line => line["errors"]).OfType<JsonObject>()
-            .SelectMany(errors => errors).Select(error => $"; {error.Key}: {error.Value}").Distinct());
+    /// <summary>The errors that the reader gave for each object, for the report. Looked up once: a disk can have thousands that fail.</summary>
+    private static ILookup<string, string> ErrorsOf(IReadOnlyList<JsonObject> mine) =>
+        mine.Skip(1)
+            .SelectMany(line => line["errors"] is JsonObject errors
+                ? errors.Select(error => (Path: PathOf(line), Text: $"; {error.Key}: {error.Value}"))
+                : [])
+            .Distinct()
+            .ToLookup(error => error.Path, error => error.Text, StringComparer.Ordinal);
 
     private static IEnumerable<(JsonArray List, JsonObject Change)> ChangesOf(JsonObject expect) =>
         expect["cases"]!.AsArray().Select(entry => entry!["lenient"]).Prepend(expect["right"])
