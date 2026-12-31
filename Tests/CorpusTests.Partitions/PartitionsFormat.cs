@@ -261,7 +261,5 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         return line;
     }
 
-    private static IEnumerable<JsonObject> ChangesOf(Fixture fixture) => (fixture.Expect["right"] as JsonArray ?? [])
-        .Concat(fixture.Expect["cases"]!.AsArray().SelectMany(entry => entry!["lenient"] as JsonArray ?? []))
-        .Select(change => change!.AsObject());
+    private static IEnumerable<JsonObject> ChangesOf(Fixture fixture) => Guide.ChangesOf(fixture.Expect).SelectMany(list => list).Select(change => change!.AsObject());
 }

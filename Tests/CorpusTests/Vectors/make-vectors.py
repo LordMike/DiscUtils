@@ -9,6 +9,7 @@ test = repo / "tools/corpus/common/tests/fixture/test_guide.py"
 space = {"__file__": str(test), "__name__": "test_guide"}
 exec(compile(test.read_text(encoding="utf-8").split('\nif "--set" in sys.argv:')[0], str(test), "exec"), space)
 guide, check, held_to, differences = space["guide"], *(space["guide"][n] for n in ("check", "held_to", "differences"))
+check_one = guide["check_one"]
 
 class What(str):
     """check() drops the field of a difference: keep it on the text."""
@@ -22,23 +23,32 @@ def with_field(*args):
 
 mild = []
 def seen_held_to(expect, listing, entries, lenient):
-    mild[:] = [e["id"] for e in lenient]    # the last call of a check() is the one that judges
+    mild[:] = [e["id"] for e in lenient]    # the last call of a check_one() is the one that judges
     return held_to(expect, listing, entries, lenient)
+
+answers = []
+def seen_check_one(*args):
+    mild.clear()
+    answers.append((check_one(*args), sorted(set(mild))))
+    return answers[-1][0]    # check() gives the list of the answer that it keeps
 
 tables, vectors = {"expects": {}, "lines": {}}, {}
 def index(table, value):
     return tables[table].setdefault(json.dumps(value), len(tables[table]))
 
 def record(expect, listing, mine, strict=False):
-    mild.clear()
+    answers.clear()
     wrong = check(expect, listing, mine, strict)
+    lenient = next((ids for said, ids in answers if said is wrong), [])
+    if mine and "space" in (mine[0].get("volume") or {}):
+        return wrong    # Space.cs compares the space, in a test of its own
     vector = {"expect": index("expects", expect), "listing": [index("lines", x) for x in listing],
               "mine": None if mine is None else [index("lines", x) for x in mine], "strict": strict,
-              "wrong": [[list(cases), path, getattr(what, "field", None)] for cases, path, what in wrong], "lenient": sorted(set(mild))}
+              "wrong": [[list(cases), path, getattr(what, "field", None)] for cases, path, what in wrong], "lenient": lenient}
     vectors.setdefault(json.dumps([vector[k] for k in ("expect", "listing", "mine", "strict")]), vector)
     return wrong
 
-guide.update(check=record, held_to=seen_held_to, differences=with_field)
+guide.update(check=record, check_one=seen_check_one, held_to=seen_held_to, differences=with_field)
 with contextlib.redirect_stdout(io.StringIO()) as said:
     space["made_up"]()
 if space["failures"]:

@@ -19,12 +19,70 @@ public static class Guide
     public sealed record Wrong(IReadOnlyList<string> Cases, string Path, string? Field, string What);
 
     /// <summary>Lenient: the cases the reader was held to the lenient answer for.</summary>
-    public sealed record Checked(IReadOnlyList<Wrong> Wrong, IReadOnlySet<string> Lenient);
+    public sealed record Checked(IReadOnlyList<Wrong> Wrong, IReadOnlySet<string> Lenient)
+    {
+        /// <summary>The block with the right answer that the reader was held to: it has several where a case has `also`.</summary>
+        public JsonObject? Answer { get; init; }
+    }
 
     private static readonly string[] Operations = ["lstat", "open", "read", "seek", "readdir", "readlink", "getxattr", "listxattr"];
 
     /// <summary>The guide's check(). mine is null when the reader refused the volume.</summary>
     public static Checked Check(JsonObject expect, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject>? mine, bool strict = false)
+    {
+        var entries = Objects(expect["cases"]);
+        if (mine is null && Str(expect["open"]) != "refuses" && entries.Any(e => e.ContainsKey("may_refuse")))
+        {
+            return new([], new HashSet<string>()) { Answer = expect };
+        }
+
+        var best = CheckOne(expect, listing, mine, strict) with { Answer = expect };
+        foreach (var e in entries)
+        {
+            if (best.Wrong.Count == 0 || mine is null)
+            {
+                break;
+            }
+
+            var block = best.Answer!;    // the answers of one case do not add up
+            foreach (var changes in AnswersOf(e))
+            {
+                var other = WithAnswer(block, changes);
+                var said = CheckOne(other, listing, mine, strict);
+                if (said.Wrong.Count < best.Wrong.Count)
+                {
+                    best = said with { Answer = other };
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The answers of an entry's `also`, each a list of changes.</summary>
+    public static IEnumerable<JsonArray> AnswersOf(JsonObject entry) => (entry["also"] as JsonArray ?? []).Select(changes => changes!.AsArray());
+
+    /// <summary>The lists of all changes that the block knows: `right`, and `lenient` and `also` of each entry.</summary>
+    public static IEnumerable<JsonArray> ChangesOf(JsonObject expect) =>
+        new[] { expect["right"] }.Concat(Objects(expect["cases"]).SelectMany(e => AnswersOf(e).Prepend(e["lenient"]))).OfType<JsonArray>();
+
+    /// <summary>The block with one answer of `also` in place of what it says of the same fields.</summary>
+    internal static JsonObject WithAnswer(JsonObject expect, JsonArray changes)
+    {
+        static (string, long?, string) KeyOf(JsonObject x) => (PathOf(x), x["nth"] is { } n ? Number(n) : null, Str(x["field"]));
+
+        var given = Objects(changes);
+        var fields = given.Where(x => x.ContainsKey("field")).Select(KeyOf).ToHashSet();
+        var gone = given.Where(x => x.ContainsKey("absent")).Select(PathOf).ToHashSet(StringComparer.Ordinal);
+        var right = Objects(expect["right"]).Where(x => !gone.Contains(PathOf(x)) && (!x.ContainsKey("field") || !fields.Contains(KeyOf(x))))
+            .Concat(given).Select(x => x.DeepClone()).ToArray();
+        var block = expect.DeepClone().AsObject();
+        block["right"] = new JsonArray(right);
+        return block;
+    }
+
+    /// <summary>The same for one answer: the block as it stands.</summary>
+    private static Checked CheckOne(JsonObject expect, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject>? mine, bool strict)
     {
         listing = [.. listing.Where(line => !Fixture.IsBootLine(line))];    // boot entries are no objects, and are not compared
         mine = mine is null ? null : [.. mine.Where(line => !Fixture.IsBootLine(line))];

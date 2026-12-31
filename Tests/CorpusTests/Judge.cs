@@ -135,15 +135,28 @@ internal static partial class Judge
     {
         var gaps = format.GapsOf(fixture);
         var whole = fixture.ReadListing();
-        var space = Space.ResultOf(format, fixture, whole, answer);
+
+        // A disk that a right reader may refuse. One that gives nothing and no error has not refused it, nor has one that hangs or dies.
+        var mayRefuse = answer.Opened || fixture.Open == ExpectOpen.Refuses || answer.Events.Any(e => e.Operation == Observation.Mount) ? null
+            : fixture.Cases.Select(c => c.MayRefuse).FirstOrDefault(why => why is not null);
+        var notRead = mayRefuse is null ? null : StageResult.Nothing($"the reader refuses the disk, which is right too: {mayRefuse}", true);
+        var space = notRead ?? Space.ResultOf(format, fixture, whole, answer);
         var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, whole);
+        if (mayRefuse is null)
+        {
+            foreach (var entry in expect["cases"]!.AsArray())
+            {
+                entry!.AsObject().Remove("may_refuse");
+            }
+        }
+
         var corrected = Guide.Corrected(expect, listing);
         var refused = !answer.Opened || format.EmptyMeansRefused && answer.IsComplete && answer.Lines.Count == 1
             && (fixture.Open == ExpectOpen.Refuses || corrected.Count > 1);
         var openError = answer.OpenError ?? (refused ? "it gives no object" : null);
 
         FixtureResult Result(IEnumerable<CaseVerdict> verdicts) => new(fixture, !refused, openError, [.. verdicts], answer.Events, answer.Attempts,
-            OtherOrders.ResultOf(gaps, hidden, format.CanAsk(fixture), answer), space) { Stages = answer.Stages };
+            notRead ?? OtherOrders.ResultOf(gaps, hidden, format.CanAsk(fixture), answer), space) { Stages = answer.Stages };
 
         if (!format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind is "hang" or "crash" or "memory"))
         {
@@ -167,6 +180,10 @@ internal static partial class Judge
         }
 
         var check = Guide.Check(expect, listing, refused ? null : mine);
+        if (check.Answer != expect)
+        {
+            corrected = Guide.Corrected(check.Answer!, listing);
+        }
 
         // What stands for an object where the reader hung or died is no answer to compare. Objects it did not come to are not missing: those
         // below such a folder or one with an error that is wrong, and all that are left when the reading ended there.
@@ -200,6 +217,7 @@ internal static partial class Judge
 
             var verdict = VerdictOf(happened, own);
             var isOpen = aside is { Field: null }
+                || mayRefuse is not null && known.MayRefuse is null
                 || refused && fixture.Open == ExpectOpen.Refuses && known.Result != CaseResult.Refuses
                 || unseen.Contains(known.Id)
                 || (known.WholeVolume ? !answer.IsComplete && unread.Count > 0 : unread.Any(path => known.Paths.Any(p => Guide.Covers(p, path))));
@@ -310,9 +328,7 @@ internal static partial class Judge
             .ToLookup(error => error.Path, error => error.Text, StringComparer.Ordinal);
 
     private static IEnumerable<(JsonArray List, JsonObject Change)> ChangesOf(JsonObject expect) =>
-        expect["cases"]!.AsArray().Select(entry => entry!["lenient"]).Prepend(expect["right"])
-            .OfType<JsonArray>()
-            .SelectMany(list => list.Select(change => (list, change!.AsObject())));
+        Guide.ChangesOf(expect).SelectMany(list => list.Select(change => (list, change!.AsObject())));
 
     /// <summary>Takes the fields of the gaps from a line of the reader.</summary>
     private static void LeaveOut(IReadOnlyList<Gap> gaps, JsonObject line, string path)

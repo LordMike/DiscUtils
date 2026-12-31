@@ -271,6 +271,56 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal("/\\udc00 'x'\ud83d\ude00", HalfPairs.Escape(half));
     }
 
+    [Theory]
+    [InlineData("[{'path':'/a','field':'size','value':5}]", "{'path':'/a','type':'file','size':5}")]
+    [InlineData("[{'path':'/a','field':'errors','value':{'read':'EIO'}}]", "{'path':'/a','type':'file','size':3,'errors':{'open':'x'}}")]
+    [InlineData("[{'path':'/a','absent':true},{'path':'/c','line':{'type':'file','size':3}}]", "{'path':'/c','type':'file','size':3}")]
+    [InlineData("[{'path':'/a','field':'mtime','value':null}],[{'path':'/a','field':'size','value':null}]", "{'path':'/a','type':'file'}")]
+    public void EveryAnswerOfAlsoIsRight(string also, string given)
+    {
+        var expect = $"'ok','cases':[{CaseA[..^1]},'also':[{also}]}},{CaseB}]";
+        Assert.Equal(["A right []", "B right []"], Verdicts(expect, [A, B], Gave([A, B])));
+        Assert.Equal(["A right []", "B right []"], Verdicts(expect, [A, B], Gave([given, B])));
+        Assert.Equal(["A right []", "B wrong [size]"], Verdicts(expect, [A, B], Gave([given, "{'path':'/b','type':'file','size':9}"])));
+        Assert.Equal(["A wrong [size]", "B right []"], Verdicts(expect, [A, B], Gave(["{'path':'/a','type':'file','size':9}", B])));
+    }
+
+    [Fact]
+    public void AnAnswerOfAlsoCountsWhole()
+    {
+        const string expect = $"'ok','cases':[{{'id':'A','paths':['/a','/b'],'result':'reads-as-valid','also':[[{{'path':'/a','field':'size','value':5}},{{'path':'/b','field':'size','value':6}}],[{{'path':'/a','field':'type','value':'dir'}}]]}}]";
+        string[] Lines(string type, int a, int b) => [$"{{'path':'/a','type':'{type}','size':{a}}}", $"{{'path':'/b','type':'file','size':{b}}}"];
+        Assert.Equal(["A right []"], Verdicts(expect, [A, B], Gave(Lines("file", 5, 6))));
+        Assert.Equal(["A wrong [size]"], Verdicts(expect, [A, B], Gave(Lines("file", 5, 4))));
+        Assert.Equal(["A wrong [type]"], Verdicts(expect, [A, B], Gave(Lines("dir", 5, 6))));
+    }
+
+    [Fact]
+    public void ADiskThatMayBeRefusedIsRightEitherWay()
+    {
+        const string expect = $"'ok','cases':[{{'id':'A','class':'VAL','paths':['/a'],'result':'reads-as-valid','may_refuse':'the old form'}},{CaseB}]";
+        var refused = Result(expect, [A, B], Refused());
+        Assert.Equal(["A right", "B not-tested"], refused.Cases.Select(c => $"{c.Case} {c.VerdictText}"));
+        foreach (var stage in new[] { refused.Orders, refused.Space })
+        {
+            Assert.Contains("the old form", Assert.Throws<NotJudgedException>(() => stage.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a")).Message, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(["A right []", "B right []"], Verdicts(expect, [A, B], Gave([A, B])));
+        Assert.Equal(["A wrong [size]", "B right []"], Verdicts(expect, [A, B], Gave(["{'path':'/a','type':'file','size':9}", B])));
+        Assert.Equal(["A wrong [open]"], Verdicts($"'ok','cases':[{CaseA}]", [A], Refused()));
+    }
+
+    [Theory]
+    [InlineData("hang")]
+    [InlineData("crash")]
+    [InlineData("memory")]
+    public void AHangOrCrashIsNoRefusalThatIsAllowed(string kind)
+    {
+        const string expect = "'ok','cases':[{'id':'A','paths':['/a'],'result':'reads-as-valid','may_refuse':'the old form'}]";
+        Assert.All(Verdicts(expect, [A], Refused() with { Events = [new(kind, Observation.Mount, "volume", "?")] }), text => Assert.DoesNotContain("right", text, StringComparison.Ordinal));
+    }
+
     private static Answer Gave(string[] lines, params ReadEvent[] events) =>
         new(true, null, [.. lines.Prepend(TemporarySet.Volume).Select(TemporarySet.Json)], events, true, 1, new Dictionary<string, StageReading>());
 

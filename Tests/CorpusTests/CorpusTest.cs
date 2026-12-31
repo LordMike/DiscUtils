@@ -125,7 +125,14 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
             using var room = Room.For(fixture).GetAwaiter().GetResult();
             var (expect, listing, _, _) = CorpusTests.Judge.Prepare(format, format.GapsOf(fixture), fixture.Expect, fixture.ReadListing());
             var mine = fixture.Open == ExpectOpen.Refuses ? null : WithFaults(expect, Guide.Corrected(expect, listing));
-            return Guide.Check(expect, listing, mine).Wrong.Select(w => $"{name} {w.Path}: {w.What}").ToList();
+            var wrong = Guide.Check(expect, listing, mine).Wrong.Select(w => $"{name} {w.Path}: {w.What}").ToList();
+            foreach (var answer in mine is null ? [] : expect["cases"]!.AsArray().SelectMany(entry => Guide.AnswersOf(entry!.AsObject())))
+            {
+                var other = Guide.WithAnswer(expect, answer);
+                wrong.AddRange(Guide.Check(expect, listing, WithFaults(other, Guide.Corrected(other, listing))).Wrong.Select(w => $"{name}, another right answer, {w.Path}: {w.What}"));
+            }
+
+            return wrong;
         }).ToList();
         Assert.True(wrong.Count == 0, Shown($"{wrong.Count} differences between a listing and itself:", wrong));
     }
@@ -148,9 +155,14 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
                 faults = own;
             }
 
-            foreach (var line in lines.Skip(1).Where(line => line["errors"] is null && faults.Contains(CorpusTests.Judge.PathOf(line))).ToList())
+            for (var n = 1; n < lines.Count; n++)
             {
-                line["errors"] = new JsonObject { ["read"] = "a fault" };
+                if (lines[n]["errors"] is null && faults.Contains(CorpusTests.Judge.PathOf(lines[n])))
+                {
+                    // The line can be the listing's own.
+                    lines[n] = lines[n].DeepClone().AsObject();
+                    lines[n]["errors"] = new JsonObject { ["read"] = "a fault" };
+                }
             }
         }
 

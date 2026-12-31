@@ -46,8 +46,9 @@ public enum CaseResult
 /// <param name="Mistake">What a wrong reader does. It is printed, and no test depends on it.</param>
 /// <param name="Proven">Whether a reader with that mistake was run and caught when the fixture was made.</param>
 /// <param name="IsBootFault">Whether the fault is in the boot catalog of a disc, so that no object of the listing shows it.</param>
+/// <param name="MayRefuse">Why a reader may refuse the whole disk instead. Null: it may not.</param>
 public sealed record ExpectCase(
-    string Id, CaseResult Result, bool HasLenient, bool WholeVolume, IReadOnlyList<string> Paths, string? Mistake, bool Proven, bool IsBootFault)
+    string Id, CaseResult Result, bool HasLenient, bool WholeVolume, IReadOnlyList<string> Paths, string? Mistake, bool Proven, bool IsBootFault, string? MayRefuse)
 {
     /// <summary>The result in the word of the block.</summary>
     public string ResultText => Result switch
@@ -209,5 +210,6 @@ public sealed class Fixture
         [.. (entry["paths"] as JsonArray ?? []).Select(Guide.Str)],
         (string?)entry["mistake"],
         (bool?)entry["proven"] ?? false,
-        entry.ContainsKey("boot"));
+        entry.ContainsKey("boot"),
+        (string?)entry["may_refuse"]);
 }

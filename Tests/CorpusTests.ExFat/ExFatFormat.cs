@@ -43,7 +43,11 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
             // Without a label to give, the reader is right only because it never gives one.
             var right = (string?)Right(fixture, "label");
             var label = (string?)volume["label"];
-            return label != right ? new("label", $"label is '{label}', and has to be '{right}'")
+            var others = known.Id is { } id && fixture.Expect["cases"]!.AsArray().Select(e => e!.AsObject()).First(e => (string?)e["id"] == id) is var entry
+                ? Guide.AnswersOf(entry).SelectMany(answer => answer).Where(x => (string?)x!["path"] == "volume" && (string?)x["field"] == "label").Select(x => (string?)x!["value"]).ToList() : [];
+            return string.IsNullOrEmpty(label) && others.Contains(null) ? Aside.NotTested
+                : others.Contains(label) ? null
+                : label != right ? new("label", $"label is '{label}', and has to be '{right}'")
                 : right is null ? Aside.NotTested
                 : null;
         }

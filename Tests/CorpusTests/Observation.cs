@@ -364,9 +364,7 @@ public sealed class Observation
     private static List<ExpectedObject> ExpectedObjects(ICorpusFormat format, Fixture fixture)
     {
         // A value for an object of the listing becomes an object of its own, with the size that goes with it when it says one.
-        var changes = (fixture.Expect["right"] as JsonArray ?? [])
-            .Concat(fixture.Expect["cases"]!.AsArray().SelectMany(entry => entry!["lenient"] as JsonArray ?? []))
-            .Select(change => change!.AsObject());
+        var changes = Guide.ChangesOf(fixture.Expect).SelectMany(list => list).Select(change => change!.AsObject());
 
         // A listing can have a great many objects, and most of them share their content with others.
         var contents = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
