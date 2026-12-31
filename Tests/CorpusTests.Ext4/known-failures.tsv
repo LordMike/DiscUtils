@@ -87,6 +87,7 @@ ext4-val-1k-journal-dev-dirty-wrap	EXT4-VAL-JOURNAL-050	wrong	missing,mtime
 ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-010	wrong	content
 ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-039	wrong	content
 ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-040	wrong	content
+ext4-val-1k-tree-shapes	-	wrong	errors
 ext4-val-1k-tree-shapes	EXT4-VAL-INODE-022	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-004	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-JOURNAL-001	wrong	errors
@@ -99,6 +100,8 @@ ext4-val-4k-convert-features-off	EXT4-VAL-DIR-002	wrong	errors
 ext4-val-4k-default	EXT4-VAL-CSUM-004	wrong	atime,content,errors,mtime
 ext4-val-4k-default	EXT4-VAL-CSUM-009	wrong	atime,content,errors,mtime
 ext4-val-4k-default	EXT4-VAL-DIR-004	wrong	atime,mode_octal,mtime,object,size,type
+ext4-val-4k-default	EXT4-VAL-EXTENT-003	wrong	errors
+ext4-val-4k-default	EXT4-VAL-EXTENT-004	wrong	errors
 ext4-val-4k-default	EXT4-VAL-EXTENT-009	wrong	content
 ext4-val-4k-default	EXT4-VAL-EXTENT-019	wrong	content
 ext4-val-4k-default	EXT4-VAL-EXTENT-020	wrong	content

@@ -47,6 +47,33 @@ public sealed class ObservationTests : IDisposable
         Assert.Equal("the content ends early", (string?)line["content"]!["sha256"]);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(65, true)]     // of the later holes every second one is looked at
+    [InlineData(66, false)]
+    [InlineData(127, true)]
+    public void OfManyHolesTheLastIsLookedAtToo(int hole, bool isSeen)
+    {
+        const int length = 4096;
+        var data = new byte[128 * 2 * length];
+        for (var i = 0; i < 128; i++)
+        {
+            data.AsSpan(2 * i * length, length).Fill(1);
+        }
+
+        data[(2 * hole + 1) * length + 5] = 1;
+        var line = Hash(new MemoryStream(data), $"{{'sha256':'?','holes':[{string.Join(',', Enumerable.Range(0, 128).Select(i => $"[{(2 * i + 1) * length},{length}]"))}]}}");
+        Assert.Equal(isSeen, ((string)line["content"]!["sha256"]!).Contains("is not zero", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AReadAcrossTheEdgeOfALaterHoleIsMade()
+    {
+        var content = $"{{'sha256':'?','holes':[{string.Join(',', Enumerable.Range(0, 65).Select(i => $"[{2 * i * 4096},4096]"))}]}}";
+        var line = Hash(new EdgeStream(new byte[130 * 4096], 129 * 4096), content);
+        Assert.StartsWith("IOException", (string?)line["errors"]!["read"], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ASizeBeyondEveryNumberIsNoHint()
     {
@@ -114,4 +141,15 @@ internal sealed class ThrowingStream(byte[] data, long bad, long length) : Memor
     // The other ways to read come here.
     public override int Read(byte[] buffer, int offset, int count) =>
         Position < bad + length && Position + count > bad ? throw new IOException("a bad sector") : base.Read(buffer, offset, count);
+}
+
+/// <summary>Fails when one read goes over an edge.</summary>
+internal sealed class EdgeStream(byte[] data, long edge) : MemoryStream(data)
+{
+    // The other ways to read come here.
+    public override int Read(byte[] buffer, int offset, int count) =>
+        Position < edge && Position + count > edge ? throw new IOException("over the edge") : base.Read(buffer, offset, count);
+
+    public override int Read(Span<byte> buffer) =>
+        Position < edge && Position + buffer.Length > edge ? throw new IOException("over the edge") : base.Read(buffer);
 }

@@ -57,6 +57,12 @@ public sealed class Observation
 
     private const int HolesSampled = 64;
 
+    /// <summary>Of the holes after those, this many are looked at, spread evenly and with the last one.</summary>
+    private const int LaterHolesSampled = 32;
+
+    /// <summary>What is read of such a hole at each edge, and on the other side of the edge.</summary>
+    private const int LaterHoleSample = 512;
+
     private readonly TextWriter _output;
     private readonly Dictionary<(string, string), ReadEvent> _skip;
     private readonly ILookup<string, ExpectedObject> _expectedByPath;
@@ -449,7 +455,7 @@ public sealed class Observation
     {
         var holes = HolesOf(content);
         var hash = HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()], samples);
-        return FaultInHoles(stream, size, holes) ?? hash;
+        return FaultInHoles(stream, size, content) ?? hash;
     }
 
     internal static IEnumerable<(long Offset, long Length)> Undefined(JsonObject content) => (content["ranges"] as JsonArray ?? [])
@@ -462,12 +468,19 @@ public sealed class Observation
     /// <summary>What <see cref="HashOf" /> does not read: the undefined ranges, and the holes but for the samples of <see cref="FaultInHoles" />.</summary>
     internal static IEnumerable<(long Offset, long Length)> NotRead(JsonObject content, long size)
     {
-        var holes = HolesOf(content).Where(hole => hole.Offset < size).Select((hole, i) =>
-        {
-            var end = hole.Length > size - hole.Offset ? size : hole.Offset + hole.Length;
-            return i < HolesSampled ? (Offset: hole.Offset + HoleSample, Length: end - hole.Offset - 2 * HoleSample) : (hole.Offset, Length: end - hole.Offset);
-        });
+        var holes = SamplesOf(content, size).Select(hole => (Offset: hole.Offset + hole.Sample, Length: hole.End - hole.Offset - 2 * hole.Sample));
         return Undefined(content).Concat(holes.Where(hole => hole.Length > 0));
+    }
+
+    /// <summary>The holes in the file, and how much is read at each edge of one. A file can have a great many.</summary>
+    private static IEnumerable<(long Offset, long End, int Sample)> SamplesOf(JsonObject content, long size)
+    {
+        var holes = HolesOf(content).Where(hole => hole.Offset < size)
+            .Select(hole => (hole.Offset, End: hole.Length > size - hole.Offset ? size : hole.Offset + hole.Length)).ToList();
+        var later = holes.Count - HolesSampled;
+        var taken = Math.Min(later, LaterHolesSampled);
+        var chosen = Enumerable.Range(1, Math.Max(taken, 0)).Select(i => HolesSampled - 1 + (int)((long)i * later / taken)).ToHashSet();
+        return holes.Select((hole, i) => (hole.Offset, hole.End, i < HolesSampled ? HoleSample : chosen.Contains(i) ? LaterHoleSample : 0));
     }
 
     /// <summary>The guide's content_sha256().</summary>
@@ -506,30 +519,51 @@ public sealed class Observation
     }
 
     /// <summary>What is wrong at the start or the end of a hole, or null: a byte that is not zero, or no byte.</summary>
-    private string? FaultInHoles(Stream stream, long size, List<(long Offset, long Length)> holes)
+    private string? FaultInHoles(Stream stream, long size, JsonObject content)
     {
         var buffer = new byte[HoleSample];
-        foreach (var (offset, length) in holes.Where(hole => hole.Offset < size).Take(HolesSampled))
+        var undefined = Undefined(content).ToList();
+        foreach (var (offset, end, most) in SamplesOf(content, size).Where(hole => hole.Sample > 0))
         {
-            var end = length > size - offset ? size : offset + length;
-            foreach (var start in new[] { offset, Math.Max(offset, end - HoleSample) }.Distinct())
+            foreach (var start in new[] { offset, Math.Max(offset, end - most) }.Distinct())
             {
-                stream.Position = start;
-                var sample = buffer.AsSpan(0, (int)Math.Min(HoleSample, end - start));
-                var read = stream.ReadAtLeast(sample, sample.Length, throwOnEndOfStream: false);
-                Progress();
-                if (sample[..read].IndexOfAnyExcept((byte)0) is >= 0 and var index)
+                if (FaultAt(start, Math.Min(start + most, end), start, end) is { } fault)
                 {
-                    return string.Create(CultureInfo.InvariantCulture, $"the byte at {start + index} in a hole is not zero");
+                    return fault;
                 }
+            }
 
-                if (read < sample.Length)
+            if (most == LaterHoleSample)
+            {
+                // Across each edge, with data on the other side. That was hashed already.
+                foreach (var edge in new[] { offset, end })
                 {
-                    return EndsEarly;
+                    var (from, to) = (Math.Max(0, edge - most), Math.Min(size, edge + most));
+                    if (!undefined.Any(range => range.Offset < to && range.Length > from - range.Offset) && FaultAt(from, to, offset, end) is { } fault)
+                    {
+                        return fault;
+                    }
                 }
             }
         }
 
         return null;
+
+        // Reads a part, of which what is in the hole has to be zero.
+        string? FaultAt(long from, long to, long hole, long holeEnd)
+        {
+            stream.Position = from;
+            var sample = buffer.AsSpan(0, (int)(to - from));
+            var read = stream.ReadAtLeast(sample, sample.Length, throwOnEndOfStream: false);
+            Progress();
+            var first = (int)Math.Max(0, hole - from);
+            var last = (int)Math.Min(read, holeEnd - from);
+            if (first < last && sample[first..last].IndexOfAnyExcept((byte)0) is >= 0 and var index)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"the byte at {from + first + index} in a hole is not zero");
+            }
+
+            return read < sample.Length ? EndsEarly : null;
+        }
     }
 }
