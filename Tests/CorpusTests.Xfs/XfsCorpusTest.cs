@@ -9,6 +9,9 @@ public sealed class XfsCorpusTest(CorpusRun<XfsFormat> run) : CorpusTest<XfsForm
     [CorpusTheory("xfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task Fixture(string fixture) => Judge(fixture);
 
+    [CorpusTheory("xfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+
     [CorpusFact("xfs")]
     public void SetIsComplete() => CheckSet();
 

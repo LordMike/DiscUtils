@@ -18,7 +18,9 @@ namespace CorpusTests;
 /// <param name="Events">What went wrong beside the errors of objects.</param>
 /// <param name="IsComplete">False when the reading ended before the last object.</param>
 /// <param name="Attempts">How many child processes it took.</param>
-internal sealed record Answer(bool Opened, string? OpenError, IReadOnlyList<JsonObject> Lines, IReadOnlyList<ReadEvent> Events, bool IsComplete, int Attempts);
+/// <param name="Stages">The stages by name. The ordinary reading has only its time and memory there. One that the reading did not come to is not in it.</param>
+internal sealed record Answer(bool Opened, string? OpenError, IReadOnlyList<JsonObject> Lines, IReadOnlyList<ReadEvent> Events, bool IsComplete, int Attempts,
+    IReadOnlyDictionary<string, StageReading> Stages);
 
 /// <summary>The limits of a reader.</summary>
 /// <param name="Idle">How long it may go without getting on. Reading content counts per MiB, and listing a folder per name.</param>
@@ -65,6 +67,9 @@ internal static class FixtureReader
 
     private const int ErrorTextKept = 4000;
 
+    /// <summary>How much later than the stage itself the child is ended, beside the time after which it says itself that it hangs.</summary>
+    private static readonly TimeSpan StageGrace = TimeSpan.FromSeconds(5);
+
     /// <summary>
     /// Reads a fixture. When the child hangs or dies, another one leaves out the operation that did it, and reads the rest, while there is time.
     /// </summary>
@@ -77,18 +82,35 @@ internal static class FixtureReader
         for (var attempt = 1; ; attempt++)
         {
             var (output, end) = await RunChild(format, set, fixture, ends, limits, clock, cancel).ConfigureAwait(false);
-            if (end is null || output.OnceAt is not null)
+            if (end is null || output.IsRead)
             {
+                var skip = ends.ToList();
+
                 // A reader that hung or died has failed already. One that ended by itself has to have been in time.
-                if (ends.Count == 0 && loaded.Limit is { } limit && output.OnceAt > limit.Time + ReaderLimits.TimeFor(loaded.ListingBytes))
+                if (ends.Count == 0 && loaded.Limit is { } limit && output.ReadTime > limit.Time + ReaderLimits.TimeFor(loaded.ListingBytes))
                 {
-                    ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {output.OnceAt.Value.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
+                    ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {output.ReadTime.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
                 }
 
-                // All is read once: another child would only do that again. That the time is up is no fault then.
-                if (end is not null)
+                // What ended a later stage is of that stage alone. The stages after it are run by another child, which has to read all again for them.
+                for (var last = output; end is not null;)
                 {
-                    ends.Add(end.Kind == Judge.Timeout ? end with { Kind = OtherOrders.Slow } : end);
+                    last.Lose(end);
+                    output.TakeStages(last);
+                    if (last.Left.Count == 0)
+                    {
+                        break;
+                    }
+
+                    var left = last.Left.ToList();
+                    (last, end) = await RunChild(format, set, fixture, skip, limits, new(), cancel, left).ConfigureAwait(false);
+                    if (!last.IsRead)
+                    {
+                        output.GiveUp(left, end!);
+                        break;
+                    }
+
+                    output.TakeStages(last);
                 }
 
                 return ToAnswer(output, ends, true, attempt);
@@ -114,7 +136,7 @@ internal static class FixtureReader
     {
         using var writer = new StringWriter();
         CorpusWorker.Read(format, set.Load(fixture), [], writer);
-        var output = new Output();
+        var output = new Output(new(), null);
         foreach (var line in writer.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             output.Take(line);
@@ -127,25 +149,82 @@ internal static class FixtureReader
     {
         var events = ends.Concat(output.Events).ToList();
         var refusal = events.FirstOrDefault(e => e.Operation == Observation.Mount);
-        return new(refusal is null, refusal?.What, output.Lines, [.. events.Where(e => e.Kind != "refused")], isComplete, attempts);
+        return new(refusal is null, refusal?.What, output.Lines, [.. events.Where(e => e.Kind != "refused")], isComplete, attempts,
+            output.Stages.ToDictionary(stage => stage.Key, stage => stage.Value.ToReading()));
     }
 
     /// <summary>What a child wrote.</summary>
-    private sealed class Output
+    /// <param name="clock">Runs while the child reads.</param>
+    /// <param name="stageBegins">Is told the time that a later stage has.</param>
+    private sealed class Output(Stopwatch clock, Action<TimeSpan>? stageBegins)
     {
+        private StageOutput _stage = new(TimeSpan.Zero);
+
         public List<JsonObject> Lines { get; } = [];
 
         public List<ReadEvent> Events { get; } = [];
+
+        /// <summary>The stages that began. The ordinary reading is there when it ended.</summary>
+        public Dictionary<string, StageOutput> Stages { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The later stages that did not begin yet.</summary>
+        public List<string> Left { get; } = [];
 
         /// <summary>The line of the last operation.</summary>
         public string? Place { get; private set; }
 
         public bool IsDone { get; private set; }
 
-        /// <summary>How long the reading had taken when each file was read once, or null.</summary>
-        public TimeSpan? OnceAt { get; private set; }
+        /// <summary>Whether the ordinary reading came to its end.</summary>
+        public bool IsRead => Stages.ContainsKey(Stage.Read);
 
-        public void Take(string line, Stopwatch? clock = null)
+        /// <summary>How long the ordinary reading took, with the attempts before this one.</summary>
+        public TimeSpan ReadTime => Stages[Stage.Read].Time;
+
+        /// <summary>Notes what ended the child in a later stage.</summary>
+        public void Lose(ReadEvent end)
+        {
+            if (_stage.IsWhole)
+            {
+                // Between two stages it is the next one's.
+                if (Left.Count == 0)
+                {
+                    return;
+                }
+
+                BeginStage(Left[0]);
+            }
+
+            _stage.Time = clock.Elapsed - _stage.Start;
+            _stage.Events.Add(end.Kind == Judge.Timeout ? end with { Kind = Stage.TimeUp, What = "the time was up" } : end);
+        }
+
+        /// <summary>Takes the later stages of another child.</summary>
+        public void TakeStages(Output other)
+        {
+            foreach (var (name, stage) in other.Stages.Where(stage => stage.Key != Stage.Read).ToList())
+            {
+                Stages[name] = stage;
+            }
+        }
+
+        /// <summary>The stages that are left are not judged, as another child did not come to them.</summary>
+        public void GiveUp(IReadOnlyList<string> stages, ReadEvent end)
+        {
+            foreach (var name in stages)
+            {
+                BeginStage(name);
+                _stage.Events.Add(new(Stage.TimeUp, name, Observation.VolumePath, $"another process did not come to it: {end.Kind} in {end.Operation} {end.Path}"));
+            }
+        }
+
+        private void BeginStage(string name)
+        {
+            Left.Remove(name);
+            Stages[name] = _stage = new(clock.Elapsed);
+        }
+
+        public void Take(string line)
         {
             // Without the tab it is not whole: the process ended while it wrote.
             if (!line.EndsWith('\t'))
@@ -162,29 +241,59 @@ internal static class FixtureReader
                     Lines.Add(JsonNode.Parse(line)!.AsObject());
                     break;
                 case '!':
-                    Events.Add(HalfPairs.FromJson<ReadEvent>(line.AsSpan(2)));
+                    (IsRead ? _stage.Events : Events).Add(HalfPairs.FromJson<ReadEvent>(line.AsSpan(2)));
+                    break;
+                case '=':
+                    _stage.Said.Add(line[2..].TrimEnd());
+                    break;
+                case '#' when line.StartsWith(Observation.StageEnds, StringComparison.Ordinal):
+                    Stages.TryAdd(Stage.Read, _stage);
+                    _stage.Time = clock.Elapsed - _stage.Start;
+                    _stage.PeakBytes = long.Parse(line.AsSpan(Observation.StageEnds.Length).TrimEnd(), CultureInfo.InvariantCulture);
+                    _stage.IsWhole = true;
+                    break;
+                case '#' when line.StartsWith(Observation.Stages, StringComparison.Ordinal):
+                    Left.AddRange(line[Observation.Stages.Length..].TrimEnd().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                    break;
+                case '#' when line.StartsWith(Observation.StageBegins, StringComparison.Ordinal):
+                    var parts = line.TrimEnd().Split(' ');
+                    BeginStage(parts[2]);
+                    stageBegins?.Invoke(TimeSpan.FromMilliseconds(long.Parse(parts[3], CultureInfo.InvariantCulture)));
                     break;
                 default:
                     IsDone |= line.TrimEnd() == Observation.Done;
-                    if (line.TrimEnd() == Observation.Once)
-                    {
-                        OnceAt = clock?.Elapsed;
-                    }
-
                     break;
             }
         }
     }
 
+    private sealed class StageOutput(TimeSpan start)
+    {
+        public TimeSpan Start => start;
+
+        public List<string> Said { get; } = [];
+
+        public List<ReadEvent> Events { get; } = [];
+
+        public bool IsWhole { get; set; }
+
+        public TimeSpan Time { get; set; }
+
+        public long PeakBytes { get; set; }
+
+        public StageReading ToReading() => new(Said, Events, IsWhole && !Events.Any(e => Stage.Ends(e.Kind)), Time, PeakBytes);
+    }
+
     /// <summary>Runs one child. End is what ended it before it was done, or null.</summary>
     private static async Task<(Output Output, ReadEvent? End)> RunChild(
-        ICorpusFormat format, CorpusSet set, string fixture, IReadOnlyList<ReadEvent> skip, ReaderLimits limits, Stopwatch clock, CancellationToken cancel)
+        ICorpusFormat format, CorpusSet set, string fixture, IReadOnlyList<ReadEvent> skip, ReaderLimits limits, Stopwatch clock, CancellationToken cancel,
+        IReadOnlyList<string>? stages = null)
     {
         using var process = new Process { StartInfo = StartInfo(format, set, fixture, limits) };
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         process.Start();
         timeout.CancelAfter(limits.Start);
-        var reading = ReadOutput(process.StandardOutput, clock, () =>
+        var reading = ReadOutput(process.StandardOutput, new(clock, time => timeout.CancelAfter(time + limits.Idle + StageGrace)), () =>
         {
             clock.Start();
             timeout.CancelAfter(Later(limits.Budget - clock.Elapsed));
@@ -193,7 +302,7 @@ internal static class FixtureReader
         var timedOut = false;
         try
         {
-            await WriteOrder(process, new(limits.Idle, limits.Budget + TimeSpan.FromSeconds(30), skip)).ConfigureAwait(false);
+            await WriteOrder(process, new(limits.Idle, limits.Budget + TimeSpan.FromSeconds(30), skip, stages)).ConfigureAwait(false);
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -250,9 +359,8 @@ internal static class FixtureReader
         }
     }
 
-    private static async Task<Output> ReadOutput(StreamReader reader, Stopwatch clock, Action onFirstLine)
+    private static async Task<Output> ReadOutput(StreamReader reader, Output output, Action onFirstLine)
     {
-        var output = new Output();
         var isFirst = true;
         while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
         {
@@ -264,7 +372,7 @@ internal static class FixtureReader
 
             if (line.Length > 0)
             {
-                output.Take(line, clock);
+                output.Take(line);
             }
         }
 

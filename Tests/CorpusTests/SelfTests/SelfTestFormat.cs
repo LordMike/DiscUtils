@@ -8,7 +8,7 @@ using System.Threading;
 namespace CorpusTests.SelfTests;
 
 /// <summary>A reader that gives /a, /b and /c, and does with /b what the mount option <c>do</c> says.</summary>
-internal sealed class SelfTestFormat : CorpusFormat<string>
+internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
 {
     public override string Name => "selftest";
 
@@ -26,7 +26,7 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
 
     public override bool CanAsk(Fixture fixture) => fixture.MountOption("do") != "what-the-api-cannot";
 
-    protected override Func<string> Opening(Fixture fixture, FixtureDisks disks)
+    protected override Func<SelfTestReader> Opening(Fixture fixture, FixtureDisks disks)
     {
         var what = fixture.NeedMountOption("do");
         return () =>
@@ -36,47 +36,64 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
                 Thread.Sleep(Timeout.Infinite);
             }
 
-            return what == "refuse" ? throw new InvalidDataException("no volume") : what;
+            return what == "refuse" ? throw new InvalidDataException("no volume") : new() { What = what };
         };
     }
 
-    protected override void Observe(string reader, Fixture fixture, Observation into)
+    protected override void Observe(SelfTestReader reader, Fixture fixture, Observation into)
     {
+        if (reader.What.StartsWith("stage-", StringComparison.Ordinal))
+        {
+            into.AddStage(new("extra", (own, _) => Do((SelfTestReader)own, [], into)));
+        }
+
         foreach (var path in new[] { "/a", "/b", "/c" })
         {
             var line = into.Add(path);
             line["size"] = 1L;
-            var isOpened = false;
-            into.Content(line, () =>
+            into.Content(line, reader, with =>
             {
-                if (reader == "hang-again" && path == "/b" && isOpened)
+                if (with.What == "hang-again" && path == "/b" && with != reader)
                 {
                     Thread.Sleep(Timeout.Infinite);
                 }
 
-                isOpened = true;
-                return new MemoryStream([(byte)path[1]]);
+                return with.IsSpoilt ? throw new IOException("spoilt") : new MemoryStream([(byte)path[1]]);
             });
-            if (path == "/b")
+            if (path == "/b" && !reader.What.StartsWith("stage-", StringComparison.Ordinal))
             {
                 into.Step("read", line, () => Do(reader, line, into));
             }
         }
     }
 
-    private static void Do(string what, JsonObject line, Observation into)
+    private static void Do(SelfTestReader reader, JsonObject line, Observation into)
     {
-        switch (what)
+        switch (reader.What)
         {
+            case "stage-hangs":
             case "hang":
                 Thread.Sleep(Timeout.Infinite);
                 break;
+            case "stage-dies":
             case "overflow":
                 Overflow(0);
                 break;
             case "memory":
                 GC.KeepAlive(new byte[1 << 30]);
                 break;
+            case "stage-spoils-its-reader":
+                reader.IsSpoilt = true;
+                break;
+            case "stage-throws":
+                throw new IOException("not expected");
+            case "stage-is-late":
+                while (true)
+                {
+                    Thread.Sleep(50);
+                    into.Progress();
+                }
+
             case "slow":
                 while (true)
                 {
@@ -87,4 +104,13 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
 
     [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
     private static int Overflow(int depth) => Overflow(depth + 1) + 1;
+}
+
+/// <summary>What <see cref="SelfTestFormat" /> opens.</summary>
+internal sealed class SelfTestReader
+{
+    public required string What { get; init; }
+
+    /// <summary>Whether it gives no file any more.</summary>
+    public bool IsSpoilt { get; set; }
 }

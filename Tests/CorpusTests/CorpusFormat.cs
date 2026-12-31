@@ -97,6 +97,7 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
     {
         if (into.TryOpen(Opening(fixture, disks), out var reader))
         {
+            into.OpenAgain = () => Opening(fixture, disks)()!;
             Observe(reader, fixture, into);
         }
     }
@@ -168,7 +169,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
 
             if ((string?)line["type"] == "file")
             {
-                into.Content(line, () => fs.OpenFile(fsPath, FileMode.Open, FileAccess.Read));
+                into.Content(line, fs, Opening(fsPath));
             }
             else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(path) && CanEnter(path, into))
             {
@@ -180,6 +181,9 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
             }
         }
     }
+
+    // A lambda in the walk would hold the file system.
+    private static Func<T, Stream> Opening(string fsPath) => fs => fs.OpenFile(fsPath, FileMode.Open, FileAccess.Read);
 
     private static bool CanEnter(string path, Observation into)
     {

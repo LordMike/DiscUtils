@@ -14,6 +14,9 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
     [CorpusTheory("partitions"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task Fixture(string fixture) => Judge(fixture);
 
+    [CorpusTheory("partitions"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+
     [CorpusFact("partitions")]
     public void SetIsComplete() => CheckSet();
 

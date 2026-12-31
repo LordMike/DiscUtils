@@ -8,13 +8,16 @@ namespace CorpusTests;
 
 /// <summary>
 /// The files of a run, in &lt;DISCUTILS_CORPUS_REPORT&gt;/&lt;format&gt;/&lt;framework&gt;: summary.md, results.tsv with a line per case, differences/ with a file per
-/// fixture that has any, and known-failures.tsv as it would be after the run.
+/// fixture that has any, orders.tsv with a line per fixture for the other orders, times.tsv with the time and memory of each stage, and the lists of known failures as they would be after the run.
 /// </summary>
 internal static class CorpusReport
 {
     private const int DifferencesPerFixture = 10_000;
 
-    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<FixtureResult> results, Baseline before, Baseline after)
+    private const int SlowestShown = 10;
+
+    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<FixtureResult> results, Baseline before, Baseline after,
+        OrderBaseline ordersBefore, OrderBaseline ordersAfter)
     {
         var differences = Path.Combine(folder, "differences");
         if (Directory.Exists(differences))
@@ -35,7 +38,78 @@ internal static class CorpusReport
         }
 
         after.Write(Path.Combine(folder, Baseline.FileName));
-        File.WriteAllLines(Path.Combine(folder, "summary.md"), Summary(format, results, before));
+        var stages = StagesOf(results);
+        File.WriteAllLines(Path.Combine(folder, "times.tsv"), results
+            .SelectMany(r => stages.Where(r.Stages.ContainsKey).Select(name => (r.Fixture.Name, Stage: name, Reading: r.Stages[name])))
+            .Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Name}\t{s.Stage}\t{s.Reading.Time.TotalSeconds:0.00}\t{s.Reading.PeakBytes >> 20}\t{(s.Reading.IsWhole ? "" : "not ended")}"))
+            .Prepend("# fixture\tstage\tseconds\tpeak MiB of the process\t"));
+        ordersAfter.Write(Path.Combine(folder, OrderBaseline.FileName));
+        File.WriteAllLines(Path.Combine(folder, "orders.tsv"), results
+            .Select(r => string.Join('\t', r.Fixture.Name, OrdersVerdict(r), r.Orders.Judged.Count, r.Orders.Faults.Count, Escape(r.Orders.NotJudged ?? "")))
+            .Prepend("# fixture\tverdict\tfiles judged\tfiles with a fault\tnot judged because"));
+        File.WriteAllLines(Path.Combine(folder, "summary.md"), Summary(format, results, before).Concat(OrdersSummary(results, ordersBefore)).Concat(Slowest(results, stages)));
+    }
+
+    // A fault that was seen is one, also when the time was up later.
+    private static string OrdersVerdict(FixtureResult result) =>
+        result.Orders.Faults.Count > 0 ? "wrong" : result.Orders.NotJudged is not null ? "not-judged" : "right";
+
+    private static List<string> StagesOf(IReadOnlyList<FixtureResult> results) =>
+        [.. results.SelectMany(r => r.Stages.Keys).Distinct().OrderBy(name => name != Stage.Read).ThenBy(name => name, StringComparer.Ordinal)];
+
+    private static IEnumerable<string> Slowest(IReadOnlyList<FixtureResult> results, List<string> stages)
+    {
+        yield return "";
+        yield return "## The slowest fixtures";
+        yield return "";
+        yield return "Seconds, and the peak memory of the process in MiB. It keeps what an earlier stage took. times.tsv has all.";
+        yield return "";
+        yield return $"| Fixture | {string.Join(" | ", stages.Select(s => $"{s} s | {s} MiB"))} |";
+        yield return $"| --- |{string.Concat(stages.Select(_ => " ---: | ---: |"))}";
+        foreach (var result in results.OrderByDescending(r => r.Stages.Values.Sum(s => s.Time.TotalSeconds)).Take(SlowestShown))
+        {
+            yield return $"| {result.Fixture.Name} | {string.Join(" | ", stages.Select(s => Cells(result.Stages.GetValueOrDefault(s))))} |";
+        }
+
+        yield return "";
+        yield return "All together: " + string.Join(", ", stages.Select(name =>
+            string.Create(CultureInfo.InvariantCulture, $"{name} {results.Sum(r => r.Stages.GetValueOrDefault(name)?.Time.TotalSeconds ?? 0):0.0} s"))) + ".";
+    }
+
+    private static string Cells(StageReading? reading) =>
+        reading is null ? " | " : string.Create(CultureInfo.InvariantCulture, $"{reading.Time.TotalSeconds:0.0} | {reading.PeakBytes >> 20}");
+
+    private static IEnumerable<string> OrdersSummary(IReadOnlyList<FixtureResult> results, OrderBaseline before)
+    {
+        yield return "";
+        yield return "## Other orders";
+        yield return "";
+        yield return "A test of its own: files that are right from front to back, read again. orders.tsv has each fixture.";
+        yield return "";
+        yield return "| Verdict | Fixtures |";
+        yield return "| --- | ---: |";
+        foreach (var verdict in results.GroupBy(OrdersVerdict).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            yield return $"| {verdict.Key} | {verdict.Count()} |";
+        }
+
+        yield return "";
+        foreach (var result in results)
+        {
+            foreach (var change in before.Compare(result.Fixture.Name, result.Orders))
+            {
+                yield return $"- {result.Fixture.Name} {Escape(change.Path)}: {change.Before} -> {change.Now}";
+            }
+        }
+
+        yield return "";
+        foreach (var result in results)
+        {
+            foreach (var e in result.Orders.Events)
+            {
+                yield return $"- {result.Fixture.Name}: {e.Kind} {Escape(e.Path)}: {Escape(e.What)}";
+            }
+        }
     }
 
     private static string Row(FixtureResult result, CaseVerdict verdict, Baseline before)
@@ -95,7 +169,7 @@ internal static class CorpusReport
         }
 
         yield return "";
-        yield return "## Hangs, crashes, timeouts, loops, memory and other orders";
+        yield return "## Hangs, crashes, timeouts, loops and memory";
         yield return "";
         foreach (var result in results)
         {

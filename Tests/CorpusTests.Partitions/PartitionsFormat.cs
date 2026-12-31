@@ -135,18 +135,18 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
             var line = into.Add($"/{numbers[i]}");
             if (into.Step("lstat", line, () => Describe(partition, line, fixture)))
             {
-                Content(partition, line, reader.Disk.Length, into);
+                Content(reader, i, line, into);
             }
         }
     }
 
-    private static void Content(PartitionInfo partition, JsonObject line, long diskSize, Observation into)
+    private static void Content(Partitioned reader, int index, JsonObject line, Observation into)
     {
         var size = (long)line["size"]!;
         long? streamed = null;
-        into.Content(line, () =>
+        into.Content(line, reader, table =>
         {
-            var stream = partition.Open();
+            var stream = table.Partitions[index].Open();
             streamed = stream.Length;
             if (size < 0)
             {
@@ -157,7 +157,7 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         });
 
         // Of a partition that goes past the end of the disk the stream can end there or where the table says. All else is one wrong size of two.
-        var onDisk = Math.Max(0, Math.Min(size, diskSize - (long)line["partitions:start"]!));
+        var onDisk = Math.Max(0, Math.Min(size, reader.Disk.Length - (long)line["partitions:start"]!));
         if (streamed < onDisk || streamed > Math.Max(size, 0))
         {
             line["size"] = $"{size}, and {streamed} of its stream";

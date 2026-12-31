@@ -9,6 +9,9 @@ public sealed class LvmCorpusTest(CorpusRun<LvmFormat> run) : CorpusTest<LvmForm
     [CorpusTheory("lvm"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task Fixture(string fixture) => Judge(fixture);
 
+    [CorpusTheory("lvm"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+
     [CorpusFact("lvm")]
     public void SetIsComplete() => CheckSet();
 

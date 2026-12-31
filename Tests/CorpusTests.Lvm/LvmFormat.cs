@@ -62,10 +62,13 @@ public sealed partial class LvmFormat : CorpusFormat<IReadOnlyList<LogicalVolume
             var line = into.Add($"{UnknownGroup}{i}");
             if (into.Step("lstat", line, () => Describe(volume, line, free)))
             {
-                into.Content(line, volume.Open);
+                into.Content(line, reader, Opening(i));
             }
         }
     }
+
+    // A lambda in the loop would hold the volume.
+    private static Func<IReadOnlyList<LogicalVolumeInfo>, Stream> Opening(int index) => volumes => volumes[index].Open();
 
     private static void Describe(LogicalVolumeInfo volume, JsonObject line, List<ExpectedObject> free)
     {

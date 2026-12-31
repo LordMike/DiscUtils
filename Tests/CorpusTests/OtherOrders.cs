@@ -11,13 +11,12 @@ namespace CorpusTests;
 
 /// <summary>
 /// Reads the files again whose content was right from front to back: backwards, shuffled, and two in turns. The bytes are put back in their
-/// places and hashed by the same rules, so a difference is one of the order alone. It runs when all else is read and written, and is no
-/// part of the time that a broken disk's limit gives the reader.
+/// places and hashed by the same rules, so a difference is one of the order alone. It is a <see cref="Stage" /> of its own.
 /// </summary>
 /// <param name="into">What the reader gave.</param>
 internal sealed class OtherOrders(Observation into)
 {
-    /// <summary>The operation of all that is found here.</summary>
+    /// <summary>The name of the stage, and the operation of all that is found here.</summary>
     internal const string Operation = "reread";
 
     /// <summary>The kind of an event where the content differs in another order.</summary>
@@ -29,7 +28,7 @@ internal sealed class OtherOrders(Observation into)
     /// <summary>The kind of an event where a read that begins after the end gives something or fails. A <see cref="Gap" /> can name it.</summary>
     internal const string PastEnd = "past-end";
 
-    /// <summary>The kind of an event where the time was up, or another order took far longer. It is told and not judged: it depends on the machine.</summary>
+    /// <summary>The kind of an event where the other orders took far longer. It is told and not judged: it depends on the machine.</summary>
     internal const string Slow = "slow";
 
     /// <summary>The largest file that is read whole. It holds several of the largest compression units. Of a larger one only <see cref="Samples" /> are read.</summary>
@@ -46,9 +45,6 @@ internal sealed class OtherOrders(Observation into)
 
     private const int SlowFactor = 10;
 
-    /// <summary>How long all of it may take where the disk has no limit of its own.</summary>
-    internal static readonly TimeSpan DefaultTime = TimeSpan.FromSeconds(30);
-
     private static readonly TimeSpan SlowAtLeast = TimeSpan.FromSeconds(2);
 
     private static readonly int[] EvenBlocks = [64, 512, 4096, 65536];
@@ -59,12 +55,13 @@ internal sealed class OtherOrders(Observation into)
     private readonly List<Known> _files = [];
     private readonly Dictionary<string, int> _alike = new(StringComparer.Ordinal);
     private readonly Stopwatch _clock = new();
+    private object _reader = "";
     private TimeSpan _time;
     private int _seen;
     private int _step = 1;
 
     /// <summary>A file that was right from front to back.</summary>
-    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
+    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
 
     /// <summary>The samples to take while a file is read from front to back, or null for one that is read whole again.</summary>
     public static Samples? SamplesOf(string path, long size, JsonObject content) => size > WholeLimit ? new(path, size, content) : null;
@@ -78,7 +75,7 @@ internal sealed class OtherOrders(Observation into)
     /// <param name="samples">What was taken of a large file.</param>
     /// <param name="front">How long the reading from front to back took.</param>
     /// <param name="hasEnd">Whether the reader has the same size. If not, that is told already, and its end is another one.</param>
-    public void Add(string path, long size, JsonObject content, string hash, Func<Stream> open, Samples? samples, TimeSpan front, bool hasEnd)
+    public void Add(string path, long size, JsonObject content, string hash, Func<object, Stream> open, Samples? samples, TimeSpan front, bool hasEnd)
     {
         var alike = _alike.GetValueOrDefault(hash);
         if (alike == Alike || _seen++ % _step != 0)
@@ -99,8 +96,9 @@ internal sealed class OtherOrders(Observation into)
     }
 
     /// <summary>Reads them all, as long as there is time.</summary>
-    public void Run(TimeSpan time)
+    public void Run(object reader, TimeSpan time)
     {
+        _reader = reader;
         _time = time;
         _clock.Start();
         Known? waiting = null;
@@ -112,6 +110,7 @@ internal sealed class OtherOrders(Observation into)
                 into.Begin(Operation, file.Path);
                 if (!Alone(file) || file.Samples is not null || file.Size == 0)
                 {
+                    IsJudged(file);
                     continue;
                 }
 
@@ -122,16 +121,25 @@ internal sealed class OtherOrders(Observation into)
                 }
 
                 InTurns(waiting, file);
+                IsJudged(waiting);
+                IsJudged(file);
                 waiting = null;
             }
             catch (TimeUpException)
             {
-                into.Report(Slow, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
+                into.Report(Stage.TimeUp, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
                     $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left; front to back this one took {file.Front.TotalSeconds:0.0} s"));
                 return;
             }
         }
+
+        if (waiting is not null)
+        {
+            IsJudged(waiting);
+        }
     }
+
+    private void IsJudged(Known file) => into.Say(file.Path);
 
     /// <summary>Reads one file backwards on a new stream, then shuffled on the same one, then at its end.</summary>
     private bool Alone(Known file)
@@ -143,7 +151,7 @@ internal sealed class OtherOrders(Observation into)
         {
             isRight = Try(file, Order, "opened again", () =>
             {
-                stream = file.Open();
+                stream = file.Open(_reader);
                 return null;
             });
             if (stream is null)
@@ -193,7 +201,7 @@ internal sealed class OtherOrders(Observation into)
                 turn.Goes = Try(turn.File, Order, turn.Pattern, () =>
                 {
                     turn.Whole = new byte[turn.File.Size];
-                    turn.Stream = turn.File.Open();
+                    turn.Stream = turn.File.Open(_reader);
                     return null;
                 });
             }
@@ -276,7 +284,7 @@ internal sealed class OtherOrders(Observation into)
             }
 
             // The first reading looks at fewer holes than the samples do.
-            using var again = file.Open();
+            using var again = file.Open(_reader);
             return Differing(samples, again, samples.Pieces) is null ? what : what + "; from front to back too";
         }
 
@@ -344,7 +352,7 @@ internal sealed class OtherOrders(Observation into)
         }
 
         var front = new byte[file.Size];
-        using (var stream = file.Open())
+        using (var stream = file.Open(_reader))
         {
             foreach (var piece in Blocks(file, EvenBlocks, seeks: false))
             {

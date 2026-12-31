@@ -37,13 +37,21 @@ public sealed class Observation
 
     internal const string VolumePath = "volume";
 
-    /// <summary>All is read once and written, and what follows is <see cref="OtherOrders" />.</summary>
-    internal const string Once = "# once";
+    /// <summary>Goes before the names of the later stages, when the ordinary reading has ended.</summary>
+    internal const string Stages = "# stages ";
+
+    /// <summary>Goes before the name of a stage that begins, and its time in milliseconds.</summary>
+    internal const string StageBegins = "# begin ";
+
+    /// <summary>Goes before the peak memory of the stage that ends.</summary>
+    internal const string StageEnds = "# end ";
 
     internal const string Done = "# done";
 
     /// <summary>How much is read of a file or volume for which no answer has a content: enough to see that it can be read.</summary>
     private const long UnknownContentLimit = 2L << 30;
+
+    private const string EndsEarly = "the content ends early";
 
     private const int HoleSample = 64 << 10;
 
@@ -54,9 +62,12 @@ public sealed class Observation
     private readonly ILookup<string, ExpectedObject> _expectedByPath;
     private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
     private readonly int _limit;
+    private readonly List<Stage> _stages;
     private JsonObject? _current;
     private int _count;
     private long _progress = Environment.TickCount64;
+    private long _stageStart = Environment.TickCount64;
+    private long _peak;
 
     internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output)
     {
@@ -68,6 +79,7 @@ public sealed class Observation
         _limit = 4 * Expected.Count + 10_000;
         _current = Volume;
         OtherOrders = new(this);
+        _stages = [new(OtherOrders.Operation, OtherOrders.Run)];
     }
 
     /// <summary>The volume's fields.</summary>
@@ -154,17 +166,25 @@ public sealed class Observation
     /// Reads the object and sets its content: the SHA-256 of what is outside the holes that the listing has for it. The holes may be
     /// enormous, so of them only samples are read, which have to be zero.
     /// </summary>
-    public void Content(JsonObject line, Func<Stream> open)
+    /// <param name="line">The object.</param>
+    /// <param name="reader">What the format opened.</param>
+    /// <param name="open">Opens the object with that reader, or with another one of the same volume: a later <see cref="Stage" /> has its own. It must not hold the reader.</param>
+    public void Content<TReader>(JsonObject line, TReader reader, Func<TReader, Stream> open)
+        where TReader : notnull
     {
         Stream? stream = null;
-        if (Step("open", line, () => stream = open()))
+        var again = ForAnyReader(open);
+        if (Step("open", line, () => stream = open(reader)))
         {
             using (stream)
             {
-                Step("read", line, () => line["content"] = Hash(line, stream!, open));
+                Step("read", line, () => line["content"] = Hash(line, stream!, again));
             }
         }
     }
+
+    // Apart from Content, whose lambdas hold the first reader: that one can be too large to be there beside the next.
+    private static Func<object, Stream> ForAnyReader<TReader>(Func<TReader, Stream> open) => reader => open((TReader)reader);
 
     /// <summary>A time in the form of the listing.</summary>
     public static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", CultureInfo.InvariantCulture) + "00Z";
@@ -187,6 +207,78 @@ public sealed class Observation
         finally
         {
             Progress();
+        }
+    }
+
+    /// <summary>When the stage began, in the time of <see cref="Environment.TickCount64" />.</summary>
+    internal long StageStart => Volatile.Read(ref _stageStart);
+
+    /// <summary>Opens the volume anew. Null: it did not open the first time, and then there are no later stages.</summary>
+    internal Func<object>? OpenAgain { get; set; }
+
+    /// <summary>Adds a stage before those that are there: the other orders are the last, and the slowest.</summary>
+    internal void AddStage(Stage stage) => _stages.Insert(_stages.Count - 1, stage);
+
+    /// <summary>Hands the test of a stage a value.</summary>
+    internal void Say<T>(T value) => Write($"= {HalfPairs.ToJson(value)}");
+
+    /// <summary>Ends the ordinary reading, and runs the later stages one after the other, or those of them that are asked for.</summary>
+    internal void RunStages(TimeSpan time, IReadOnlyList<string>? only)
+    {
+        WriteCurrent();
+        EndStage();
+        var stages = _stages.Where(stage => OpenAgain is not null && (only is null || only.Contains(stage.Name))).ToList();
+        Write(Stages + string.Join(' ', stages.Select(stage => stage.Name)));
+        foreach (var stage in stages)
+        {
+            Volatile.Write(ref _stageStart, Environment.TickCount64);
+            Write(string.Create(CultureInfo.InvariantCulture, $"{StageBegins}{stage.Name} {time.TotalMilliseconds:0}"));
+            Begin(stage.Name, VolumePath);
+
+            // The reader of the stage before can hold much, and until its finalizer has run.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            object? reader = null;
+            try
+            {
+                reader = OpenAgain!();
+            }
+            catch (Exception e)
+            {
+                Report(Stage.Open, stage.Name, VolumePath, Text(e));
+            }
+
+            Progress();
+            if (reader is not null)
+            {
+                try
+                {
+                    stage.Run(reader, time);
+                }
+                catch (Exception e)
+                {
+                    // The reader threw where nothing expects it, as when a stream is closed. It is of this stage alone.
+                    Report(Stage.Crash, stage.Name, Place.Path, Text(e));
+                }
+            }
+
+            EndStage();
+        }
+    }
+
+    private void EndStage()
+    {
+        SampleMemory();
+        Write(string.Create(CultureInfo.InvariantCulture, $"{StageEnds}{Interlocked.Exchange(ref _peak, 0)}"));
+    }
+
+    /// <summary>Looks how much memory the process uses. The watchdog does that all the time.</summary>
+    internal void SampleMemory()
+    {
+        var now = Environment.WorkingSet;
+        if (now > Volatile.Read(ref _peak))
+        {
+            Volatile.Write(ref _peak, now);
         }
     }
 
@@ -290,7 +382,7 @@ public sealed class Observation
     /// <summary>Tells the watchdog that the reader got on.</summary>
     internal void Progress() => Volatile.Write(ref _progress, Environment.TickCount64);
 
-    private JsonObject Hash(JsonObject line, Stream stream, Func<Stream> open)
+    private JsonObject Hash(JsonObject line, Stream stream, Func<object, Stream> open)
     {
         var size = (long)line["size"]!;
         var contents = ContentsOf(line, size);
@@ -350,8 +442,8 @@ public sealed class Observation
     internal string HashOf(Stream stream, long size, JsonObject content, OtherOrders.Samples? samples = null)
     {
         var holes = HolesOf(content);
-        return HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()], samples)
-            is var hash && NotZero(stream, size, holes) is { } offset ? string.Create(CultureInfo.InvariantCulture, $"the byte at {offset} in a hole is not zero") : hash;
+        var hash = HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()], samples);
+        return FaultInHoles(stream, size, holes) ?? hash;
     }
 
     internal static IEnumerable<(long Offset, long Length)> Undefined(JsonObject content) => (content["ranges"] as JsonArray ?? [])
@@ -381,7 +473,7 @@ public sealed class Observation
                 Progress();
                 if (read <= 0)
                 {
-                    return "the content ends early";
+                    return EndsEarly;
                 }
 
                 digest.AppendData(buffer, 0, read);
@@ -396,8 +488,8 @@ public sealed class Observation
         return Convert.ToHexStringLower(digest.GetHashAndReset());
     }
 
-    /// <summary>The offset of a byte that is not zero at the start or the end of a hole, or null.</summary>
-    private long? NotZero(Stream stream, long size, List<(long Offset, long Length)> holes)
+    /// <summary>What is wrong at the start or the end of a hole, or null: a byte that is not zero, or no byte.</summary>
+    private string? FaultInHoles(Stream stream, long size, List<(long Offset, long Length)> holes)
     {
         var buffer = new byte[HoleSample];
         foreach (var (offset, length) in holes.Where(hole => hole.Offset < size).Take(HolesSampled))
@@ -411,7 +503,12 @@ public sealed class Observation
                 Progress();
                 if (sample[..read].IndexOfAnyExcept((byte)0) is >= 0 and var index)
                 {
-                    return start + index;
+                    return string.Create(CultureInfo.InvariantCulture, $"the byte at {start + index} in a hole is not zero");
+                }
+
+                if (read < sample.Length)
+                {
+                    return EndsEarly;
                 }
             }
         }

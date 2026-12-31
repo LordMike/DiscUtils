@@ -36,19 +36,6 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["- right []"], Verdicts("'ok','cases':[]", [A], Gave([A])));
     }
 
-    [Theory]
-    [InlineData("order", "A wrong [order]")]
-    [InlineData("end", "A wrong [end]")]
-    [InlineData("slow", "A right []")]
-    [InlineData("past-end", "A right []")]    // a gap
-    public void WhatDiffersInAnotherOrderIsAFaultOfItsOwn(string kind, string verdict) =>
-        Assert.Equal([verdict, "B right []"], Verdicts($"'ok','cases':[{CaseA},{CaseB}]", [A, B], Gave([A, B], new ReadEvent(kind, "reread", "/a", ""))));
-
-    [Fact]
-    public void AHangOfAnotherOrderHidesNoOtherDifference() =>
-        Assert.Equal(["A hang [hang,size]"],
-            Verdicts($"'ok','cases':[{CaseA}]", [A], Gave(["{'path':'/a','type':'file','size':9}"], new ReadEvent("hang", "reread", "/a", ""))));
-
     [Fact]
     public void AnOptionalObjectIsRightWhenItIsMissingAndWrongWhenItIsWrong()
     {
@@ -79,7 +66,7 @@ public sealed class JudgeTests : IDisposable
     {
         Assert.Equal([$"A {kind} [{kind}]"], Verdicts($"'ok','cases':[{FaultA}]", [Bad], Gave([Bad], new ReadEvent(kind, "read", "/a", ""))));
         Assert.Equal([$"R {kind} [{kind}]"], Verdicts("'refuses','cases':[{'id':'R','volume':true,'result':'refuses'}]", [],
-            new Answer(true, null, [], [new(kind, "mount", "volume", "")], false, 1)));
+            new Answer(true, null, [], [new(kind, "mount", "volume", "")], false, 1, new Dictionary<string, StageReading>())));
     }
 
     [Fact]
@@ -129,7 +116,7 @@ public sealed class JudgeTests : IDisposable
     public void AGapIsOfTheVolumeToo()
     {
         const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}}],'right':[{{'case':'V','path':'volume','field':'serial','value':7}}]";
-        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["serial"] = 0 } }, TemporarySet.Json(A)], [], true, 1);
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["serial"] = 0 } }, TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
         Assert.Equal(["V right []"], Verdicts(expect, [A], answer));
     }
 
@@ -163,7 +150,7 @@ public sealed class JudgeTests : IDisposable
     public void AFormatCanSayWhatTheListingDoesNotShow(string says, string verdict)
     {
         const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}},{CaseA}]";
-        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["aside"] = says } }, TemporarySet.Json(A)], [], true, 1);
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["aside"] = says } }, TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
         Assert.Equal([verdict, "A right []"], Verdicts(expect, [A], answer));
     }
 
@@ -262,9 +249,9 @@ public sealed class JudgeTests : IDisposable
     }
 
     private static Answer Gave(string[] lines, params ReadEvent[] events) =>
-        new(true, null, [.. lines.Prepend(TemporarySet.Volume).Select(TemporarySet.Json)], events, true, 1);
+        new(true, null, [.. lines.Prepend(TemporarySet.Volume).Select(TemporarySet.Json)], events, true, 1, new Dictionary<string, StageReading>());
 
-    private static Answer Refused() => new(false, "no", [], [], true, 1);
+    private static Answer Refused() => new(false, "no", [], [], true, 1, new Dictionary<string, StageReading>());
 
     // Expect is the block from the word of 'open' on.
     private FixtureResult Result(string expect, string[] listing, Answer answer) =>

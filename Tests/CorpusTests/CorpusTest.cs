@@ -15,8 +15,9 @@ public sealed class CorpusFactAttribute : FactAttribute
     public CorpusFactAttribute(string format) => Skip = CorpusSet.SkipReason(format);
 }
 
-/// <summary>A theory over a format's set: skipped when there is no set.</summary>
+/// <summary>A theory over a format's set: skipped when there is no set. A row is skipped when it ends with a <see cref="NotJudgedException" />.</summary>
 [AttributeUsage(AttributeTargets.Method)]
+[Xunit.Sdk.XunitTestCaseDiscoverer("CorpusTests." + nameof(SkippingTheoryDiscoverer), "CorpusTests")]
 public sealed class CorpusTheoryAttribute : TheoryAttribute
 {
     /// <summary>The test needs the set of this format.</summary>
@@ -43,6 +44,19 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
         if (!CorpusRun<TFormat>.WritesBaseline)
         {
             result.AssertMatchesBaseline(run.Baseline);
+        }
+    }
+
+    /// <summary>
+    /// The files of a fixture that are right from front to back are right in other orders too, but for the known order failures. The reading is the
+    /// one of <see cref="Judge" />, and each of the two tests can fail alone. Skipped when no file can be judged, or not all because the time was up.
+    /// </summary>
+    protected async Task JudgeOrders(string fixture)
+    {
+        var result = await run.Result(fixture);
+        if (!CorpusRun<TFormat>.WritesBaseline)
+        {
+            result.Orders.AssertMatches(run.OrderBaseline, fixture);
         }
     }
 

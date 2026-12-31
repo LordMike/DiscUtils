@@ -41,6 +41,13 @@ public sealed class ObservationTests : IDisposable
     }
 
     [Fact]
+    public void ContentThatEndsInAHoleIsTold()
+    {
+        var line = Hash(new MemoryStream("abc"u8.ToArray()), "{'sha256':'?','holes':[[3,4]]}", size: 7);
+        Assert.Equal("the content ends early", (string?)line["content"]!["sha256"]);
+    }
+
+    [Fact]
     public void ASizeBeyondEveryNumberIsNoHint()
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, "{'path':'/a','type':'file','size':99999999999999999999}"]);
@@ -94,7 +101,7 @@ public sealed class ObservationTests : IDisposable
         var into = new Observation(new SelfTestFormat(), fixture, [], new StringWriter());
         var line = into.Add("/a");
         line["size"] = size ?? stream.Length;
-        into.Content(line, () => stream);
+        into.Content(line, stream, opened => opened);
         return line;
     }
 

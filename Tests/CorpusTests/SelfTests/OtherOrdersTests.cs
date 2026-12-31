@@ -14,6 +14,8 @@ public sealed class OtherOrdersTests : IDisposable
 {
     private const int Large = OtherOrders.WholeLimit + 12_345;
 
+    private static readonly TimeSpan Time = TimeSpan.FromSeconds(30);
+
     private readonly TemporarySet _made = new();
 
     public void Dispose() => _made.Dispose();
@@ -82,12 +84,12 @@ public sealed class OtherOrdersTests : IDisposable
         var (into, output) = Observe(fixture);
         var line = into.Add("/a");
         line["size"] = 3L;
-        into.Content(line, () =>
+        into.Content(line, "", _ =>
         {
             opened++;
             return new MemoryStream([1, 2, 3]);
         });
-        into.OtherOrders.Run(OtherOrders.DefaultTime);
+        into.OtherOrders.Run("", Time);
 
         Assert.Equal(1, opened);
         Assert.Empty(EventsOf(output));
@@ -104,9 +106,9 @@ public sealed class OtherOrdersTests : IDisposable
         var (into, output) = Observe(fixture);
         var line = into.Add("/a");
         line["size"] = size;
-        into.Content(line, () => stream);
+        into.Content(line, "", _ => stream);
         stream.Wrong = true;
-        into.OtherOrders.Run(OtherOrders.DefaultTime);
+        into.OtherOrders.Run("", Time);
 
         // Now the hole begins too late.
         Assert.Equal(["order backwards", "order shuffled"], EventsOf(output).Select(Kind));
@@ -117,7 +119,7 @@ public sealed class OtherOrdersTests : IDisposable
     public void WhenTheTimeIsUpItIsToldAndNotJudged()
     {
         var found = Assert.Single(Events(Bytes(5_000), data => new MemoryStream(data), time: TimeSpan.FromTicks(-1)));
-        Assert.Equal("slow", found.Kind);
+        Assert.Equal("time-up", found.Kind);
         Assert.Contains("1 of 1 files left", found.What, StringComparison.Ordinal);
     }
 
@@ -132,8 +134,57 @@ public sealed class OtherOrdersTests : IDisposable
 
         Assert.True(answer.IsComplete);
         Assert.Equal(1, answer.Attempts);
-        Assert.Equal(["hang reread /b"], answer.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
+        Assert.Empty(answer.Events);
+        var orders = answer.Stages["reread"];
+        Assert.False(orders.IsWhole);
+        Assert.Equal(["hang reread /b"], orders.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
         Assert.All(answer.Lines.Skip(1), line => Assert.NotNull(line["content"]));
+    }
+
+    [Theory]
+    [InlineData("stage-hangs", "hang")]
+    [InlineData("stage-is-late", "time-up")]
+    [InlineData("stage-dies", "crash")]
+    [InlineData("stage-throws", "crash")]
+    [InlineData("stage-spoils-its-reader", null)]
+    public async Task AStageThatFailsTouchesNoOther(string what, string? kind)
+    {
+        _made.Add("a", "{'open':'ok','cases':[{'id':'A','paths':['/a'],'result':'reads-as-valid','class':'DMG','limit':{'seconds':8,'memory_mb':256}}]}",
+            [TemporarySet.Volume, .. "abc".Select(c => $"{{'path':'/{c}','type':'file','size':1,'content':{{'sha256':'{Sha([(byte)c])}','holes':[]}}}}")], $"'do={what}'");
+        var limits = new ReaderLimits(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 256L << 20);
+
+        var answer = await FixtureReader.Read(new SelfTestFormat(), _made.Set(), "a", limits, CancellationToken.None);
+
+        Assert.True(answer.IsComplete);
+        Assert.Empty(answer.Events);
+        Assert.All(answer.Lines.Skip(1), line => Assert.NotNull(line["content"]));
+        Assert.Equal(kind is null ? [] : [$"{kind} extra volume"], answer.Stages["extra"].Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
+        Assert.Equal(kind is null, answer.Stages["extra"].IsWhole);
+        Assert.Equal(["\"/a\"", "\"/b\"", "\"/c\""], answer.Stages["reread"].Said.Order(StringComparer.Ordinal));
+        Assert.Empty(answer.Stages["reread"].Events);
+        Assert.True(answer.Stages["reread"].IsWhole);
+        Assert.True(answer.Stages["read"].PeakBytes > 0);
+    }
+
+    [Fact]
+    public void TheFirstReaderIsNotHeldForLaterStages()
+    {
+        var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, $"{{'path':'/a','type':'file','size':1,'content':{{'sha256':'{Sha([1])}','holes':[]}}}}"]);
+        var (into, _) = Observe(fixture);
+        var held = ReadOnce(into);
+        GC.Collect();
+        Assert.False(held.IsAlive);
+        GC.KeepAlive(into);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ReadOnce(Observation into)
+    {
+        var reader = new object();
+        var line = into.Add("/a");
+        line["size"] = 1L;
+        into.Content(line, reader, static _ => new MemoryStream([1]));
+        return new(reader);
     }
 
     private static string Kind(ReadEvent e) => $"{e.Kind} {e.What.Split(':')[0]}";
@@ -153,10 +204,10 @@ public sealed class OtherOrdersTests : IDisposable
         {
             var line = into.Add(path);
             line["size"] = (long)data.Length;
-            into.Content(line, () => open(path, data));
+            into.Content(line, "", _ => open(path, data));
         }
 
-        into.OtherOrders.Run(time ?? OtherOrders.DefaultTime);
+        into.OtherOrders.Run("", time ?? Time);
         return EventsOf(output);
     }
 

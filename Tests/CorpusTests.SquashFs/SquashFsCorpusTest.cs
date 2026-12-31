@@ -9,6 +9,9 @@ public sealed class SquashFsCorpusTest(CorpusRun<SquashFsFormat> run) : CorpusTe
     [CorpusTheory("squashfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task Fixture(string fixture) => Judge(fixture);
 
+    [CorpusTheory("squashfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+
     [CorpusFact("squashfs")]
     public void SetIsComplete() => CheckSet();
 

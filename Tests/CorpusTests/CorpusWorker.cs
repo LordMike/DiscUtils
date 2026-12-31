@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -14,12 +13,13 @@ namespace CorpusTests;
 /// <param name="Idle">How long the reader may go without getting on.</param>
 /// <param name="Total">How long the child may read. The parent kills it before that, if there still is one.</param>
 /// <param name="Skip">The operations that ended an earlier child.</param>
-internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<ReadEvent> Skip);
+/// <param name="Stages">The later stages to run. Null: all.</param>
+internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<ReadEvent> Skip, IReadOnlyList<string>? Stages = null);
 
 /// <summary>
 /// The child process that reads one fixture, so that a reader that hangs or dies costs an object and not the test run. It writes to its
 /// standard output, line by line: <c>@</c> with each operation before it runs, a JSON object for the volume and for each object,
-/// <c>!</c> with an event, <c># once</c> when each file is read once, and at the end <c># done</c>. It judges nothing.
+/// <c>!</c> with an event, lines with <c>#</c> where a <see cref="Stage" /> begins or ends, <c>=</c> with what one says, and at the end <c># done</c>. It judges nothing.
 /// </summary>
 public static class CorpusWorker
 {
@@ -53,7 +53,7 @@ public static class CorpusWorker
                 .Single(f => f.Name == formatName);
             using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
             Console.SetOut(TextWriter.Null);
-            Read(format, CorpusSet.Locate(formatName)!.Load(fixtureName), order.Skip, output, into => Watch(into, order));
+            Read(format, CorpusSet.Locate(formatName)!.Load(fixtureName), order.Skip, output, into => Watch(into, order), order.Stages);
             return 0;
         }
         catch (Exception e)
@@ -63,18 +63,13 @@ public static class CorpusWorker
         }
     }
 
-    internal static void Read(ICorpusFormat format, Fixture fixture, IReadOnlyList<ReadEvent> skip, TextWriter output, Action<Observation>? watch = null)
+    internal static void Read(ICorpusFormat format, Fixture fixture, IReadOnlyList<ReadEvent> skip, TextWriter output, Action<Observation>? watch = null, IReadOnlyList<string>? stages = null)
     {
         var into = new Observation(format, fixture, skip, output);
         using var disks = FixtureDisks.Open(fixture);
         watch?.Invoke(into);
-        var clock = Stopwatch.StartNew();
         format.Read(fixture, disks, into);
-        into.WriteCurrent();
-        into.Write(Observation.Once);
-
-        // A broken disk's limit is for reading it once, and what is left of it is for the other orders.
-        into.OtherOrders.Run(fixture.Limit is { } limit ? limit.Time - clock.Elapsed : OtherOrders.DefaultTime);
+        into.RunStages(Stage.TimeOf(fixture), stages);
         into.Write(Observation.Done);
     }
 
@@ -95,19 +90,19 @@ public static class CorpusWorker
     {
         // Reading the listing took its own time.
         into.Progress();
-        var start = Environment.TickCount64;
         new Thread(() =>
         {
             while (true)
             {
                 Thread.Sleep(100);
+                into.SampleMemory();
                 var now = Environment.TickCount64;
                 if (now - into.LastProgress > order.Idle.TotalMilliseconds)
                 {
                     Environment.Exit(Hung);
                 }
 
-                if (now - start > order.Total.TotalMilliseconds)
+                if (now - into.StageStart > order.Total.TotalMilliseconds)
                 {
                     Environment.Exit(TimedOut);
                 }

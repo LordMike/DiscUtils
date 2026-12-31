@@ -9,6 +9,9 @@ public sealed class UdfCorpusTest(CorpusRun<UdfFormat> run) : CorpusTest<UdfForm
     [CorpusTheory("udf"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task Fixture(string fixture) => Judge(fixture);
 
+    [CorpusTheory("udf"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+
     [CorpusFact("udf")]
     public void SetIsComplete() => CheckSet();
 

@@ -30,6 +30,7 @@ public sealed class CorpusRun<TFormat> : IDisposable
     {
         _baselineLock = WritesBaseline ? Baseline.LockForWriting(_baselineFile) : null;
         Baseline = Baseline.Load(_baselineFile);
+        OrderBaseline = OrderBaseline.Load(OrderFile);
         _results = new(Start);
     }
 
@@ -40,6 +41,10 @@ public sealed class CorpusRun<TFormat> : IDisposable
     public static IEnumerable<object[]> Fixtures => LocatedSet.Value?.Fixtures.Select(fixture => new object[] { fixture }) ?? [];
 
     internal Baseline Baseline { get; }
+
+    internal OrderBaseline OrderBaseline { get; }
+
+    private string? OrderFile => _baselineFile is null ? null : Path.Combine(Path.GetDirectoryName(_baselineFile)!, OrderBaseline.FileName);
 
     /// <summary>Whether the known failures are written from this run, and not compared with it.</summary>
     internal static bool WritesBaseline => Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_BASELINE") == "write";
@@ -63,17 +68,19 @@ public sealed class CorpusRun<TFormat> : IDisposable
         }
 
         // A narrowed run says nothing about the other fixtures; a full one drops those that are gone.
-        var kept = CorpusSet.IsNarrowed ? Baseline.Fixtures : Set.Fixtures;
-        var after = Baseline.With(results, kept.ToHashSet(StringComparer.Ordinal));
+        var isKept = (CorpusSet.IsNarrowed ? Baseline.Fixtures.Concat(OrderBaseline.Fixtures) : Set.Fixtures).ToHashSet(StringComparer.Ordinal);
+        var after = Baseline.With(results, isKept);
+        var ordersAfter = OrderBaseline.With(results, isKept);
         if (Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_REPORT") is { Length: > 0 } folder)
         {
             // Two frameworks can run at the same time.
-            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, Baseline, after);
+            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, Baseline, after, OrderBaseline, ordersAfter);
         }
 
         if (WritesBaseline)
         {
             after.Write(_baselineFile!);
+            ordersAfter.Write(OrderFile!);
         }
     }
 

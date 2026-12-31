@@ -24,7 +24,7 @@ btrfs-dmg-tree-013	BTRFS-DMG-TREE-013	wrong	errors
 btrfs-dmg-xattr-012	BTRFS-DMG-XATTR-012	wrong	open
 btrfs-grd-compress-013	-	wrong	content
 btrfs-grd-compress-013	BTRFS-GRD-COMPRESS-013	wrong	errors
-btrfs-grd-compress-015	-	wrong	content,order
+btrfs-grd-compress-015	-	wrong	content
 btrfs-grd-compress-015	BTRFS-GRD-COMPRESS-015	wrong	errors
 btrfs-grd-csum-013	BTRFS-GRD-CSUM-013	wrong	open
 btrfs-grd-dir-015	BTRFS-GRD-DIR-015	wrong	open
@@ -46,15 +46,11 @@ btrfs-val-chunk-002	BTRFS-VAL-CHUNK-002	wrong	content
 btrfs-val-chunk-003	BTRFS-VAL-CHUNK-003	wrong	open
 btrfs-val-chunk-007	BTRFS-VAL-CHUNK-007	wrong	errors
 btrfs-val-chunk-011	BTRFS-VAL-CHUNK-011	wrong	open
-btrfs-val-compress-012	BTRFS-VAL-COMPRESS-012	wrong	order
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-001	wrong	order
 btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-003	wrong	errors
 btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-004	wrong	errors
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-005	wrong	errors,order
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-006	wrong	errors,order
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-005	wrong	errors
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-006	wrong	errors
 btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-008	wrong	content
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-010	wrong	order
-btrfs-val-compressed-kinds	BTRFS-VAL-INODE-011	wrong	order
 btrfs-val-csum-002	BTRFS-VAL-CSUM-002	wrong	open
 btrfs-val-csum-003	BTRFS-VAL-CSUM-003	wrong	open
 btrfs-val-csum-004	BTRFS-VAL-CSUM-004	wrong	open
@@ -78,7 +74,7 @@ btrfs-val-files-plain	BTRFS-VAL-INODE-003	wrong	errors
 btrfs-val-files-plain	BTRFS-VAL-INODE-013	wrong	btrfs:rdev
 btrfs-val-files-plain	BTRFS-VAL-SYMLINK-001	wrong	atime,mode_octal,mtime,size,type
 btrfs-val-files-plain	BTRFS-VAL-SYMLINK-006	crash	atime,crash,mode_octal,mtime,size,type
-btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content,order
+btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-EXTENT-003	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-INODE-007	wrong	errors
 btrfs-val-log-020	BTRFS-VAL-LOG-020	wrong	extra,missing,mtime
