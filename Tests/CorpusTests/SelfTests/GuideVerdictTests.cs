@@ -267,6 +267,10 @@ public class GuideVerdictTests
         Wrong(Block("ok", Case("error-on-access")), listing, listing, "/a errors");
     }
 
+    [Fact]
+    public void AnAccessListOfAnUnknownFormIsAFailure() =>
+        Wrong(Block("ok", Case()), [Volume, Root, With(A, "errors", "{'getxattr:system.posix_acl_access':'ENOTSUP'}"), B], Plain, "/a errors");
+
     [Theory]
     [InlineData("{'read':'ENOTSUP'}")]
     [InlineData("{'FS_IOC_FIEMAP':'EUCLEAN'}")]

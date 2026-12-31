@@ -86,7 +86,9 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
     {
         // A broken disk can have no listing: its name says the kind. A valid one can be named for a table beside the one that is read.
         [_, not "val", var kind, ..] when kind != "mixed" => kind,
-        _ => AnswersOf(fixture, VolumePath, "partitions:table").Last(),
+        // A disk without a table has none to tell. Its name says which one a reader could see there.
+        [_, _, var kind, ..] => AnswersOf(fixture, VolumePath, "partitions:table").LastOrDefault() ?? (kind == "mixed" ? throw new InvalidDataException($"{fixture.Name} has no kind of table.") : kind),
+        _ => throw new InvalidDataException($"The name of {fixture.Name} says no kind of table."),
     };
 
     /// <summary>The kind that a class of the library reads.</summary>

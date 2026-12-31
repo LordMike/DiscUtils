@@ -24,7 +24,7 @@ public sealed class BtrfsFormat : FileSystemFormat<BtrfsFileSystem>
     // each byte once, and `btrfs filesystem show` prints that. Both are right. How much still fits depends on the chunks that are to be made,
     // so the free space has no one answer, but it is never more than all that is free. Linux adds a reserve to the used space that it
     // estimates, but not when it is mounted to read alone and without the log.
-    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
+    public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field)
     {
         var features = Convert.ToUInt64((string?)field("features")!["compat_ro"], 16);
         if (!field("mount_options")!.AsArray().Any(option => (string?)option == "rescue=nologreplay"))
@@ -44,7 +44,7 @@ public sealed class BtrfsFormat : FileSystemFormat<BtrfsFileSystem>
 
         // Linux cuts the size to whole blocks.
         return new([new(given.Used, "in use, with all copies"), new((long)BinaryPrimitives.ReadUInt64LittleEndian(used), "in use, each byte once")],
-            [new(0, given.Free + given.Block - 1, "no more than is free")]);
+            [new(0, given.Free + (long)field("statfs_frsize")! - 1, "no more than is free")]);
     }
 
     /// <inheritdoc />

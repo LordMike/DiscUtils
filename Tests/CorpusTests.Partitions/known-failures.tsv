@@ -2,7 +2,6 @@
 partitions-grd-mbr-028	PARTITIONS-GRD-MBR-028	hang	hang
 partitions-grd-mbr-034	PARTITIONS-GRD-MBR-034	wrong	size
 partitions-val-apm-003	-	wrong	missing
-partitions-val-apm-008	PARTITIONS-VAL-APM-008	wrong	content,partitions:start,size
 partitions-val-apm-010	-	wrong	size
 partitions-val-apm-010	PARTITIONS-VAL-APM-010	wrong	size
 partitions-val-apm-block-2048	PARTITIONS-VAL-APM-007	wrong	open
@@ -12,5 +11,7 @@ partitions-val-gpt-023	PARTITIONS-VAL-GPT-023	wrong	partitions:name
 partitions-val-mbr-010	PARTITIONS-VAL-MBR-010	wrong	open
 partitions-val-mbr-013	PARTITIONS-VAL-MBR-013	wrong	content,partitions:start,partitions:type,size
 partitions-val-mbr-022	PARTITIONS-VAL-MBR-022	wrong	size
-partitions-val-mbr-024	PARTITIONS-VAL-MBR-024	wrong	partitions:flags
+partitions-val-mbr-037	PARTITIONS-VAL-MBR-037	wrong	open
+partitions-val-mbr-042	PARTITIONS-VAL-MBR-042	wrong	content,missing,partitions:start,partitions:type,size
+partitions-val-mbr-043	PARTITIONS-VAL-MBR-043	wrong	open
 partitions-val-mixed-hybrid-ee-last	PARTITIONS-VAL-GPT-028	wrong	open

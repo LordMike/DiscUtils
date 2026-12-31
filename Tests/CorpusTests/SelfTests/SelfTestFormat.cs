@@ -99,6 +99,10 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
             case "memory":
                 GC.KeepAlive(new byte[1 << 30]);
                 break;
+            case "memory-dies":
+                Console.Error.WriteLine("Out of memory.");
+                Environment.Exit(unchecked((int)0xE0434352));
+                break;
             case "stage-spoils-its-reader":
                 reader.IsSpoilt = true;
                 break;

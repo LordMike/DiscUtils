@@ -22,7 +22,7 @@ public sealed class Ext4Format : FileSystemFormat<ExtFileSystem>
     /// <inheritdoc />
     // The free blocks are the sum of the groups' counts. A reader can leave out those that are for the superuser alone, and Linux leaves out a
     // few more. The used blocks are all others, with the metadata that Linux takes from the size or without it.
-    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
+    public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field)
     {
         using var disks = FixtureDisks.Open(fixture);
         var superblock = new byte[1024];
@@ -31,7 +31,7 @@ public sealed class Ext4Format : FileSystemFormat<ExtFileSystem>
         uint At(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(superblock.AsSpan(offset));
 
         var incompatible = At(0x60);
-        long Blocks(int low, int high) => (long)(At(low) + ((incompatible & Wide) != 0 ? (ulong)At(high) << 32 : 0)) * given.Block;
+        long Blocks(int low, int high) => (long)(At(low) + ((incompatible & Wide) != 0 ? (ulong)At(high) << 32 : 0)) * (1024L << (int)At(0x18));
         var reserve = Blocks(0x08, 0x154);
 
         // Mounted so, Linux leaves the journal alone, and its numbers are those on the disk.

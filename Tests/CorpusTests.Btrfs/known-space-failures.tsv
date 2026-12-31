@@ -17,6 +17,7 @@ btrfs-val-device-015	"free"	too-high by 159745
 btrfs-val-device-018	"free"	too-high by 208897
 btrfs-val-device-019	"free"	too-high by 159745
 btrfs-val-device-020	"free"	too-high by 159745
+btrfs-val-dir-021	"free"	too-high by 159745
 btrfs-val-files-plain	"free"	too-high by 585729
 btrfs-val-forms-edited	"free"	too-high by 176129
 btrfs-val-holes-explicit	"free"	too-high by 143361

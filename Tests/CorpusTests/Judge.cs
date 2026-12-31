@@ -176,12 +176,16 @@ internal static partial class Judge
             .Where(path => !read.Contains(path) && (!answer.IsComplete || closed.Any(c => c != path && Guide.Covers(c, path))))
             .ToHashSet(StringComparer.Ordinal);
         var errorsOf = ErrorsOf(mine);
+
+        // The folders of cases that were taken out. What is right there is not settled, also for a case of the whole volume.
+        var gone = (expect["no_case"] as JsonArray ?? []).Select(folder => Guide.Str(folder!["path"])).ToList();
         var differences = check.Wrong.Where(w => !ended.Contains(w.Path) && (KindOf(w) != "missing" || !unread.Contains(w.Path)))
+            .Where(w => !gone.Any(path => Guide.Covers(path, w.Path)))
             .Select(w => w.Field == "errors" ? w with { What = w.What + string.Concat(errorsOf[w.Path]) } : w)
             .ToList();
 
         var entries = expect["cases"]!.AsArray();
-        var events = answer.Events.Select(e => (Event: e, Owners: Guide.Owners(entries, e.Path))).ToList();
+        var events = answer.Events.Where(e => e.Kind != "loop" || !gone.Any(path => Guide.Covers(path, e.Path))).Select(e => (Event: e, Owners: Guide.Owners(entries, e.Path))).ToList();
         var verdicts = new List<CaseVerdict>();
         foreach (var known in fixture.Cases)
         {

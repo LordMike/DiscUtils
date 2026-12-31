@@ -25,17 +25,18 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
     // The format has several counts of free blocks. The most is the sum of the groups' free blocks, those in the free lists and those of the free
     // space trees. A superblock that is up to date says the same. The least is the free blocks alone, or what Linux says, which holds some back for
     // its own work. All between is right, and the used space is the rest.
-    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
+    public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field)
     {
         var geometry = field("geometry")!;
         var log = (long)geometry["logstart"]! == 0 ? 0 : (long)geometry["logblocks"]!;
-        if (((long)geometry["datablocks"]! - log) * given.Block != given.Size)
+        var block = (long)geometry["blocksize"]!;
+        if (((long)geometry["datablocks"]! - log) * block != given.Size)
         {
             return SpaceRule.None("Linux gives the space of the realtime device, or of a quota");
         }
 
         // Linux' number for a group is the sum of its three.
-        var most = field("ag_geometry")!.AsArray().Sum(group => (long)group!["freeblks"]!) * given.Block;
+        var most = field("ag_geometry")!.AsArray().Sum(group => (long)group!["freeblks"]!) * block;
         var isPending = field("log_recovery") is not null;
         var apart = InListsAndTrees(fixture, isPending);
         var least = Math.Max(0, Math.Min(given.Free, most - apart));

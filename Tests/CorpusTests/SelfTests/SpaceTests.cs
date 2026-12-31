@@ -64,6 +64,14 @@ public sealed class SpaceTests : IDisposable
     }
 
     [Fact]
+    public void TheFieldOfTheVolumeComesBeforeTheBlocks()
+    {
+        var volume = Volume.Replace("'format'", "'space':{'size':1000,'free':300,'by':'windows'},'format'", StringComparison.Ordinal);
+        Assert.Empty(Result(Sound, volume, 700, 300).Space.Faults);
+        Assert.Contains("by windows", Result(Sound, volume, 701, 299).Space.Told, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ACorrectionOfTheBlockCounts()
     {
         var corrected = Sound[..^1] + ",'right':[{'path':'volume','field':'self:statfs_bfree','value':50}]}";
@@ -135,8 +143,8 @@ public sealed class SpaceTests : IDisposable
     {
         public override string Name => "self";
 
-        public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) =>
-            field("held") is { } held ? new([new(given.Used - (long)held * given.Block, given.Used, "in use")], [])
+        public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field) =>
+            field("held") is { } held ? new([new(given.Used - (long)held * 512, given.Used, "in use")], [])
             : SpaceRule.Exact(given) with { Free = [new(given.Free, "all that is free"), new(given.Available, "without the reserve")], Pending = field("pending") is null ? null : SpaceRule.Journal };
 
         protected override Func<object> Opening(Fixture fixture, FixtureDisks disks) => throw new NotSupportedException();

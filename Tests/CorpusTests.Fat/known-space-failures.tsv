@@ -37,7 +37,6 @@ fat-val-boot-028	"free"	too-high by 7168
 fat-val-boot-031	"free"	too-high by 16384
 fat-val-boot-034	"free"	too-high by 16384
 fat-val-boot-041	"free"	too-high by 909312
-fat-val-boot-042	"free"	too-high by 7168
 fat-val-boot-043	"free"	too-high by 53248
 fat-val-boot-044	"free"	too-high by 16384
 fat-val-boot-045	"free"	too-high by 16384
@@ -46,11 +45,14 @@ fat-val-chain-001	"free"	too-high by 16384
 fat-val-chain-013	"free"	too-high by 16384
 fat-val-chain-016	"free"	too-high by 7680
 fat-val-chain-016	"used"	too-low by 512
+fat-val-chain-030	"free"	too-high by 241664
 fat-val-chain-032	"free"	too-high by 16384
 fat-val-dir-001	"free"	too-high by 7168
 fat-val-dir-007	"free"	too-high by 16384
 fat-val-dir-013	"free"	too-high by 2097152
 fat-val-dir-014	"free"	too-high by 7168
+fat-val-dir-026	"free"	too-high by 16384
+fat-val-dir-027	"free"	too-high by 16384
 fat-val-file-007	"free"	too-high by 28672
 fat-val-label-002	"free"	too-high by 7168
 fat-val-label-003	"free"	too-high by 7168
@@ -63,8 +65,11 @@ fat-val-label-014	"free"	too-high by 7168
 fat-val-label-015	"free"	too-high by 7168
 fat-val-label-016	"free"	too-high by 7168
 fat-val-label-017	"free"	too-high by 7168
+fat-val-label-018	"free"	too-high by 7168
+fat-val-label-020	"free"	too-high by 7168
 fat-val-lfn-004	"free"	too-high by 7168
 fat-val-lfn-016	"free"	too-high by 7168
 fat-val-lfn-017	"free"	too-high by 7168
+fat-val-sfn-025	"free"	too-high by 7168
 fat-val-shared	"free"	too-high by 7168
 fat-val-time-012	"free"	too-high by 16384

@@ -18,8 +18,8 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
     public override string Name => "exfat";
 
     /// <inheritdoc />
-    // Both are the count of the bitmap's bits. The numbers are those of Linux, until Windows' are there.
-    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
+    // Both are the count of the bitmap's bits. The numbers are Windows' where it opens the disk.
+    public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

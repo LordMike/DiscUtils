@@ -26,13 +26,15 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
     [CorpusFact("partitions")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 
-    // The known failures of detection. The class of the table fails on each of them too.
+    // The known failures of detection. It takes partitions that overlap for no table, and else the class of the table fails too.
     private static readonly string[] Undetected =
     [
         "partitions-val-apm-block-2048",
         "partitions-val-apm-block-4096",
         "partitions-val-mbr-010",
-        "partitions-val-mbr-036",
+        "partitions-val-mbr-038",
+        "partitions-val-mbr-039",
+        "partitions-val-mbr-043",
         "partitions-val-mixed-hybrid-ee-last",
     ];
 

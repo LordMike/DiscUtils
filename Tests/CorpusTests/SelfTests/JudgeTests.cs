@@ -37,6 +37,16 @@ public sealed class JudgeTests : IDisposable
     }
 
     [Fact]
+    public void TheFolderOfACaseThatIsGoneIsNotCompared()
+    {
+        const string gone = "{'path':'/cases/OLD/f','type':'file','size':1}";
+        const string wrong = "{'path':'/cases/OLD/f','type':'file','size':9}";
+        Assert.Equal(["A right []"], Verdicts($"'ok','no_case':[{{'path':'/cases/OLD','was':'OLD'}}],'cases':[{CaseA}]", [A, gone], Gave([A, wrong])));
+        Assert.Equal(["V right []"], Verdicts("'ok','no_case':[{'path':'/cases/OLD','was':'OLD'}],'cases':[{'id':'V','volume':true,'result':'reads-as-valid'}]", [A, gone], Gave([A, wrong])));
+        Assert.Equal(["A right []", "- wrong [size]"], Verdicts($"'ok','cases':[{CaseA}]", [A, gone], Gave([A, wrong])));
+    }
+
+    [Fact]
     public void AnOptionalObjectIsRightWhenItIsMissingAndWrongWhenItIsWrong()
     {
         const string expect = $"'refuses','linux':'ok','cases':[{{'id':'R','volume':true,'result':'refuses','lenient':[{{'path':'/b','optional':true}}]}}]";

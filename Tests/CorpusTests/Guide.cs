@@ -755,7 +755,10 @@ public static class Guide
             foreach (var (key, error) in map)
             {
                 var operation = key.Split(':')[0];
-                if (Operations.Contains(operation) && Text(error) is not ("ENOTSUP" or "EOPNOTSUPP") && !IsLimit(operation, error))
+
+                // Of an access list that the driver lists, ENOTSUP says that it does not know the form of the value.
+                var isUnsupported = Text(error) is "ENOTSUP" or "EOPNOTSUPP" && !key.StartsWith("getxattr:system.posix_acl_", StringComparison.Ordinal);
+                if (Operations.Contains(operation) && !isUnsupported && !IsLimit(operation, error))
                 {
                     failed.Add(operation);
                 }

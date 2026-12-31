@@ -84,6 +84,15 @@ public sealed class FixtureReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task ADeathWithoutMemoryIsTheSameFailure()
+    {
+        var answer = await Read("memory-dies");
+
+        Assert.True(answer.IsComplete);
+        Assert.Equal(["memory read /b"], answer.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
+    }
+
+    [Fact]
     public async Task AReaderThatGetsOnForeverIsNoHang()
     {
         var answer = await Read("slow", Limits with { Budget = TimeSpan.FromSeconds(12) });

@@ -67,6 +67,9 @@ internal static class FixtureReader
 
     private const int ErrorTextKept = 4000;
 
+    /// <summary>What .NET says where even the exception for it finds no memory. Which of the two comes is chance.</summary>
+    private const string NoMemory = "Out of memory.";
+
     /// <summary>How much later than the stage itself the child is ended, beside the time after which it says itself that it hangs.</summary>
     private static readonly TimeSpan StageGrace = TimeSpan.FromSeconds(5);
 
@@ -395,7 +398,7 @@ internal static class FixtureReader
             ? (Judge.Timeout, string.Create(CultureInfo.InvariantCulture, $"still reading after {limits.Budget.TotalSeconds:0} s"))
             : process.ExitCode == CorpusWorker.Hung
             ? ("hang", string.Create(CultureInfo.InvariantCulture, $"did not get on for {limits.Idle.TotalSeconds:0} s"))
-            : ("crash", $"the process died with exit code 0x{process.ExitCode:X8}. {said.Split('\n')[0].Trim()}");
+            : (said.StartsWith(NoMemory, StringComparison.Ordinal) ? "memory" : "crash", $"the process died with exit code 0x{process.ExitCode:X8}. {said.Split('\n')[0].Trim()}");
         return (output, new(kind, parts[1], HalfPairs.FromJson<string>(parts[2]), what));
     }
 

@@ -7,14 +7,14 @@ using DiscUtils;
 
 namespace CorpusTests;
 
-/// <summary>What statfs() of the original driver gave for a volume, in bytes.</summary>
-/// <param name="Size">f_blocks.</param>
-/// <param name="Free">f_bfree: all that is free.</param>
-/// <param name="Available">f_bavail: what a user can have of it.</param>
-/// <param name="Block">f_frsize.</param>
-public sealed record Statfs(long Size, long Free, long Available, long Block)
+/// <summary>What the original driver said of the space of a volume, in bytes: `space` in the listing.</summary>
+/// <param name="Size">The whole space.</param>
+/// <param name="Free">All that is free.</param>
+/// <param name="Available">What a user can have of it.</param>
+/// <param name="By">The system whose driver said it: linux or windows.</param>
+public sealed record GivenSpace(long Size, long Free, long Available, string By)
 {
-    /// <summary>f_blocks without f_bfree.</summary>
+    /// <summary>The space that is not free.</summary>
     public long Used => Size - Free;
 }
 
@@ -44,7 +44,7 @@ public sealed record SpaceRule(IReadOnlyList<SpaceValue> Used, IReadOnlyList<Spa
     public static SpaceRule None(string why) => new([], [], why);
 
     /// <summary>Used and free space are both a count of records on the disk.</summary>
-    public static SpaceRule Exact(Statfs given) => new([new(given.Used, "in use")], [new(given.Free, "all that is free")]);
+    public static SpaceRule Exact(GivenSpace given) => new([new(given.Used, "in use")], [new(given.Free, "all that is free")]);
 }
 
 /// <summary>
@@ -106,17 +106,15 @@ internal static class Space
         }
 
         JsonNode? Field(string name) => VolumeField(fixture, listing[0], $"{format.Name}:{name}");
-        if (Field("statfs_blocks") is not { } blocks || Field("statfs_bfree") is not { } free || Field("statfs_bavail") is not { } available
-            || Field("statfs_frsize") is not { } size)
+        if (GivenOf(VolumeField(fixture, listing[0], "space"), Field) is not { } space)
         {
             return StageResult.Nothing("the listing does not have the space of the volume", true);
         }
 
-        var block = (long)size;
         SpaceRule? rule;
         try
         {
-            rule = format.SpaceOf(fixture, new((long)blocks * block, (long)free * block, (long)available * block, block), Field);
+            rule = format.SpaceOf(fixture, space, Field);
         }
         catch (Exception e)
         {
@@ -183,7 +181,7 @@ internal static class Space
                 kind = $"{rule.Pending}: {kind}";
             }
 
-            var what = string.Create(CultureInfo.InvariantCulture, $"the {name} space is {given}, and has to be {asked}");
+            var what = string.Create(CultureInfo.InvariantCulture, $"the {name} space is {given}, and has to be {asked}, by {space.By}");
             faults[name] = kind;
             events.Add(new(kind, Operation, name, what));
             told.Add(what);
@@ -206,6 +204,20 @@ internal static class Space
 
         static StageResult Fault(string kind, string what) => new(null, new HashSet<string>(), new Dictionary<string, string> { [Observation.VolumePath] = kind }, true,
             [new(kind, Operation, Observation.VolumePath, what)]) { Title = Title, Told = what };
+    }
+
+    // A listing that is older than the field has Linux' statfs() in blocks.
+    private static GivenSpace? GivenOf(JsonNode? space, Func<string, JsonNode?> field)
+    {
+        if (space is not null)
+        {
+            var free = (long)space["free"]!;
+            return new((long)space["size"]!, free, (long?)space["available"] ?? free, (string)space["by"]!);
+        }
+
+        return field("statfs_frsize") is { } block && field("statfs_blocks") is { } blocks && field("statfs_bfree") is { } unused && field("statfs_bavail") is { } available
+            ? new((long)blocks * (long)block, (long)unused * (long)block, (long)available * (long)block, "linux")
+            : null;
     }
 
     private static string Text(SpaceValue value) =>
