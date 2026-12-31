@@ -83,6 +83,37 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
         Assert.NotEmpty(set.Fixtures);
     }
 
+    /// <summary>
+    /// The lists of known failures name no fixture that is not in the set, and nothing in a later stage that is not judged any more. This waits for
+    /// the whole run. A narrowed one looks at its own fixtures alone.
+    /// </summary>
+    protected async Task CheckLists()
+    {
+        if (CorpusRun<TFormat>.WritesBaseline)
+        {
+            return;
+        }
+
+        var set = CorpusRun<TFormat>.Set;
+        var stale = new List<string>();
+        foreach (var fixture in set.Fixtures)
+        {
+            var result = await run.Result(fixture);
+            stale.AddRange(run.OrderBaseline.Stale(fixture, result.Orders).Select(path => $"{fixture} {path} in {StageBaseline.OrdersFile}"));
+            stale.AddRange(run.SpaceBaseline.Stale(fixture, result.Space).Select(name => $"{fixture} {name} in {StageBaseline.SpaceFile}"));
+        }
+
+        if (!CorpusSet.IsNarrowed)
+        {
+            // Of a fixture whose files are missing the test of the set tells.
+            var there = set.Fixtures.Concat(set.Missing.Select(m => m.Fixture)).ToHashSet(StringComparer.Ordinal);
+            stale.AddRange(run.Baseline.Fixtures.Concat(run.OrderBaseline.Fixtures).Concat(run.SpaceBaseline.Fixtures).Distinct().Where(name => !there.Contains(name))
+                .Select(name => $"{name} is not in the set"));
+        }
+
+        Assert.True(stale.Count == 0, HalfPairs.Escape(Shown($"{stale.Count} known failures are not judged any more:", stale)));
+    }
+
     /// <summary>The right answer itself is judged right, for every fixture. This has no reader read an image.</summary>
     protected static void CheckListings()
     {

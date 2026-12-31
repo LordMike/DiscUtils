@@ -80,6 +80,23 @@ public sealed class SpaceTests : IDisposable
     }
 
     [Fact]
+    public void AFaultOfTheJournalIsNamedSo()
+    {
+        var journal = Volume.Replace("'format'", "'self:pending':true,'format'", StringComparison.Ordinal);
+        var space = Result(Sound, journal, 60 * 512 + 1, 40 * 512).Space;
+        Assert.Equal(("journal: too-high by 1", "journal"), (space.Faults["used"], space.Pending));
+        Assert.Null(Result(Sound, journal, 60 * 512, 40 * 512).Space.Pending);
+    }
+
+    [Theory]
+    [InlineData(60, 40, 100, false)]
+    [InlineData(60, 40, 99, true)]
+    [InlineData(-1, 40, 100, true)]
+    public void TheTwoGoIntoTheSize(long used, long free, long size, bool isFault) => Assert.Equal(isFault, Result(Sound, Volume,
+        new StageReading([$"{{\"Name\":\"used\",\"Bytes\":{used * 512}}}", $"{{\"Name\":\"free\",\"Bytes\":{free * 512}}}", $"{{\"Name\":\"size\",\"Bytes\":{size * 512}}}"],
+            [], true, default, 0)).Space.Faults.ContainsKey("size"));
+
+    [Fact]
     public void AKnownThrowThatIsGoneIsToldAsFixed()
     {
         var file = Path.Combine(_made.Folder, StageBaseline.SpaceFile);
@@ -118,9 +135,9 @@ public sealed class SpaceTests : IDisposable
     {
         public override string Name => "self";
 
-        public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) =>
+        public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) =>
             field("held") is { } held ? new([new(given.Used - (long)held * given.Block, given.Used, "in use")], [])
-            : SpaceRule.Exact(given) with { Free = [new(given.Free, "all that is free"), new(given.Available, "without the reserve")] };
+            : SpaceRule.Exact(given) with { Free = [new(given.Free, "all that is free"), new(given.Available, "without the reserve")], Pending = field("pending") is null ? null : SpaceRule.Journal };
 
         protected override Func<object> Opening(Fixture fixture, FixtureDisks disks) => throw new NotSupportedException();
 

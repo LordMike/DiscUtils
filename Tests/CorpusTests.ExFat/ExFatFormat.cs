@@ -19,7 +19,7 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
 
     /// <inheritdoc />
     // Both are the count of the bitmap's bits. The numbers are those of Linux, until Windows' are there.
-    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
+    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

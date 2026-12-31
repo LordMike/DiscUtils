@@ -61,7 +61,7 @@ internal sealed class OtherOrders(Observation into)
     private int _step = 1;
 
     /// <summary>A file that was right from front to back.</summary>
-    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
+    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan? Front, bool HasEnd);
 
     /// <summary>The samples to take while a file is read from front to back, or null for one that is read whole again.</summary>
     public static Samples? SamplesOf(string path, long size, JsonObject content) => size > WholeLimit ? new(path, size, content) : null;
@@ -103,9 +103,9 @@ internal sealed class OtherOrders(Observation into)
     /// <param name="hash">The hash that it has to have.</param>
     /// <param name="open">Opens it.</param>
     /// <param name="samples">What was taken of a large file.</param>
-    /// <param name="front">How long the reading from front to back took.</param>
+    /// <param name="front">How long the reading from front to back took. Null: an earlier process did it.</param>
     /// <param name="hasEnd">Whether the reader has the same size. If not, that is told already, and its end is another one.</param>
-    public void Add(string path, long size, JsonObject content, string hash, Func<object, Stream> open, Samples? samples, TimeSpan front, bool hasEnd)
+    public void Add(string path, long size, JsonObject content, string hash, Func<object, Stream> open, Samples? samples, TimeSpan? front, bool hasEnd)
     {
         var alike = _alike.GetValueOrDefault(hash);
         if (alike == Alike || _seen++ % _step != 0)
@@ -165,7 +165,7 @@ internal sealed class OtherOrders(Observation into)
             catch (TimeUpException)
             {
                 into.Report(Stage.TimeUp, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
-                    $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left; front to back this one took {file.Front.TotalSeconds:0.0} s"));
+                    $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left{(file.Front is { } front ? $"; front to back this one took {front.TotalSeconds:0.0} s" : "")}"));
                 return;
             }
         }
@@ -218,10 +218,10 @@ internal sealed class OtherOrders(Observation into)
         }
 
         var took = _clock.Elapsed - start;
-        if (took > SlowAtLeast && took > SlowFactor * file.Front)
+        if (took > SlowAtLeast && file.Front is { } front && took > SlowFactor * front)
         {
             into.Report(Slow, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
-                $"other orders took {took.TotalSeconds:0.0} s, and front to back {file.Front.TotalSeconds:0.0} s"));
+                $"other orders took {took.TotalSeconds:0.0} s, and front to back {front.TotalSeconds:0.0} s"));
         }
 
         return isRight;

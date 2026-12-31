@@ -45,9 +45,10 @@ public interface ICorpusFormat
     /// The used and free space that the reader has to give for the whole volume, or why it cannot be said. The set says what the original driver
     /// gave. Null: the format, or its reader, has no such numbers.
     /// </summary>
+    /// <param name="fixture">The fixture, for what only its disk says.</param>
     /// <param name="given">What Linux' statfs() gave, in bytes.</param>
     /// <param name="field">A field of the volume by its name without the format's, as the block corrects it.</param>
-    SpaceRule? SpaceOf(Statfs given, Func<string, JsonNode?> field);
+    SpaceRule? SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field);
 
     /// <summary>
     /// Opens the volume and reads all of it. Only an exception of the reader is its refusal; one of the format's own code fails the test.
@@ -98,7 +99,7 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
     public virtual Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) => null;
 
     /// <inheritdoc />
-    public virtual SpaceRule? SpaceOf(Statfs given, Func<string, JsonNode?> field) => null;
+    public virtual SpaceRule? SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) => null;
 
     /// <inheritdoc />
     public virtual bool CanAsk(Fixture fixture) => true;
@@ -109,6 +110,7 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
         if (into.TryOpen(Opening(fixture, disks), out var reader))
         {
             into.OpenAgain = () => Opening(fixture, disks)()!;
+            into.First = reader;
             Observe(reader, fixture, into);
         }
     }

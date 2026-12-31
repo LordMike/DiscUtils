@@ -1,96 +1,145 @@
 # fixture	path	kinds
+xfs-val-1k-blocks	"free"	too-low by 28672
 xfs-val-1k-blocks	"used"	too-high by 28672
-xfs-val-1k-bmap	"used"	too-high by 69632
+xfs-val-1k-bmap	"free"	too-low by 36864
+xfs-val-1k-bmap	"used"	too-high by 36864
+xfs-val-1k-huge	"free"	too-low by 4096
 xfs-val-1k-huge	"used"	too-high by 4096
-xfs-val-4k-bmap	"used"	too-high by 278528
+xfs-val-4k-bmap	"free"	too-low by 131072
+xfs-val-4k-bmap	"used"	too-high by 131072
+xfs-val-4k-ci	"free"	too-low by 98304
 xfs-val-4k-ci	"used"	too-high by 98304
+xfs-val-4k-dirblk	"free"	too-low by 98304
 xfs-val-4k-dirblk	"used"	too-high by 98304
-xfs-val-4k-dirty	"used"	too-low by 5808128
-xfs-val-4k-dirty-256k	"used"	too-low by 245760
-xfs-val-4k-dirty-32bit	"used"	too-high by 106496
-xfs-val-4k-dirty-many	"used"	too-low by 2838528
-xfs-val-4k-dirty-small-fields	"used"	too-low by 1441792
-xfs-val-4k-dirty-wrapped	"used"	too-high by 24576
+xfs-val-4k-dirty	"free"	journal: too-low by 13000704
+xfs-val-4k-dirty	"used"	journal: too-low by 5808128
+xfs-val-4k-dirty-256k	"free"	journal: too-high by 245760
+xfs-val-4k-dirty-256k	"used"	journal: too-low by 245760
+xfs-val-4k-dirty-many	"free"	journal: too-high by 2838528
+xfs-val-4k-dirty-many	"used"	journal: too-low by 2838528
+xfs-val-4k-dirty-small-fields	"free"	journal: too-high by 1441792
+xfs-val-4k-dirty-small-fields	"used"	journal: too-low by 1441792
+xfs-val-4k-edit-attr	"free"	too-low by 98304
 xfs-val-4k-edit-attr	"used"	too-high by 98304
+xfs-val-4k-edit-attr-fixed	"free"	too-low by 98304
 xfs-val-4k-edit-attr-fixed	"used"	too-high by 98304
+xfs-val-4k-edit-inode	"free"	too-low by 98304
 xfs-val-4k-edit-inode	"used"	too-high by 98304
+xfs-val-4k-label12	"free"	too-low by 98304
 xfs-val-4k-label12	"used"	too-high by 98304
+xfs-val-4k-leftovers	"free"	too-low by 98304
 xfs-val-4k-leftovers	"used"	too-high by 98304
-xfs-val-4k-log-append	"used"	too-high by 98304
-xfs-val-4k-log-append-done	"used"	too-high by 110592
-xfs-val-4k-log-append-maps	"used"	too-high by 98304
-xfs-val-4k-log-append-reuse	"used"	too-high by 98304
-xfs-val-4k-log-append-rt	"used"	too-high by 98304
-xfs-val-4k-log-append-xattrs	"used"	too-high by 98304
+xfs-val-4k-many-links	"free"	too-low by 122880
 xfs-val-4k-many-links	"used"	too-high by 122880
+xfs-val-4k-no-parent	"free"	too-low by 98304
 xfs-val-4k-no-parent	"used"	too-high by 98304
+xfs-val-4k-plain-forms	"free"	too-low by 114688
 xfs-val-4k-plain-forms	"used"	too-high by 114688
+xfs-val-4k-quota	"free"	too-low by 98304
 xfs-val-4k-quota	"used"	too-high by 98304
+xfs-val-4k-rtgroups-odd	"free"	too-low by 98304
 xfs-val-4k-rtgroups-odd	"used"	too-high by 98304
+xfs-val-4k-stripe	"free"	too-low by 98304
 xfs-val-4k-stripe	"used"	too-high by 98304
+xfs-val-4k-upgraded	"free"	too-low by 98304
 xfs-val-4k-upgraded	"used"	too-high by 98304
+xfs-val-4k-v4	"free"	too-low by 16384
 xfs-val-4k-v4	"used"	too-high by 16384
+xfs-val-4k-v4-rt	"free"	too-low by 16384
 xfs-val-4k-v4-rt	"used"	too-high by 16384
+xfs-val-512-v4	"free"	too-low by 6144
 xfs-val-512-v4	"used"	too-high by 6144
+xfs-val-ag-001	"free"	too-low by 118784
 xfs-val-ag-001	"used"	too-high by 118784
+xfs-val-ag-003	"free"	too-low by 98304
 xfs-val-ag-003	"used"	too-high by 98304
+xfs-val-ag-005	"free"	too-low by 36864
 xfs-val-ag-005	"used"	too-high by 36864
+xfs-val-ag-006	"free"	too-low by 81920
 xfs-val-ag-006	"used"	too-high by 81920
-xfs-val-ag-009	"used"	too-high by 229376
-xfs-val-dir-018	"used"	too-high by 135168
+xfs-val-ag-009	"free"	too-low by 131072
+xfs-val-ag-009	"used"	too-high by 131072
+xfs-val-dir-018	"free"	too-low by 131072
+xfs-val-dir-018	"used"	too-high by 131072
+xfs-val-dir-026	"free"	too-low by 98304
 xfs-val-dir-026	"used"	too-high by 98304
+xfs-val-dir-028	"free"	too-low by 16384
 xfs-val-dir-028	"used"	too-high by 16384
+xfs-val-dir-031	"free"	too-low by 98304
 xfs-val-dir-031	"used"	too-high by 98304
+xfs-val-extent-003	"free"	too-low by 65536
 xfs-val-extent-003	"used"	too-high by 65536
+xfs-val-extent-013	"free"	too-low by 16384
 xfs-val-extent-013	"used"	too-high by 16384
-xfs-val-inobt-003	"used"	too-high by 151552
+xfs-val-inobt-003	"free"	too-low by 131072
+xfs-val-inobt-003	"used"	too-high by 131072
+xfs-val-inode-005	"free"	too-low by 98304
 xfs-val-inode-005	"used"	too-high by 98304
+xfs-val-inode-015	"free"	too-low by 16384
 xfs-val-inode-015	"used"	too-high by 16384
+xfs-val-inode-019	"free"	too-low by 98304
 xfs-val-inode-019	"used"	too-high by 98304
+xfs-val-inode-020	"free"	too-low by 98304
 xfs-val-inode-020	"used"	too-high by 98304
+xfs-val-log-001	"free"	too-low by 98304
 xfs-val-log-001	"used"	too-high by 98304
+xfs-val-log-002	"free"	too-low by 98304
 xfs-val-log-002	"used"	too-high by 98304
+xfs-val-log-003	"free"	too-low by 98304
 xfs-val-log-003	"used"	too-high by 98304
+xfs-val-log-005	"free"	too-low by 98304
 xfs-val-log-005	"used"	too-high by 98304
+xfs-val-log-007	"free"	too-low by 98304
 xfs-val-log-007	"used"	too-high by 98304
-xfs-val-log-010	"used"	too-high by 61440
-xfs-val-log-011	"used"	too-high by 98304
-xfs-val-log-012	"used"	too-high by 20480
+xfs-val-log-015	"free"	too-low by 16384
 xfs-val-log-015	"used"	too-high by 16384
+xfs-val-log-016	"free"	too-low by 98304
 xfs-val-log-016	"used"	too-high by 98304
-xfs-val-log-017	"used"	too-high by 98304
-xfs-val-log-020	"used"	too-low by 131072
-xfs-val-log-022	"used"	too-high by 98304
-xfs-val-log-028	"used"	too-high by 16384
-xfs-val-log-032	"used"	too-high by 4096
-xfs-val-log-037	"used"	too-high by 114688
+xfs-val-log-020	"free"	journal: too-high by 131072
+xfs-val-log-020	"used"	journal: too-low by 131072
+xfs-val-log-039	"free"	too-low by 57344
 xfs-val-log-039	"used"	too-high by 57344
-xfs-val-log-041	"used"	too-low by 1146880
-xfs-val-log-055	"used"	too-high by 98304
-xfs-val-log-056	"used"	too-high by 81920
+xfs-val-log-041	"free"	journal: too-high by 1146880
+xfs-val-log-041	"used"	journal: too-low by 1146880
+xfs-val-log-057	"free"	too-low by 98304
 xfs-val-log-057	"used"	too-high by 98304
-xfs-val-log-058	"used"	too-high by 98304
-xfs-val-log-059	"used"	too-high by 98304
-xfs-val-log-060	"used"	too-low by 16384
-xfs-val-log-061	"used"	too-low by 819200
-xfs-val-log-062	"used"	too-high by 81920
+xfs-val-log-060	"free"	journal: too-low by 102744064
+xfs-val-log-060	"used"	journal: too-low by 16384
+xfs-val-log-061	"free"	journal: too-high by 819200
+xfs-val-log-061	"used"	journal: too-low by 819200
+xfs-val-log-064	"free"	too-low by 16384
 xfs-val-log-064	"used"	too-high by 16384
-xfs-val-log-065	"used"	too-high by 57344
+xfs-val-log-066	"free"	too-low by 98304
 xfs-val-log-066	"used"	too-high by 98304
-xfs-val-log-088	"used"	too-high by 98304
+xfs-val-realtime-001	"free"	too-low by 16384
 xfs-val-realtime-001	"used"	too-high by 16384
+xfs-val-realtime-002	"free"	too-low by 16384
 xfs-val-realtime-002	"used"	too-high by 16384
+xfs-val-realtime-003	"free"	too-low by 98304
 xfs-val-realtime-003	"used"	too-high by 98304
+xfs-val-realtime-004	"free"	too-low by 98304
 xfs-val-realtime-004	"used"	too-high by 98304
+xfs-val-realtime-008	"free"	too-low by 16384
 xfs-val-realtime-008	"used"	too-high by 16384
+xfs-val-super-005	"free"	too-low by 16384
 xfs-val-super-005	"used"	too-high by 16384
+xfs-val-super-006	"free"	too-low by 16384
 xfs-val-super-006	"used"	too-high by 16384
+xfs-val-super-007	"free"	too-low by 98304
 xfs-val-super-007	"used"	too-high by 98304
+xfs-val-super-008	"free"	too-low by 98304
 xfs-val-super-008	"used"	too-high by 98304
+xfs-val-super-011	"free"	too-low by 262144
 xfs-val-super-011	"used"	too-high by 262144
+xfs-val-super-012	"free"	too-low by 262144
 xfs-val-super-012	"used"	too-high by 262144
+xfs-val-super-013	"free"	too-low by 16384
 xfs-val-super-013	"used"	too-high by 16384
+xfs-val-super-018	"free"	too-low by 98304
 xfs-val-super-018	"used"	too-high by 98304
-xfs-val-super-025	"used"	too-high by 131072
+xfs-val-super-025	"free"	too-low by 114688
+xfs-val-super-025	"used"	too-high by 114688
+xfs-val-xattr-023	"free"	too-low by 16384
 xfs-val-xattr-023	"used"	too-high by 16384
+xfs-val-xattr-025	"free"	too-low by 98304
 xfs-val-xattr-025	"used"	too-high by 98304

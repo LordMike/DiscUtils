@@ -92,8 +92,10 @@ internal static class FixtureReader
                     ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {output.ReadTime.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
                 }
 
-                // What ends a later stage is of that stage alone. Another child, which has to read all again first, goes on without the file, or after the stage.
+                // What ends a later stage is of that stage alone. Another child goes on without the file, or after the stage. It walks
+                // the volume again, but does not read again what this one read, but for large files.
                 var losses = new List<List<ReadEvent>>();
+                List<ReadContent>? read = null;
                 for (var last = output; ;)
                 {
                     var lost = end is null ? [] : last.Lose(end);
@@ -116,13 +118,16 @@ internal static class FixtureReader
                         break;
                     }
 
+                    read ??= [.. output.Lines.Skip(1).Where(line => line["content"] is not null).GroupBy(Judge.PathOf).Where(lines => lines.Count() == 1)
+                        .Select(lines => new ReadContent(lines.Key, lines.First()["content"]!.ToJsonString()))];
                     try
                     {
-                        (last, end) = await RunChild(format, set, fixture, [.. skip, .. losses.SelectMany(l => l)], limits, new(), cancel, stages).ConfigureAwait(false);
+                        (last, end) = await RunChild(format, set, fixture, [.. skip, .. losses.SelectMany(l => l)], limits, new(), cancel, stages, read).ConfigureAwait(false);
                     }
-                    catch (InvalidOperationException)
+                    catch (InvalidOperationException e)
                     {
-                        // It did not start. The ordinary reading has ended all the same, and what is left is not judged.
+                        // It did not start, or the test itself failed in it. The ordinary reading has ended all the same, and each stage that is left fails.
+                        output.FailStages(stages, e.Message);
                         break;
                     }
                 }
@@ -248,6 +253,21 @@ internal static class FixtureReader
             }
         }
 
+        /// <summary>Has stages fail that could not go on.</summary>
+        public void FailStages(IEnumerable<string> stages, string what)
+        {
+            foreach (var name in stages)
+            {
+                if (!Stages.TryGetValue(name, out var stage))
+                {
+                    Stages[name] = stage = new(TimeSpan.Zero);
+                }
+
+                stage.IsWhole = false;
+                stage.Events.Add(new(Stage.NoChild, name, Observation.VolumePath, what));
+            }
+        }
+
         private void BeginStage(string name)
         {
             Left.Remove(name);
@@ -322,7 +342,7 @@ internal static class FixtureReader
     /// <summary>Runs one child. End is what ended it before it was done, or null.</summary>
     private static async Task<(Output Output, ReadEvent? End)> RunChild(
         ICorpusFormat format, CorpusSet set, string fixture, IReadOnlyList<ReadEvent> skip, ReaderLimits limits, Stopwatch clock, CancellationToken cancel,
-        IReadOnlyList<string>? stages = null)
+        IReadOnlyList<string>? stages = null, IReadOnlyList<ReadContent>? read = null)
     {
         using var process = new Process { StartInfo = StartInfo(format, set, fixture, limits) };
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -337,7 +357,7 @@ internal static class FixtureReader
         var timedOut = false;
         try
         {
-            await WriteOrder(process, new(limits.Idle, limits.Budget + TimeSpan.FromSeconds(30), skip, stages)).ConfigureAwait(false);
+            await WriteOrder(process, new(limits.Idle, limits.Budget + TimeSpan.FromSeconds(30), skip, stages, read)).ConfigureAwait(false);
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)

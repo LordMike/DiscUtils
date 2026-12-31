@@ -19,5 +19,8 @@ public sealed class Ext4CorpusTest(CorpusRun<Ext4Format> run) : CorpusTest<Ext4F
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("ext4")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("ext4")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

@@ -19,5 +19,8 @@ public sealed class FatCorpusTest(CorpusRun<FatFormat> run) : CorpusTest<FatForm
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("fat")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("fat")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

@@ -19,5 +19,8 @@ public sealed class ExFatCorpusTest(CorpusRun<ExFatFormat> run) : CorpusTest<ExF
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("exfat")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("exfat")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

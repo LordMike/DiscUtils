@@ -47,6 +47,12 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
             into.AddStage(new("extra", (own, _) => Do((SelfTestReader)own, [], into)));
         }
 
+        var isRetry = into.SkipOf(OtherOrders.Operation, "/b") is not null;
+        if (isRetry && reader.What == "no-second-child")
+        {
+            throw new NotSupportedException("the format itself fails");
+        }
+
         foreach (var path in new[] { "/a", "/b", "/c" })
         {
             var line = into.Add(path);
@@ -54,7 +60,7 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
             into.Content(line, reader, with =>
             {
                 // In turns it is opened for the second time.
-                if (path == "/b" && with != reader && (with.What == "hang-again" || with.What == "hang-in-turns" && ++with.Opened == 2))
+                if (path == "/b" && with != reader && (with.What is "hang-again" or "no-second-child" || with.What == "hang-in-turns" && ++with.Opened == 2))
                 {
                     Thread.Sleep(Timeout.Infinite);
                 }
@@ -62,6 +68,11 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
                 if (path == "/b" && with != reader && with.What == "differ-and-hang")
                 {
                     return new HangingStream();
+                }
+
+                if (isRetry && with == reader)
+                {
+                    return new ReadOnceStream();
                 }
 
                 return with.IsSpoilt ? throw new IOException("spoilt") : new MemoryStream([(byte)path[1]]);
@@ -122,6 +133,14 @@ internal sealed class SelfTestReader
 
     /// <summary>Whether it gives no file any more.</summary>
     public bool IsSpoilt { get; set; }
+}
+
+/// <summary>Of a file that an earlier process has read already.</summary>
+internal sealed class ReadOnceStream() : MemoryStream(1)
+{
+    public override int Read(byte[] buffer, int offset, int count) => throw new IOException("read again from front to back");
+
+    public override int Read(Span<byte> buffer) => throw new IOException("read again from front to back");
 }
 
 /// <summary>Fails in the first read, and hangs in the next.</summary>

@@ -60,7 +60,7 @@ internal static class CorpusReport
 
     // A fault that was seen is one, also when the time was up later.
     private static string VerdictOf(StageResult result) =>
-        result.Faults.Count > 0 ? "wrong" : result.NotJudged is not null ? "not-judged" : "right";
+        result.Faults.Count > 0 ? result.Pending ?? "wrong" : result.NotJudged is not null ? "not-judged" : "right";
 
     private static List<string> StagesOf(IReadOnlyList<FixtureResult> results) =>
         [.. results.SelectMany(r => r.Stages.Keys).Distinct().OrderBy(name => name != Stage.Read).ThenBy(name => name, StringComparer.Ordinal)];

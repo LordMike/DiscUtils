@@ -16,8 +16,9 @@ public sealed class FatFormat : FileSystemFormat<FatFileSystem>
     public override string Name => "fat";
 
     /// <inheritdoc />
-    // Both are the count of free clusters, which the table defines. The numbers are those of Linux, until Windows' are there.
-    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
+    // Both are the count of free clusters, which the table defines. The numbers are those of Linux, until Windows' are there. For
+    // fat-val-chain-001 they are not to be Windows': it reads that table of FAT16 entries as one of FAT12.
+    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

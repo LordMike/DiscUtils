@@ -1,5 +1,7 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using DiscUtils;
 using DiscUtils.Ext;
@@ -9,14 +11,38 @@ namespace CorpusTests.Ext4;
 /// <summary>ext4.</summary>
 public sealed class Ext4Format : FileSystemFormat<ExtFileSystem>
 {
+    // Features in the superblock.
+    private const uint NeedsRecovery = 0x4;
+    private const uint Wide = 0x80;
+    private const uint HasOrphans = 0x10000;
+
     /// <inheritdoc />
     public override string Name => "ext4";
 
     /// <inheritdoc />
-    // The free blocks are the sum of the groups' counts. A user does not get those that are for the superuser alone, and a few that Linux holds
-    // back, so a reader can count these or not. The used blocks are all others but for the metadata that Linux takes from the size.
-    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) =>
-        SpaceRule.Exact(given) with { Free = [new(given.Free, "all that is free"), new(given.Available, "without the reserve")] };
+    // The free blocks are the sum of the groups' counts. A reader can leave out those that are for the superuser alone, and Linux leaves out a
+    // few more. The used blocks are all others, with the metadata that Linux takes from the size or without it.
+    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
+    {
+        using var disks = FixtureDisks.Open(fixture);
+        var superblock = new byte[1024];
+        disks.Image.Content.Position = 1024;
+        disks.Image.Content.ReadExactly(superblock);
+        uint At(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(superblock.AsSpan(offset));
+
+        var incompatible = At(0x60);
+        long Blocks(int low, int high) => (long)(At(low) + ((incompatible & Wide) != 0 ? (ulong)At(high) << 32 : 0)) * given.Block;
+        var reserve = Blocks(0x08, 0x154);
+
+        // Mounted so, Linux leaves the journal alone, and its numbers are those on the disk.
+        var isAsOnDisk = field("mount_options")!.AsArray().Any(option => (string?)option is "norecovery" or "noload");
+        return new(
+            [new(given.Used, "in use"), new(Blocks(0x04, 0x150) - given.Free, "in use, with the metadata")],
+            [new(given.Free, "all that is free"), new(Math.Max(0, given.Free - reserve), "without the reserve"), new(given.Available, "what a user gets")],
+            Pending: (incompatible & NeedsRecovery) != 0 && !isAsOnDisk ? SpaceRule.Journal
+                : At(0xE8) != 0 || (At(0x64) & HasOrphans) != 0 ? "orphans"     // deleted or cut files, whose blocks Linux frees when it mounts
+                : null);
+    }
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

@@ -1,33 +1,33 @@
 # fixture	path	kinds
-ext4-val-1k-journal-dev-dirty-wrap	"free"	too-high by 23552
-ext4-val-1k-journal-dev-dirty-wrap	"used"	too-low by 23552
-ext4-val-4k-fast-commit-inode-shapes	"free"	too-high by 12288
-ext4-val-4k-fast-commit-inode-shapes	"used"	too-low by 12288
-ext4-val-4k-fast-commit-replay	"free"	too-high by 221184
-ext4-val-4k-fast-commit-replay	"used"	too-low by 221184
-ext4-val-4k-fc-default-area	"free"	too-high by 81920
-ext4-val-4k-fc-default-area	"used"	too-low by 81920
-ext4-val-fastcommit-001	"free"	too-high by 8192
-ext4-val-fastcommit-001	"used"	too-low by 8192
-ext4-val-fastcommit-006	"free"	too-high by 8192
-ext4-val-fastcommit-006	"used"	too-low by 8192
-ext4-val-fastcommit-008	"free"	too-high by 33555456
-ext4-val-fastcommit-008	"used"	too-low by 33555456
-ext4-val-fastcommit-010	"free"	too-high by 8192
-ext4-val-fastcommit-010	"used"	too-low by 8192
-ext4-val-fastcommit-016	"free"	too-high by 4096
-ext4-val-fastcommit-016	"used"	too-low by 4096
-ext4-val-fastcommit-019	"free"	too-high by 12288
-ext4-val-fastcommit-019	"used"	too-low by 12288
-ext4-val-fastcommit-021	"free"	too-high by 134217728
-ext4-val-fastcommit-021	"used"	too-low by 134217728
-ext4-val-fastcommit-023	"free"	too-high by 122880
-ext4-val-fastcommit-023	"used"	too-low by 122880
-ext4-val-fastcommit-032	"free"	too-high by 4096
-ext4-val-fastcommit-032	"used"	too-low by 4096
-ext4-val-journal-042	"free"	too-high by 20480
-ext4-val-journal-042	"used"	too-low by 20480
-ext4-val-journal-051	"free"	too-high by 8192
-ext4-val-journal-051	"used"	too-low by 8192
-ext4-val-super-005	"free"	wrong: 3973120
-ext4-val-super-005	"used"	too-high by 24576
+ext4-val-1k-journal-dev-dirty-wrap	"free"	journal: too-high by 23552
+ext4-val-1k-journal-dev-dirty-wrap	"used"	journal: too-low by 23552
+ext4-val-4k-fast-commit-inode-shapes	"free"	journal: too-high by 12288
+ext4-val-4k-fast-commit-inode-shapes	"used"	journal: too-low by 12288
+ext4-val-4k-fast-commit-replay	"free"	journal: too-high by 221184
+ext4-val-4k-fast-commit-replay	"used"	journal: too-low by 221184
+ext4-val-4k-fc-default-area	"free"	journal: too-high by 81920
+ext4-val-4k-fc-default-area	"used"	journal: too-low by 81920
+ext4-val-fastcommit-001	"free"	journal: too-high by 8192
+ext4-val-fastcommit-001	"used"	journal: too-low by 8192
+ext4-val-fastcommit-006	"free"	journal: too-high by 8192
+ext4-val-fastcommit-006	"used"	journal: too-low by 8192
+ext4-val-fastcommit-008	"free"	journal: too-high by 33555456
+ext4-val-fastcommit-008	"used"	journal: too-low by 33555456
+ext4-val-fastcommit-010	"free"	journal: too-high by 8192
+ext4-val-fastcommit-010	"used"	journal: too-low by 8192
+ext4-val-fastcommit-016	"free"	journal: too-high by 4096
+ext4-val-fastcommit-016	"used"	journal: too-low by 4096
+ext4-val-fastcommit-019	"free"	journal: too-high by 12288
+ext4-val-fastcommit-019	"used"	journal: too-low by 12288
+ext4-val-fastcommit-021	"free"	journal: too-high by 134217728
+ext4-val-fastcommit-021	"used"	journal: too-low by 134217728
+ext4-val-fastcommit-023	"free"	journal: too-high by 122880
+ext4-val-fastcommit-023	"used"	journal: too-low by 122880
+ext4-val-fastcommit-032	"free"	journal: too-high by 4096
+ext4-val-fastcommit-032	"used"	journal: too-low by 4096
+ext4-val-journal-042	"free"	journal: too-high by 20480
+ext4-val-journal-042	"used"	journal: too-low by 20480
+ext4-val-journal-051	"free"	journal: too-high by 8192
+ext4-val-journal-051	"used"	journal: too-low by 8192
+ext4-val-super-005	"free"	orphans: wrong: 3973120
+ext4-val-super-005	"used"	orphans: wrong: 73728

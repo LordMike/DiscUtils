@@ -21,6 +21,9 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("partitions")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("partitions")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 
     // The known failures of detection. The class of the table fails on each of them too.

@@ -14,7 +14,8 @@ namespace CorpusTests;
 /// <param name="Total">How long the child may read. The parent kills it before that, if there still is one.</param>
 /// <param name="Skip">The operations that ended an earlier child.</param>
 /// <param name="Stages">The later stages to run. Null: all.</param>
-internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<ReadEvent> Skip, IReadOnlyList<string>? Stages = null);
+/// <param name="Read">What an earlier child read already.</param>
+internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<ReadEvent> Skip, IReadOnlyList<string>? Stages = null, IReadOnlyList<ReadContent>? Read = null);
 
 /// <summary>
 /// The child process that reads one fixture, so that a reader that hangs or dies costs an object and not the test run. It writes to its
@@ -53,7 +54,7 @@ public static class CorpusWorker
                 .Single(f => f.Name == formatName);
             using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
             Console.SetOut(TextWriter.Null);
-            Read(format, CorpusSet.Locate(formatName)!.Load(fixtureName), order.Skip, output, into => Watch(into, order), order.Stages);
+            Read(format, CorpusSet.Locate(formatName)!.Load(fixtureName), order.Skip, output, into => Watch(into, order), order.Stages, order.Read);
             return 0;
         }
         catch (Exception e)
@@ -63,9 +64,10 @@ public static class CorpusWorker
         }
     }
 
-    internal static void Read(ICorpusFormat format, Fixture fixture, IReadOnlyList<ReadEvent> skip, TextWriter output, Action<Observation>? watch = null, IReadOnlyList<string>? stages = null)
+    internal static void Read(ICorpusFormat format, Fixture fixture, IReadOnlyList<ReadEvent> skip, TextWriter output, Action<Observation>? watch = null, IReadOnlyList<string>? stages = null,
+        IReadOnlyList<ReadContent>? read = null)
     {
-        var into = new Observation(format, fixture, skip, output);
+        var into = new Observation(format, fixture, skip, output, read);
         using var disks = FixtureDisks.Open(fixture);
         watch?.Invoke(into);
         format.Read(fixture, disks, into);

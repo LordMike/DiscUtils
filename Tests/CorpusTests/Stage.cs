@@ -5,7 +5,7 @@ namespace CorpusTests;
 
 /// <summary>
 /// A part of the reading of a fixture that has a test, known failures and a time limit of its own. All stages share the opened disk and what
-/// is cached of its file. Each opens the volume anew, so that none sees what the reader kept from another. The ordinary reading comes first.
+/// is cached of its file. Each opens the volume anew, so that none sees what the reader kept from another, but for one that only asks the first reader for a few values. The ordinary reading comes first.
 /// </summary>
 /// <remarks>
 /// To add one: a format gives it to <see cref="Observation.AddStage" />, with a quick one before a slow one. What it writes with
@@ -14,7 +14,8 @@ namespace CorpusTests;
 /// </remarks>
 /// <param name="Name">Its name, which is also the operation of its events. One word.</param>
 /// <param name="Run">Does it with a new reader, and ends when the time that it is given is up. One that does not is ended from outside.</param>
-internal sealed record Stage(string Name, Action<object, TimeSpan> Run)
+/// <param name="OnFirst">Whether it has the reader of the ordinary reading. It has to come before the others, and that reader is let go after it.</param>
+internal sealed record Stage(string Name, Action<object, TimeSpan> Run, bool OnFirst = false)
 {
     /// <summary>The ordinary reading.</summary>
     internal const string Read = "read";
@@ -28,8 +29,11 @@ internal sealed record Stage(string Name, Action<object, TimeSpan> Run)
     /// <summary>The kind of an event where the reader threw and the stage could not go on.</summary>
     internal const string Throws = "throws";
 
+    /// <summary>The kind of an event where the process that was to go on did not start.</summary>
+    internal const string NoChild = "no-child";
+
     /// <summary>Whether an event of this kind ended its stage early. After a hang or crash another process goes on without the file.</summary>
-    internal static bool Ends(string kind) => kind is TimeUp or Open or Throws;
+    internal static bool Ends(string kind) => kind is TimeUp or Open or Throws or NoChild;
 
     /// <summary>How long a stage may take where the disk has no limit of its own.</summary>
     private static readonly TimeSpan DefaultTime = TimeSpan.FromSeconds(30);

@@ -22,9 +22,10 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
     public override string Name => "xfs";
 
     /// <inheritdoc />
-    // Linux takes blocks from the free ones that it needs to free others: how many is the driver's rule and not the format's. So the used space
-    // is right with these, without them, or with a part. The free space is what is left, and says nothing more.
-    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field)
+    // The format has several counts of free blocks. The most is the sum of the groups' free blocks, those in the free lists and those of the free
+    // space trees. A superblock that is up to date says the same. The least is the free blocks alone, or what Linux says, which holds some back for
+    // its own work. All between is right, and the used space is the rest.
+    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
     {
         var geometry = field("geometry")!;
         var log = (long)geometry["logstart"]! == 0 ? 0 : (long)geometry["logblocks"]!;
@@ -33,8 +34,38 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
             return SpaceRule.None("Linux gives the space of the realtime device, or of a quota");
         }
 
-        var free = field("ag_geometry")!.AsArray().Sum(group => (long)group!["freeblks"]!) * given.Block;
-        return new([new(given.Size - free, given.Used, "in use, without and with what Linux holds back")], []);
+        // Linux' number for a group is the sum of its three.
+        var most = field("ag_geometry")!.AsArray().Sum(group => (long)group!["freeblks"]!) * given.Block;
+        var isPending = field("log_recovery") is not null;
+        var apart = InListsAndTrees(fixture, isPending);
+        var least = Math.Max(0, Math.Min(given.Free, most - apart));
+        return new([new(given.Size - most, given.Size - least, "in use")], [new(least, most, "free")], Pending: isPending ? SpaceRule.Journal : null);
+    }
+
+    /// <summary>
+    /// The space in the free lists and free space trees. After the log is applied it can be another one: then each list
+    /// is taken for full.
+    /// </summary>
+    private static long InListsAndTrees(Fixture fixture, bool isPending)
+    {
+        using var disks = FixtureDisks.Open(fixture);
+        var volume = disks.Image.Content;
+        var superblock = new byte[512];
+        volume.ReadExactly(superblock);
+        var block = (long)BinaryPrimitives.ReadUInt32BigEndian(superblock.AsSpan(4));
+        var groupBlocks = (long)BinaryPrimitives.ReadUInt32BigEndian(superblock.AsSpan(84));
+        var groups = BinaryPrimitives.ReadUInt32BigEndian(superblock.AsSpan(88));
+        var sector = BinaryPrimitives.ReadUInt16BigEndian(superblock.AsSpan(102));
+        var apart = 0L;
+        for (var i = 0L; i < groups; i++)
+        {
+            var header = new byte[64];
+            volume.Position = i * groupBlocks * block + sector;
+            volume.ReadExactly(header);
+            apart += (isPending ? sector / sizeof(uint) : BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(48))) + BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(60));
+        }
+
+        return apart * block;
     }
 
     /// <inheritdoc />

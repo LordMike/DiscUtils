@@ -12,13 +12,11 @@ public sealed class SquashFsCorpusTest(CorpusRun<SquashFsFormat> run) : CorpusTe
     [CorpusTheory("squashfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
 
-    [Fact(Skip = "DiscUtils.SquashFs does not give the space of a volume.")]
-    public void GivesUsedAndFreeSpace()
-    {
-    }
-
     [CorpusFact("squashfs")]
     public void SetIsComplete() => CheckSet();
+
+    [CorpusFact("squashfs")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
 
     [CorpusFact("squashfs")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();

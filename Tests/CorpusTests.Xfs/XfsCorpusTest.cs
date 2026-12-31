@@ -19,5 +19,8 @@ public sealed class XfsCorpusTest(CorpusRun<XfsFormat> run) : CorpusTest<XfsForm
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("xfs")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("xfs")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

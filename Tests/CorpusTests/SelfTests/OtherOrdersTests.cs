@@ -170,6 +170,22 @@ public sealed class OtherOrdersTests : IDisposable
         Assert.All(answer.Lines.Skip(1), line => Assert.NotNull(line["content"]));
     }
 
+    [Fact]
+    public async Task AProcessThatDoesNotGoOnIsAFailure()
+    {
+        _made.Add("a", "{'open':'ok','cases':[]}",
+            [TemporarySet.Volume, .. "abc".Select(c => $"{{'path':'/{c}','type':'file','size':1,'content':{{'sha256':'{Sha([(byte)c])}','holes':[]}}}}")], "'do=no-second-child'");
+        var limits = new ReaderLimits(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 256L << 20);
+
+        var format = new SelfTestFormat();
+        var answer = await FixtureReader.Read(format, _made.Set(), "a", limits, CancellationToken.None);
+        var orders = OtherOrders.ResultOf(format.Gaps, new HashSet<string>(), true, answer);
+
+        Assert.True(answer.IsComplete);
+        Assert.Equal("no-child", orders.Faults["volume"]);
+        Assert.Equal("hang", orders.Faults["/b"]);
+    }
+
     [Theory]
     [InlineData("stage-hangs", "hang")]
     [InlineData("stage-is-late", "time-up")]

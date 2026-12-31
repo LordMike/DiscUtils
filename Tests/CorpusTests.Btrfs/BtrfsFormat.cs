@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,15 +20,31 @@ public sealed class BtrfsFormat : FileSystemFormat<BtrfsFileSystem>
     public override string Name => "btrfs";
 
     /// <inheritdoc />
-    // The used space is the sum of the block groups' used bytes, with all copies, in units of the data's copies. Linux adds a reserve that
-    // it estimates, but not when it is mounted to read alone and without the log. The free space has no one answer: how much fits depends on
-    // the chunks that are still to be made.
-    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field)
+    // Linux' used space is the sum of the block groups' used bytes, with all copies, in units of the data's copies. The superblock's counts
+    // each byte once, and `btrfs filesystem show` prints that. Both are right. How much still fits depends on the chunks that are to be made,
+    // so the free space has no one answer, but it is never more than all that is free. Linux adds a reserve to the used space that it
+    // estimates, but not when it is mounted to read alone and without the log.
+    public override SpaceRule SpaceOf(Fixture fixture, Statfs given, Func<string, JsonNode?> field)
     {
         var features = Convert.ToUInt64((string?)field("features")!["compat_ro"], 16);
-        return !field("mount_options")!.AsArray().Any(option => (string?)option == "rescue=nologreplay") ? SpaceRule.None("Linux counts a reserve as used that it estimates")
-            : (features & ~KnownReadOnlyFeatures) != 0 ? SpaceRule.None("Linux takes all block groups as full where it does not know a feature")
-            : new([new(given.Used, "in use")], []);
+        if (!field("mount_options")!.AsArray().Any(option => (string?)option == "rescue=nologreplay"))
+        {
+            return SpaceRule.None("Linux counts a reserve as used that it estimates");
+        }
+
+        if ((features & ~KnownReadOnlyFeatures) != 0)
+        {
+            return SpaceRule.None("Linux takes all block groups as full where it does not know a feature");
+        }
+
+        using var disks = FixtureDisks.Open(fixture);
+        var used = new byte[sizeof(ulong)];
+        disks.Image.Content.Position = 0x10000 + 0x78;
+        disks.Image.Content.ReadExactly(used);
+
+        // Linux cuts the size to whole blocks.
+        return new([new(given.Used, "in use, with all copies"), new((long)BinaryPrimitives.ReadUInt64LittleEndian(used), "in use, each byte once")],
+            [new(0, given.Free + given.Block - 1, "no more than is free")]);
     }
 
     /// <inheritdoc />

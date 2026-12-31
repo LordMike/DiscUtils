@@ -16,5 +16,8 @@ public sealed class LvmCorpusTest(CorpusRun<LvmFormat> run) : CorpusTest<LvmForm
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("lvm")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("lvm")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

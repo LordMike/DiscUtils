@@ -34,8 +34,12 @@ public sealed record SpaceValue(long Least, long Most, string What)
 /// <param name="Used">The right values for the used space.</param>
 /// <param name="Free">The right values for the free space. Empty: it is not compared.</param>
 /// <param name="NotJudged">Why the volume has no clear answer. Null: it has.</param>
-public sealed record SpaceRule(IReadOnlyList<SpaceValue> Used, IReadOnlyList<SpaceValue> Free, string? NotJudged = null)
+/// <param name="Pending">What a reader has to do before its numbers can be right, in one word: a fault then is one of that, and not of the space.</param>
+public sealed record SpaceRule(IReadOnlyList<SpaceValue> Used, IReadOnlyList<SpaceValue> Free, string? NotJudged = null, string? Pending = null)
 {
+    /// <summary>The changes in the journal have to be applied first.</summary>
+    public const string Journal = "journal";
+
     /// <summary>The volume has no clear answer.</summary>
     public static SpaceRule None(string why) => new([], [], why);
 
@@ -58,6 +62,9 @@ internal static class Space
     /// <inheritdoc cref="Used" />
     internal const string Free = "free";
 
+    // The used and free space together are more than this value.
+    private const string Size = "size";
+
     private const string Title = "used and free space";
 
     private const string TooHigh = "too-high";
@@ -73,13 +80,17 @@ internal static class Space
     internal static bool IsSound(Fixture fixture) => fixture.Open == ExpectOpen.Ok
         && fixture.Expect["cases"]!.AsArray().All(entry => (string?)entry!["class"] == "VAL");
 
-    /// <summary>The stage. A lambda in the walk would hold the first reader.</summary>
+    /// <summary>
+    /// The stage. It asks the first reader, as a third opening of the volume would cost more than the question. The ordinary reading has ended
+    /// by then, so a hang or crash here takes nothing of it along, and the stage after it has a reader of its own.
+    /// </summary>
     internal static Stage StageOf(Observation into) => new(Operation, (reader, _) =>
     {
         var fs = (DiscFileSystem)reader;
         into.Say(new Value(Used, fs.UsedSpace));
         into.Say(new Value(Free, fs.AvailableSpace));
-    });
+        into.Say(new Value(Size, fs.Size));
+    }, OnFirst: true);
 
     /// <summary>Compares what the reader gave.</summary>
     internal static StageResult ResultOf(ICorpusFormat format, Fixture fixture, IReadOnlyList<JsonObject> listing, Answer answer)
@@ -105,7 +116,7 @@ internal static class Space
         SpaceRule? rule;
         try
         {
-            rule = format.SpaceOf(new((long)blocks * block, (long)free * block, (long)available * block, block), Field);
+            rule = format.SpaceOf(fixture, new((long)blocks * block, (long)free * block, (long)available * block, block), Field);
         }
         catch (Exception e)
         {
@@ -150,6 +161,7 @@ internal static class Space
             judged.Add(Observation.VolumePath);
         }
 
+        var isPending = false;
         var told = new List<string>();
         foreach (var (name, right) in new[] { (Used, rule.Used), (Free, rule.Free) }.Where(value => value.Item2.Count > 0 && values.ContainsKey(value.Item1)))
         {
@@ -165,14 +177,32 @@ internal static class Space
             // With the distance, so that a known fault that grows is another one.
             var (least, most) = (right.Min(value => value.Least), right.Max(value => value.Most));
             var kind = given > most ? $"{TooHigh} by {given - most}" : given < least ? $"{TooLow} by {least - given}" : $"{Between}: {given}";
+            if (rule.Pending is not null)
+            {
+                isPending = true;
+                kind = $"{rule.Pending}: {kind}";
+            }
+
             var what = string.Create(CultureInfo.InvariantCulture, $"the {name} space is {given}, and has to be {asked}");
             faults[name] = kind;
             events.Add(new(kind, Operation, name, what));
             told.Add(what);
         }
 
+        if (values.TryGetValue(Size, out var whole))
+        {
+            judged.Add(Size);
+            if (values[Used] < 0 || values[Free] < 0 || values[Used] > whole - values[Free])
+            {
+                const string kind = "exceeded";
+                faults[Size] = kind;
+                events.Add(new(kind, Operation, Size, $"{values[Used]} used and {values[Free]} free do not go into {whole}"));
+                told.Add(events[^1].What);
+            }
+        }
+
         var why = stage.IsWhole ? null : $"it ended early: {stage.Events.LastOrDefault()?.What}";
-        return new(why, judged, faults, stage.IsWhole, events) { Title = Title, Told = string.Join("; ", told) };
+        return new(why, judged, faults, stage.IsWhole, events) { Title = Title, Told = string.Join("; ", told), Pending = isPending && faults.Keys.All(name => name is Used or Free) ? rule.Pending : null };
 
         static StageResult Fault(string kind, string what) => new(null, new HashSet<string>(), new Dictionary<string, string> { [Observation.VolumePath] = kind }, true,
             [new(kind, Operation, Observation.VolumePath, what)]) { Title = Title, Told = what };

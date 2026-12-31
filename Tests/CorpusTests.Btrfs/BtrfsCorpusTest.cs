@@ -19,5 +19,8 @@ public sealed class BtrfsCorpusTest(CorpusRun<BtrfsFormat> run) : CorpusTest<Btr
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("btrfs")]
+    public Task KnownFailuresAreCurrent() => CheckLists();
+
+    [CorpusFact("btrfs")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
 }

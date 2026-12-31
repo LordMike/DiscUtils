@@ -22,6 +22,9 @@ public sealed record StageResult(
     /// <summary>What the reader gave, for the report.</summary>
     internal string Told { get; init; } = "";
 
+    /// <summary>What a reader had to do first, and did not, so that the faults are of that. Null: they are of the stage's own kind.</summary>
+    internal string? Pending { get; init; }
+
     /// <summary>Nothing is judged.</summary>
     internal static StageResult Nothing(string why, bool isWhole) => new(why, new HashSet<string>(), new Dictionary<string, string>(), isWhole, []);
 
@@ -106,20 +109,21 @@ internal sealed class StageBaseline
     }
 
     /// <summary>
-    /// The known failures of files that are not read again any more: gone, not right from front to back, or left out. No test fails for them, as
-    /// the cause is not the order. The report tells them, and they are not written again.
+    /// The known failures of files that are not read again any more: gone, not right from front to back, or left out. The test of the lists
+    /// fails for them, and not the one of the fixture, as the cause is another one. They are not written again.
     /// </summary>
     public IReadOnlyList<string> Stale(string fixture, StageResult result) =>
         result.IsWhole ? [.. Of(fixture).Keys.Where(path => !result.Judged.Contains(path) && !result.Faults.ContainsKey(path))] : [];
 
     /// <summary>This list with the results of a run in it. Where the run did not come to the last file, what it did not judge keeps its lines.</summary>
+    /// <remarks>A process that did not go on is a failure, but not one that a list can know: the next run judges again.</remarks>
     public StageBaseline With(IEnumerable<FixtureResult> results, Func<FixtureResult, StageResult> of, IReadOnlySet<string> kept)
     {
         var faults = _faults.Where(f => kept.Contains(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
         foreach (var result in results)
         {
             var stage = of(result);
-            var now = new Dictionary<string, string>(stage.Faults, StringComparer.Ordinal);
+            var now = stage.Faults.Where(f => f.Value != Stage.NoChild).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
             foreach (var (path, kinds) in stage.IsWhole ? [] : Of(result.Fixture.Name).Where(k => !stage.Judged.Contains(k.Key)))
             {
                 now[path] = now.TryGetValue(path, out var also)

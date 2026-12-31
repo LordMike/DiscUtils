@@ -12,6 +12,11 @@ using System.Threading;
 
 namespace CorpusTests;
 
+/// <summary>The content that an earlier process read of a file, so that the next need not read it again.</summary>
+/// <param name="Path">The path of the file.</param>
+/// <param name="Content">The content as that process gave it, in JSON.</param>
+internal sealed record ReadContent(string Path, string Content);
+
 /// <summary>Something that went wrong beside the plain errors of objects: hang, crash, timeout, loop or memory, and the operation and object it happened at.</summary>
 /// <param name="Kind">One of these words, one of <see cref="OtherOrders" />, or "refused" for the exception of a reader that does not open the volume.</param>
 /// <param name="Operation">mount, reread, or one of <see cref="Observation.Step" />.</param>
@@ -70,17 +75,19 @@ public sealed class Observation
     private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
     private readonly int _limit;
     private readonly List<Stage> _stages;
+    private readonly Dictionary<string, JsonObject> _read;
     private JsonObject? _current;
     private int _count;
     private long _progress = Environment.TickCount64;
     private long _stageStart = Environment.TickCount64;
     private long _peak;
 
-    internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output)
+    internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output, IEnumerable<ReadContent>? read = null)
     {
         _output = output;
         _skip = skip.DistinctBy(e => (e.Operation, e.Path)).ToDictionary(e => (e.Operation, e.Path));
         Expected = ExpectedObjects(format, fixture);
+        _read = (read ?? []).ToDictionary(content => content.Path, content => JsonNode.Parse(content.Content)!.AsObject(), StringComparer.Ordinal);
         _expectedByPath = Expected.ToLookup(e => e.Path);
         _expectedByFolder = new(() => Expected.ToLookup(e => FolderOf(e.Path)));
         _limit = 4 * Expected.Count + 10_000;
@@ -223,6 +230,9 @@ public sealed class Observation
     /// <summary>Opens the volume anew. Null: it did not open the first time, and then there are no later stages.</summary>
     internal Func<object>? OpenAgain { get; set; }
 
+    /// <summary>The reader of the ordinary reading, until the first stage that does not ask for it.</summary>
+    internal object? First { get; set; }
+
     /// <summary>Adds a stage before those that are there: the other orders are the last, and the slowest.</summary>
     internal void AddStage(Stage stage) => _stages.Insert(_stages.Count - 1, stage);
 
@@ -242,6 +252,11 @@ public sealed class Observation
             Write(string.Create(CultureInfo.InvariantCulture, $"{StageBegins}{stage.Name} {time.TotalMilliseconds:0}"));
             Begin(stage.Name, VolumePath);
 
+            if (!stage.OnFirst)
+            {
+                First = null;
+            }
+
             // The reader of the stage before can hold much, and until its finalizer has run.
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -257,7 +272,7 @@ public sealed class Observation
         object? reader = null;
         try
         {
-            reader = OpenAgain!();
+            (reader, First) = ((stage.OnFirst ? First : null) ?? OpenAgain!(), null);
         }
         catch (Exception e)
         {
@@ -417,6 +432,9 @@ public sealed class Observation
         // The answers for one object can have different holes, and each hash is compared with the answer of the same holes.
         var hashes = new JsonArray();
         var isKnown = false;
+
+        // Of a large file the samples have to be taken again.
+        var before = size <= OtherOrders.WholeLimit ? _read.GetValueOrDefault(path) : null;
         foreach (var sameHoles in contents.GroupBy(content => content["holes"]?.ToJsonString() ?? "[]"))
         {
             // Two answers with the same holes can leave different ranges undefined. The hash of the one that is right stands for both.
@@ -424,8 +442,8 @@ public sealed class Observation
             {
                 var samples = OtherOrders.SamplesOf(path, size, content);
                 var start = Stopwatch.GetTimestamp();
-                var hash = HashOf(stream, size, content, samples);
-                return (Content: content, Hash: hash, Samples: samples, Time: Stopwatch.GetElapsedTime(start));
+                var hash = before is null ? HashOf(stream, size, content, samples) : HashIn(before, sameHoles.Key);
+                return (Content: content, Hash: hash, Samples: samples, Time: before is null ? Stopwatch.GetElapsedTime(start) : (TimeSpan?)null);
             }).ToList();
             var right = found.Find(f => f.Hash == (string?)f.Content["sha256"]);
             var (first, hash, taken, time) = right.Content is not null ? right : found[0];
@@ -446,6 +464,10 @@ public sealed class Observation
 
         return result;
     }
+
+    // What Hash made in an earlier process.
+    private static string HashIn(JsonObject content, string holes) =>
+        (string)((content["by_holes"] as JsonArray)?.First(part => (part!["holes"]?.ToJsonString() ?? "[]") == holes) ?? content)["sha256"]!;
 
     /// <summary>The contents that the answers give the object, one for each set of holes and undefined ranges.</summary>
     private List<JsonObject> ContentsOf(JsonObject line, long size)
