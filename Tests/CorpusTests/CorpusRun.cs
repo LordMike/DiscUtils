@@ -21,16 +21,22 @@ public sealed class CorpusRun<TFormat> : IDisposable
 
     private readonly Lazy<Dictionary<string, TaskCompletionSource<FixtureResult>>> _results;
     private readonly CancellationTokenSource _cancel = new();
-    private readonly string? _baselineFile = CorpusTests.Baseline.FileOf(typeof(TFormat).Assembly);
+    private readonly Lazy<OrderBaseline> _orderBaseline;
+    private readonly string? _baselineFile;
     private readonly FileStream? _baselineLock;
     private Task _reading = Task.CompletedTask;
 
     /// <summary>Made by xunit for the class of a format's tests.</summary>
-    public CorpusRun()
+    public CorpusRun() : this(CorpusTests.Baseline.FileOf(typeof(TFormat).Assembly))
     {
+    }
+
+    internal CorpusRun(string? baselineFile)
+    {
+        _baselineFile = baselineFile;
         _baselineLock = WritesBaseline ? Baseline.LockForWriting(_baselineFile) : null;
         Baseline = Baseline.Load(_baselineFile);
-        OrderBaseline = OrderBaseline.Load(OrderFile);
+        _orderBaseline = new(() => OrderBaseline.Load(OrderFile));
         _results = new(Start);
     }
 
@@ -42,7 +48,8 @@ public sealed class CorpusRun<TFormat> : IDisposable
 
     internal Baseline Baseline { get; }
 
-    internal OrderBaseline OrderBaseline { get; }
+    /// <summary>Read when it is asked for: one that cannot be read fails the test of the other orders alone.</summary>
+    internal OrderBaseline OrderBaseline => _orderBaseline.Value;
 
     private string? OrderFile => _baselineFile is null ? null : Path.Combine(Path.GetDirectoryName(_baselineFile)!, OrderBaseline.FileName);
 
@@ -67,20 +74,35 @@ public sealed class CorpusRun<TFormat> : IDisposable
             return;
         }
 
+        OrderBaseline orders;
+        var isReadable = true;
+        try
+        {
+            orders = OrderBaseline;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException)
+        {
+            // Each row of its test has told it. The list stays as it is.
+            (orders, isReadable) = (OrderBaseline.Load(null), false);
+        }
+
         // A narrowed run says nothing about the other fixtures; a full one drops those that are gone.
-        var isKept = (CorpusSet.IsNarrowed ? Baseline.Fixtures.Concat(OrderBaseline.Fixtures) : Set.Fixtures).ToHashSet(StringComparer.Ordinal);
+        var isKept = (CorpusSet.IsNarrowed ? Baseline.Fixtures.Concat(orders.Fixtures) : Set.Fixtures).ToHashSet(StringComparer.Ordinal);
         var after = Baseline.With(results, isKept);
-        var ordersAfter = OrderBaseline.With(results, isKept);
+        var ordersAfter = orders.With(results, isKept);
         if (Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_REPORT") is { Length: > 0 } folder)
         {
             // Two frameworks can run at the same time.
-            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, Baseline, after, OrderBaseline, ordersAfter);
+            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, Baseline, after, orders, ordersAfter);
         }
 
         if (WritesBaseline)
         {
             after.Write(_baselineFile!);
-            ordersAfter.Write(OrderFile!);
+            if (isReadable)
+            {
+                ordersAfter.Write(OrderFile!);
+            }
         }
     }
 

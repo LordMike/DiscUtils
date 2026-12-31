@@ -58,7 +58,7 @@ public sealed class Observation
     private const int HolesSampled = 64;
 
     private readonly TextWriter _output;
-    private readonly Dictionary<(string, string), string> _skip;
+    private readonly Dictionary<(string, string), ReadEvent> _skip;
     private readonly ILookup<string, ExpectedObject> _expectedByPath;
     private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
     private readonly int _limit;
@@ -72,7 +72,7 @@ public sealed class Observation
     internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output)
     {
         _output = output;
-        _skip = skip.DistinctBy(e => (e.Operation, e.Path)).ToDictionary(e => (e.Operation, e.Path), e => $"{e.Kind}: {e.What}");
+        _skip = skip.DistinctBy(e => (e.Operation, e.Path)).ToDictionary(e => (e.Operation, e.Path));
         Expected = ExpectedObjects(format, fixture);
         _expectedByPath = Expected.ToLookup(e => e.Path);
         _expectedByFolder = new(() => Expected.ToLookup(e => FolderOf(e.Path)));
@@ -120,9 +120,9 @@ public sealed class Observation
     public bool Step(string operation, JsonObject line, Action action)
     {
         var path = line == Volume ? VolumePath : Judge.PathOf(line);
-        if (_skip.TryGetValue((operation, path), out var reason))
+        if (SkipOf(operation, path) is { } end)
         {
-            Fail(line, operation, reason);
+            Fail(line, operation, $"{end.Kind}: {end.What}");
             return false;
         }
 
@@ -257,8 +257,8 @@ public sealed class Observation
                 }
                 catch (Exception e)
                 {
-                    // The reader threw where nothing expects it, as when a stream is closed. It is of this stage alone.
-                    Report(Stage.Crash, stage.Name, Place.Path, Text(e));
+                    // The reader threw where nothing expects it. It is of this stage alone.
+                    Report(Stage.Throws, stage.Name, Place.Path, Text(e));
                 }
             }
 
@@ -379,6 +379,12 @@ public sealed class Observation
         Write($"@ {operation} {HalfPairs.ToJson(path)}");
     }
 
+    /// <summary>What ended an earlier process in an operation, or null. The operation is left out then.</summary>
+    internal ReadEvent? SkipOf(string operation, string path) => _skip.GetValueOrDefault((operation, path));
+
+    /// <summary>Tells that the operation that runs has a second object from here on.</summary>
+    internal void BeginWith(string path) => Write($"& {HalfPairs.ToJson(path)}");
+
     /// <summary>Tells the watchdog that the reader got on.</summary>
     internal void Progress() => Volatile.Write(ref _progress, Environment.TickCount64);
 
@@ -452,6 +458,17 @@ public sealed class Observation
 
     internal static List<(long Offset, long Length)> HolesOf(JsonObject content) =>
         [.. (content["holes"] as JsonArray ?? []).Select(hole => ((long)hole![0]!, (long)hole[1]!))];
+
+    /// <summary>What <see cref="HashOf" /> does not read: the undefined ranges, and the holes but for the samples of <see cref="FaultInHoles" />.</summary>
+    internal static IEnumerable<(long Offset, long Length)> NotRead(JsonObject content, long size)
+    {
+        var holes = HolesOf(content).Where(hole => hole.Offset < size).Select((hole, i) =>
+        {
+            var end = hole.Length > size - hole.Offset ? size : hole.Offset + hole.Length;
+            return i < HolesSampled ? (Offset: hole.Offset + HoleSample, Length: end - hole.Offset - 2 * HoleSample) : (hole.Offset, Length: end - hole.Offset);
+        });
+        return Undefined(content).Concat(holes.Where(hole => hole.Length > 0));
+    }
 
     /// <summary>The guide's content_sha256().</summary>
     private string HashOutside(Stream stream, long size, List<(long Offset, long Length)> leftOut, OtherOrders.Samples? samples = null)

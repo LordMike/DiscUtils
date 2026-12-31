@@ -25,11 +25,11 @@ internal sealed record Stage(string Name, Action<object, TimeSpan> Run)
     /// <summary>The kind of an event where the volume did not open again.</summary>
     internal const string Open = "open";
 
-    /// <summary>The kind of an event where the reader threw and the stage could not go on, or the process died.</summary>
-    internal const string Crash = "crash";
+    /// <summary>The kind of an event where the reader threw and the stage could not go on.</summary>
+    internal const string Throws = "throws";
 
-    /// <summary>Whether an event of this kind ended its stage before the last file.</summary>
-    internal static bool Ends(string kind) => kind is TimeUp or Open or Crash or "hang";
+    /// <summary>Whether an event of this kind ended its stage early. After a hang or crash another process goes on without the file.</summary>
+    internal static bool Ends(string kind) => kind is TimeUp or Open or Throws;
 
     /// <summary>How long a stage may take where the disk has no limit of its own.</summary>
     private static readonly TimeSpan DefaultTime = TimeSpan.FromSeconds(30);
@@ -40,7 +40,7 @@ internal sealed record Stage(string Name, Action<object, TimeSpan> Run)
 
 /// <summary>What came of a stage.</summary>
 /// <param name="Said">What it wrote with <see cref="Observation.Say" />, as JSON.</param>
-/// <param name="Events">What differed, a hang or crash that ended it, and what is only told.</param>
+/// <param name="Events">What differed, each hang or crash, and what is only told.</param>
 /// <param name="IsWhole">Whether it came to its end.</param>
 /// <param name="Time">How long it took.</param>
 /// <param name="PeakBytes">The most memory that the process was seen to use in it, or 0 when it died.</param>

@@ -18,7 +18,7 @@ internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<
 
 /// <summary>
 /// The child process that reads one fixture, so that a reader that hangs or dies costs an object and not the test run. It writes to its
-/// standard output, line by line: <c>@</c> with each operation before it runs, a JSON object for the volume and for each object,
+/// standard output, line by line: <c>@</c> with each operation before it runs, <c>&amp;</c> with a second object of it, a JSON object for the volume and for each object,
 /// <c>!</c> with an event, lines with <c>#</c> where a <see cref="Stage" /> begins or ends, <c>=</c> with what one says, and at the end <c># done</c>. It judges nothing.
 /// </summary>
 public static class CorpusWorker

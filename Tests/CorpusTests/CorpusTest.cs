@@ -49,14 +49,15 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
 
     /// <summary>
     /// The files of a fixture that are right from front to back are right in other orders too, but for the known order failures. The reading is the
-    /// one of <see cref="Judge" />, and each of the two tests can fail alone. Skipped when no file can be judged, or not all because the time was up.
+    /// one of <see cref="Judge" />, and each of the two tests can fail alone. Skipped when no file can be judged, or not all because the time was up or the reader hangs too often.
     /// </summary>
     protected async Task JudgeOrders(string fixture)
     {
+        var known = run.OrderBaseline;
         var result = await run.Result(fixture);
         if (!CorpusRun<TFormat>.WritesBaseline)
         {
-            result.Orders.AssertMatches(run.OrderBaseline, fixture);
+            result.Orders.AssertMatches(known, fixture);
         }
     }
 

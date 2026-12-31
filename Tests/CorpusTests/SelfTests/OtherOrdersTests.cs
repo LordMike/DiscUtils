@@ -17,6 +17,7 @@ public sealed class OtherOrdersTests : IDisposable
     private static readonly TimeSpan Time = TimeSpan.FromSeconds(30);
 
     private readonly TemporarySet _made = new();
+    private string _written = "";
 
     public void Dispose() => _made.Dispose();
 
@@ -124,11 +125,37 @@ public sealed class OtherOrdersTests : IDisposable
     }
 
     [Fact]
-    public async Task AHangOfAnotherOrderLeavesWhatWasRead()
+    public void WhatWasNotReadFromFrontToBackIsNotReadAgain()
+    {
+        const int hole = 400_000;
+        byte[] data = [1, .. new byte[hole], 2];
+        foreach (var size in new[] { data.Length, Large })
+        {
+            var all = new byte[size];
+            data.CopyTo(all, 0);
+            all.AsSpan(data.Length).Fill(3);
+            Assert.Empty(Events(all, bytes => new ThrowingStream(bytes, hole / 2, 10), without: (1, hole), holes: $"[[1,{hole}]]"));
+            Assert.Contains("= \"/a\"", _written, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void AStreamThatDoesNotCloseIsOfItsFileAlone()
+    {
+        var opened = 0;
+        var events = Run([("/a", Bytes(100), ""), ("/b", Bytes(100, 2), "")], (path, data) => path == "/a" && ++opened == 2 ? new NotClosingStream(data) : new MemoryStream(data));
+        Assert.Equal(["order /a closed: IOException: it does not close"], events.Select(e => $"{e.Kind} {e.Path} {e.What}"));
+    }
+
+    [Theory]
+    [InlineData("hang-again", new[] { "/b" }, new[] { "/a", "/c" })]
+    [InlineData("differ-and-hang", new[] { "/b", "/b" }, new[] { "/a", "/c" })]
+    [InlineData("hang-in-turns", new[] { "/a", "/b" }, new[] { "/c" })]
+    public async Task AfterAHangTheOtherFilesAreRead(string what, string[] hung, string[] judged)
     {
         _made.Add("a", "{'open':'ok','cases':[]}",
-            [TemporarySet.Volume, .. "abc".Select(c => $"{{'path':'/{c}','type':'file','size':1,'content':{{'sha256':'{Sha([(byte)c])}','holes':[]}}}}")], "'do=hang-again'");
-        var limits = new ReaderLimits(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 256L << 20);
+            [TemporarySet.Volume, .. "abc".Select(c => $"{{'path':'/{c}','type':'file','size':1,'content':{{'sha256':'{Sha([(byte)c])}','holes':[]}}}}")], $"'do={what}'");
+        var limits = new ReaderLimits(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 256L << 20);
 
         var answer = await FixtureReader.Read(new SelfTestFormat(), _made.Set(), "a", limits, CancellationToken.None);
 
@@ -136,8 +163,10 @@ public sealed class OtherOrdersTests : IDisposable
         Assert.Equal(1, answer.Attempts);
         Assert.Empty(answer.Events);
         var orders = answer.Stages["reread"];
-        Assert.False(orders.IsWhole);
-        Assert.Equal(["hang reread /b"], orders.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
+        Assert.True(orders.IsWhole);
+        Assert.Equal(hung, orders.Events.Select(e => e.Path).Order(StringComparer.Ordinal));
+        Assert.Equal(what == "differ-and-hang" ? ["order", "hang"] : hung.Select(_ => "hang"), orders.Events.Select(e => e.Kind));
+        Assert.Equal(judged, orders.Said.Select(said => HalfPairs.FromJson<string>(said)).Order(StringComparer.Ordinal));
         Assert.All(answer.Lines.Skip(1), line => Assert.NotNull(line["content"]));
     }
 
@@ -145,7 +174,7 @@ public sealed class OtherOrdersTests : IDisposable
     [InlineData("stage-hangs", "hang")]
     [InlineData("stage-is-late", "time-up")]
     [InlineData("stage-dies", "crash")]
-    [InlineData("stage-throws", "crash")]
+    [InlineData("stage-throws", "throws")]
     [InlineData("stage-spoils-its-reader", null)]
     public async Task AStageThatFailsTouchesNoOther(string what, string? kind)
     {
@@ -189,15 +218,15 @@ public sealed class OtherOrdersTests : IDisposable
 
     private static string Kind(ReadEvent e) => $"{e.Kind} {e.What.Split(':')[0]}";
 
-    private List<ReadEvent> Events(byte[] data, Func<byte[], Stream> open, string more = "", (int Offset, int Length) without = default, TimeSpan? time = null) =>
-        Run([("/a", data, more)], (_, bytes) => open(bytes), without, time);
+    private List<ReadEvent> Events(byte[] data, Func<byte[], Stream> open, string more = "", (int Offset, int Length) without = default, TimeSpan? time = null, string holes = "[]") =>
+        Run([("/a", data, more)], (_, bytes) => open(bytes), without, time, holes);
 
-    private List<ReadEvent> Run((string Path, byte[] Data, string More)[] files, Func<string, byte[], Stream> open, (int Offset, int Length) without = default, TimeSpan? time = null)
+    private List<ReadEvent> Run((string Path, byte[] Data, string More)[] files, Func<string, byte[], Stream> open, (int Offset, int Length) without = default, TimeSpan? time = null, string holes = "[]")
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, .. files.Select(file =>
         {
             byte[] hashed = [.. file.Data[..without.Offset], .. file.Data[(without.Offset + without.Length)..]];
-            return $"{{'path':'{file.Path}','type':'file','size':{file.Data.Length},'content':{{'sha256':'{Sha(hashed)}','holes':[]{(file.More.Length > 0 ? "," : "")}{file.More}}}}}";
+            return $"{{'path':'{file.Path}','type':'file','size':{file.Data.Length},'content':{{'sha256':'{Sha(hashed)}','holes':{holes}{(file.More.Length > 0 ? "," : "")}{file.More}}}}}";
         })]);
         var (into, output) = Observe(fixture);
         foreach (var (path, data, _) in files)
@@ -208,6 +237,7 @@ public sealed class OtherOrdersTests : IDisposable
         }
 
         into.OtherOrders.Run("", time ?? Time);
+        _written = output.ToString();
         return EventsOf(output);
     }
 
@@ -320,6 +350,11 @@ public sealed class OtherOrdersTests : IDisposable
             Position += read;
             return read;
         }
+    }
+
+    private sealed class NotClosingStream(byte[] data) : MemoryStream(data)
+    {
+        protected override void Dispose(bool disposing) => throw new IOException("it does not close");
     }
 
     /// <summary>Gives the rest of its last sector too.</summary>

@@ -178,7 +178,7 @@ ext4-grd-xattr-041	"/cases/EXT4-EXTENTS-010/subject"	order
 ext4-grd-xattr-041	"/cases/EXT4-EXTENTS-011/subject"	order
 ext4-grd-xattr-041	"/cases/EXT4-EXTENTS-035/subject"	order
 ext4-grd-xattr-041	"/cases/EXT4-SPARSE-013/subject"	order
-ext4-val-1k-tree-shapes	"/cases/EXT4-SPARSE-013/subject"	hang
+ext4-val-1k-tree-shapes	"/cases/EXT4-SPARSE-013/subject"	order
 ext4-val-4k-default	"/cases/EXT4-CSUM-015/subject"	order
 ext4-val-4k-default	"/cases/EXT4-EXTENTS-003/subject"	order
 ext4-val-4k-default	"/cases/EXT4-EXTENTS-004/subject"	order

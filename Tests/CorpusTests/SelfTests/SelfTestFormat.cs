@@ -53,9 +53,15 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
             line["size"] = 1L;
             into.Content(line, reader, with =>
             {
-                if (with.What == "hang-again" && path == "/b" && with != reader)
+                // In turns it is opened for the second time.
+                if (path == "/b" && with != reader && (with.What == "hang-again" || with.What == "hang-in-turns" && ++with.Opened == 2))
                 {
                     Thread.Sleep(Timeout.Infinite);
+                }
+
+                if (path == "/b" && with != reader && with.What == "differ-and-hang")
+                {
+                    return new HangingStream();
                 }
 
                 return with.IsSpoilt ? throw new IOException("spoilt") : new MemoryStream([(byte)path[1]]);
@@ -111,6 +117,26 @@ internal sealed class SelfTestReader
 {
     public required string What { get; init; }
 
+    /// <summary>How often it opened /b.</summary>
+    public int Opened { get; set; }
+
     /// <summary>Whether it gives no file any more.</summary>
     public bool IsSpoilt { get; set; }
+}
+
+/// <summary>Fails in the first read, and hangs in the next.</summary>
+internal sealed class HangingStream() : MemoryStream(1)
+{
+    private bool _failed;
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        if (_failed)
+        {
+            Thread.Sleep(Timeout.Infinite);
+        }
+
+        _failed = true;
+        throw new IOException("the first read");
+    }
 }

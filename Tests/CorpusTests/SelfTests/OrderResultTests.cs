@@ -65,17 +65,43 @@ public sealed class OrderResultTests : IDisposable
     }
 
     [Fact]
-    public void AfterAHangTheOtherFilesAreNotJudged()
+    public void WhatEndsEarlyDoesNotPass()
     {
         var known = Known("a\t\"/a\"\thang", "a\t\"/b\"\torder");
-        Orders(new([], [Fault with { Kind = "hang" }], false)).AssertMatches(known, "a");
+        var ended = Assert.Throws<NotJudgedException>(() => Orders(new([], [Fault with { Kind = "hang" }], false)).AssertMatches(known, "a"));
+        Assert.Contains("after /a were not read: hang", ended.Message, StringComparison.Ordinal);
+        Orders(new(["/b"], [Fault with { Kind = "hang" }, Fault with { Path = "/b" }], true)).AssertMatches(known, "a");
+    }
+
+    [Fact]
+    public void ALineOfWhatIsNotReadAgainAnyMoreIsStale()
+    {
+        var file = Path.Combine(_made.Folder, OrderBaseline.FileName);
+        var known = Known("a\t\"/a\"\torder", "a\t\"/gone\"\torder", "a\t\"volume\"\topen");
+        var result = Result(A, new(["/a"], [Fault], true));
+
+        result.Orders.AssertMatches(known, "a");
+        Assert.Equal(["/gone", "volume"], known.Stale("a", result.Orders));
+        Assert.Empty(known.Stale("a", Orders(new(["/a"], [Fault, TimeUp], false))));
+        known.With([result], new HashSet<string> { "a" }).Write(file);
+        Assert.Equal(["a\t\"/a\"\torder"], File.ReadLines(file).Skip(1));
+    }
+
+    [Fact]
+    public void AListThatCannotBeReadIsNoFaultOfTheOrdinaryTest()
+    {
+        File.WriteAllText(Path.Combine(_made.Folder, OrderBaseline.FileName), "a\tnot JSON\n");
+        using var run = new CorpusRun<SelfTestFormat>(Path.Combine(_made.Folder, Baseline.FileName));
+
+        Result(A, null).AssertMatchesBaseline(run.Baseline);
+        Assert.Contains(OrderBaseline.FileName, Assert.Throws<InvalidDataException>(() => run.OrderBaseline).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void WithoutAFileItIsNotJudged()
     {
         Assert.Contains("no file", Assert.Throws<NotJudgedException>(() => Orders(new([], [], true)).AssertMatches(Known(), "a")).Message, StringComparison.Ordinal);
-        Assert.Contains("did not end", Assert.Throws<NotJudgedException>(() => Orders(null).AssertMatches(Known(), "a")).Message, StringComparison.Ordinal);
+        Assert.Contains("did not come to it", Assert.Throws<NotJudgedException>(() => Orders(null).AssertMatches(Known(), "a")).Message, StringComparison.Ordinal);
         var refused = Judge.Of(new SelfTestFormat(), Fixture(), new(false, "no", [], [], true, 1, new Dictionary<string, StageReading>())).Orders;
         Assert.Contains("did not open", Assert.Throws<NotJudgedException>(() => refused.AssertMatches(Known(), "a")).Message, StringComparison.Ordinal);
     }
@@ -107,7 +133,7 @@ public sealed class OrderResultTests : IDisposable
         Known("a\t\"/a\"\torder").With([hang], new HashSet<string> { "a" }).Write(file);
 
         Assert.Equal(["a\t\"/a\"\thang,order"], File.ReadLines(file).Skip(1));
-        hang.Orders.AssertMatches(OrderBaseline.Load(file), "a");
+        Assert.Empty(OrderBaseline.Load(file).Compare("a", hang.Orders));
     }
 
     [Fact]

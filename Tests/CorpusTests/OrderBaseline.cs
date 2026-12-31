@@ -6,10 +6,10 @@ using System.Linq;
 namespace CorpusTests;
 
 /// <summary>What a reader did with the files of a fixture that were read again in other orders. No verdict of a case hangs on it.</summary>
-/// <param name="NotJudged">Why it says nothing, or not all, of the fixture. Null: all files were read again, or a hang or crash ended it.</param>
+/// <param name="NotJudged">Why it says nothing, or not all, of the fixture. Null: all files were read again, but for one that hangs or crashes.</param>
 /// <param name="Judged">The paths of the files that were read in all orders.</param>
 /// <param name="Faults">The kinds of what differs, sorted and separated by commas, for each path that has any.</param>
-/// <param name="IsWhole">Whether it came to the last file.</param>
+/// <param name="IsWhole">Whether it came to the last file, or there is nothing that it could come to. A known failure that it did not see is stale then.</param>
 /// <param name="Events">What happened, with what is told and not judged.</param>
 public sealed record OrderResult(
     string? NotJudged, IReadOnlySet<string> Judged, IReadOnlyDictionary<string, string> Faults, bool IsWhole, IReadOnlyList<ReadEvent> Events)
@@ -19,21 +19,22 @@ public sealed record OrderResult(
     /// <summary>Judges what the reader gave, without the objects that its API does not give and the kinds that are a gap.</summary>
     internal static OrderResult Of(IReadOnlyList<Gap> gaps, IReadOnlySet<string> hidden, bool canAsk, Answer answer)
     {
-        static OrderResult Nothing(string why) => new(why, new HashSet<string>(), new Dictionary<string, string>(), false, []);
+        static OrderResult Nothing(string why, bool isWhole) => new(why, new HashSet<string>(), new Dictionary<string, string>(), isWhole, []);
 
         if (!canAsk)
         {
-            return Nothing("the reader's API cannot be asked for it");
+            return Nothing("the reader's API cannot be asked for it", true);
         }
 
         if (!answer.Opened)
         {
-            return Nothing($"the reader did not open it: {answer.OpenError}");
+            // A hang there can be the machine's.
+            return Nothing($"the reader did not open it: {answer.OpenError}", !answer.Events.Any(e => e.Operation == Observation.Mount));
         }
 
         if (answer.Stages.GetValueOrDefault(OtherOrders.Operation) is not { } orders)
         {
-            return Nothing("the reading from front to back did not end");
+            return Nothing("the reading did not come to it", false);
         }
 
         var events = orders.Events.Where(e => !hidden.Contains(e.Path) && !gaps.Any(gap => gap.Field == e.Kind && (gap.Path is null || gap.Path == e.Path))).ToList();
@@ -41,8 +42,8 @@ public sealed record OrderResult(
         var faults = events.Where(e => e.Kind is not (OtherOrders.Slow or Stage.TimeUp)).GroupBy(e => e.Path, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => string.Join(',', g.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal)), StringComparer.Ordinal);
         var why = orders.Events.FirstOrDefault(e => e.Kind == Stage.TimeUp) is { } end ? $"at {end.Path} {end.What}"
+            : !orders.IsWhole ? orders.Events.LastOrDefault() is { } last ? $"the files after {last.Path} were not read: {last.Kind}, {last.What}" : "it ended early"
             : judged.Count == 0 && faults.Count == 0 ? "no file is right from front to back"
-            : !orders.IsWhole && faults.Count == 0 ? "it ended early, at what is a gap or hidden"
             : null;
         return new(why, judged, faults, orders.IsWhole, events);
     }
@@ -87,12 +88,24 @@ internal sealed class OrderBaseline
 
     public sealed record Change(string Path, string Before, string Now);
 
-    public static OrderBaseline Load(string? file) => new((File.Exists(file) ? File.ReadLines(file) : [])
+    public static OrderBaseline Load(string? file)
+    {
+        try
+        {
+            return new(Read(file));
+        }
+        catch (Exception e) when (e is not IOException)
+        {
+            throw new InvalidDataException($"{file} is not a list of known failures: {e.Message}", e);
+        }
+    }
+
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> Read(string? file) => (File.Exists(file) ? File.ReadLines(file) : [])
         .Where(line => line.Length > 0 && line[0] != '#')
         .Select(line => line.Split('\t'))
         .GroupBy(columns => columns[0], StringComparer.Ordinal)
         .ToDictionary(g => g.Key,
-            g => (IReadOnlyDictionary<string, string>)g.ToDictionary(c => HalfPairs.FromJson<string>(c[1]), c => c[2], StringComparer.Ordinal), StringComparer.Ordinal));
+            g => (IReadOnlyDictionary<string, string>)g.ToDictionary(c => HalfPairs.FromJson<string>(c[1]), c => c[2], StringComparer.Ordinal), StringComparer.Ordinal);
 
     /// <summary>The files that are not as the list says. Of a file that was not read in all orders only something new counts.</summary>
     public IReadOnlyList<Change> Compare(string fixture, OrderResult result)
@@ -105,7 +118,14 @@ internal sealed class OrderBaseline
             .Concat(known.Where(k => result.Judged.Contains(k.Key) && !result.Faults.ContainsKey(k.Key)).Select(k => new Change(k.Key, k.Value, Right)))];
     }
 
-    /// <summary>This list with the results of a run in it. What was not judged because the time was up, or after a hang or crash, keeps its lines.</summary>
+    /// <summary>
+    /// The known failures of files that are not read again any more: gone, not right from front to back, or left out. No test fails for them, as
+    /// the cause is not the order. The report tells them, and they are not written again.
+    /// </summary>
+    public IReadOnlyList<string> Stale(string fixture, OrderResult result) =>
+        result.IsWhole ? [.. Of(fixture).Keys.Where(path => !result.Judged.Contains(path) && !result.Faults.ContainsKey(path))] : [];
+
+    /// <summary>This list with the results of a run in it. Where the run did not come to the last file, what it did not judge keeps its lines.</summary>
     public OrderBaseline With(IEnumerable<FixtureResult> results, IReadOnlySet<string> kept)
     {
         var faults = _faults.Where(f => kept.Contains(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);

@@ -105,6 +105,12 @@ internal sealed class OtherOrders(Observation into)
         for (var i = 0; i < _files.Count; i++)
         {
             var file = _files[i];
+            if (into.SkipOf(Operation, file.Path) is not null)
+            {
+                // The parent has what ended the process.
+                continue;
+            }
+
             try
             {
                 into.Begin(Operation, file.Path);
@@ -120,6 +126,7 @@ internal sealed class OtherOrders(Observation into)
                     continue;
                 }
 
+                into.BeginWith(waiting.Path);
                 InTurns(waiting, file);
                 IsJudged(waiting);
                 IsJudged(file);
@@ -177,7 +184,7 @@ internal sealed class OtherOrders(Observation into)
         }
         finally
         {
-            stream?.Dispose();
+            isRight &= Close(file, stream, "closed");
         }
 
         var took = _clock.Elapsed - start;
@@ -222,7 +229,7 @@ internal sealed class OtherOrders(Observation into)
         {
             foreach (var turn in turns)
             {
-                turn.Stream?.Dispose();
+                turn.Goes &= Close(turn.File, turn.Stream, $"{turn.Pattern}, closed");
             }
         }
 
@@ -247,6 +254,13 @@ internal sealed class OtherOrders(Observation into)
         /// <summary>Whether nothing failed so far.</summary>
         public bool Goes { get; set; }
     }
+
+    // It can throw too, and that is of this file alone.
+    private bool Close(Known file, Stream? stream, string pattern) => Try(file, Order, pattern, () =>
+    {
+        stream?.Dispose();
+        return null;
+    });
 
     /// <summary>Runs one pattern, and reports what differs or what the reader throws.</summary>
     private bool Try(Known file, string kind, string pattern, Func<string?> read)
@@ -283,7 +297,7 @@ internal sealed class OtherOrders(Observation into)
                 return null;
             }
 
-            // The first reading looks at fewer holes than the samples do.
+            // As in Compare: the reader can be wrong in every order by now.
             using var again = file.Open(_reader);
             return Differing(samples, again, samples.Pieces) is null ? what : what + "; from front to back too";
         }
@@ -397,7 +411,7 @@ internal sealed class OtherOrders(Observation into)
         return [.. order];
     }
 
-    /// <summary>The whole file in blocks of the smallest size that does not make too many, without what is undefined.</summary>
+    /// <summary>The whole file in blocks of the smallest size that does not make too many, without what was not read from front to back.</summary>
     private static List<Piece> Blocks(Known file, int[] sizes, bool seeks)
     {
         var block = sizes.FirstOrDefault(size => file.Size <= (long)size * Pieces, sizes[^1]);
@@ -407,21 +421,42 @@ internal sealed class OtherOrders(Observation into)
             pieces.Add(new(at, Math.Min(block, file.Size - at), seeks));
         }
 
-        return Defined(pieces, file.Content);
+        return AsRead(pieces, file.Content, file.Size);
     }
 
-    /// <summary>The pieces without what the listing says is undefined: a reader may fail there.</summary>
-    private static List<Piece> Defined(List<Piece> pieces, JsonObject content)
+    /// <summary>The pieces without what the reading from front to back left out: a fault there is none of the order. They are in the order of the file.</summary>
+    private static List<Piece> AsRead(List<Piece> pieces, JsonObject content, long size)
     {
-        foreach (var (offset, length) in Observation.Undefined(content))
+        var leftOut = Observation.NotRead(content, size).Order().ToList();
+        var read = new List<Piece>();
+        var next = 0;
+        foreach (var piece in pieces)
         {
-            var end = offset > long.MaxValue - length ? long.MaxValue : offset + length;
-            pieces = [.. pieces.SelectMany(piece => piece.End <= offset || piece.Offset >= end
-                ? [piece]
-                : new[] { piece with { Length = offset - piece.Offset }, piece with { Offset = end, Length = piece.End - end } }.Where(part => part.Length > 0))];
+            var at = piece.Offset;
+            while (next < leftOut.Count && EndOf(leftOut[next]) <= at)
+            {
+                next++;
+            }
+
+            for (var i = next; i < leftOut.Count && leftOut[i].Offset < piece.End; i++)
+            {
+                if (at < leftOut[i].Offset)
+                {
+                    read.Add(piece with { Offset = at, Length = leftOut[i].Offset - at });
+                }
+
+                at = Math.Max(at, EndOf(leftOut[i]));
+            }
+
+            if (at < piece.End)
+            {
+                read.Add(piece with { Offset = at, Length = piece.End - at });
+            }
         }
 
-        return pieces;
+        return read;
+
+        static long EndOf((long Offset, long Length) range) => range.Offset > long.MaxValue - range.Length ? long.MaxValue : range.Offset + range.Length;
     }
 
     // The same for a path in every run: string.GetHashCode is not.
@@ -484,7 +519,7 @@ internal sealed class OtherOrders(Observation into)
                 }
             }
 
-            Pieces = Defined(pieces, content);
+            Pieces = AsRead(pieces, content, size);
             _data = [.. Pieces.Select(piece => new byte[piece.Length])];
             _hashes = new byte[Pieces.Count][];
         }

@@ -94,21 +94,39 @@ internal static class CorpusReport
         }
 
         yield return "";
+        var known = 0;
+        var events = new List<string>();
         foreach (var result in results)
         {
-            foreach (var change in before.Compare(result.Fixture.Name, result.Orders))
+            var name = result.Fixture.Name;
+            var changes = before.Compare(name, result.Orders);
+            foreach (var change in changes)
             {
-                yield return $"- {result.Fixture.Name} {Escape(change.Path)}: {change.Before} -> {change.Now}";
+                yield return $"- {name} {Escape(change.Path)}: {change.Before} -> {change.Now}";
             }
+
+            foreach (var path in before.Stale(name, result.Orders))
+            {
+                yield return $"- {name} {Escape(path)}: stale, it is listed and not read again any more";
+            }
+
+            var changed = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
+            var listed = result.Orders.Faults.Keys.Where(path => !changed.Contains(path)).ToHashSet(StringComparer.Ordinal);
+            known += listed.Count;
+            events.AddRange(result.Orders.Events.Where(e => !listed.Contains(e.Path) || e.Kind is Stage.TimeUp or OtherOrders.Slow).Select(e => $"- {name}: {e.Kind} {Escape(e.Path)}: {Escape(e.What)}"));
+        }
+
+        foreach (var name in CorpusSet.IsNarrowed ? [] : before.Fixtures.Except(results.Select(r => r.Fixture.Name)))
+        {
+            yield return $"- {name}: listed, and not in the set";
         }
 
         yield return "";
-        foreach (var result in results)
+        yield return $"{known} files fail as listed. What else happened:";
+        yield return "";
+        foreach (var e in events)
         {
-            foreach (var e in result.Orders.Events)
-            {
-                yield return $"- {result.Fixture.Name}: {e.Kind} {Escape(e.Path)}: {Escape(e.What)}";
-            }
+            yield return e;
         }
     }
 

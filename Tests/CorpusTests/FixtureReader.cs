@@ -92,25 +92,39 @@ internal static class FixtureReader
                     ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {output.ReadTime.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
                 }
 
-                // What ended a later stage is of that stage alone. The stages after it are run by another child, which has to read all again for them.
-                for (var last = output; end is not null;)
+                // What ends a later stage is of that stage alone. Another child, which has to read all again first, goes on without the file, or after the stage.
+                var losses = new List<List<ReadEvent>>();
+                for (var last = output; ;)
                 {
-                    last.Lose(end);
+                    var lost = end is null ? [] : last.Lose(end);
                     output.TakeStages(last);
-                    if (last.Left.Count == 0)
+                    if (lost.Count == 0)
                     {
                         break;
                     }
 
-                    var left = last.Left.ToList();
-                    (last, end) = await RunChild(format, set, fixture, skip, limits, new(), cancel, left).ConfigureAwait(false);
-                    if (!last.IsRead)
+                    losses.Add(lost);
+                    var stages = last.Left.ToList();
+                    var stage = lost[0].Operation;
+                    if (lost[0].Kind != Stage.TimeUp && lost[0].Path != Observation.VolumePath && losses.Count(l => l[0].Operation == stage) < MaxAttempts)
                     {
-                        output.GiveUp(left, end!);
+                        stages.Insert(0, stage);
+                    }
+
+                    if (stages.Count == 0)
+                    {
                         break;
                     }
 
-                    output.TakeStages(last);
+                    try
+                    {
+                        (last, end) = await RunChild(format, set, fixture, [.. skip, .. losses.SelectMany(l => l)], limits, new(), cancel, stages).ConfigureAwait(false);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // It did not start. The ordinary reading has ended all the same, and what is left is not judged.
+                        break;
+                    }
                 }
 
                 return ToAnswer(output, ends, true, attempt);
@@ -159,6 +173,9 @@ internal static class FixtureReader
     private sealed class Output(Stopwatch clock, Action<TimeSpan>? stageBegins)
     {
         private StageOutput _stage = new(TimeSpan.Zero);
+        private string _name = Stage.Read;
+        private bool _isPlaced;
+        private string? _with;
 
         public List<JsonObject> Lines { get; } = [];
 
@@ -181,46 +198,60 @@ internal static class FixtureReader
         /// <summary>How long the ordinary reading took, with the attempts before this one.</summary>
         public TimeSpan ReadTime => Stages[Stage.Read].Time;
 
-        /// <summary>Notes what ended the child in a later stage.</summary>
-        public void Lose(ReadEvent end)
+        /// <summary>Notes what ended the child in a later stage, and gives it: for each of the files that were read then. Empty: it was in none.</summary>
+        public List<ReadEvent> Lose(ReadEvent end)
         {
+            if (!IsRead || (_stage.IsWhole && Left.Count == 0))
+            {
+                return [];
+            }
+
             if (_stage.IsWhole)
             {
                 // Between two stages it is the next one's.
-                if (Left.Count == 0)
-                {
-                    return;
-                }
-
                 BeginStage(Left[0]);
             }
 
+            // The last operation can be of the stage before, and one in this stage can have another name.
+            end = end with { Operation = _name, Path = _isPlaced ? end.Path : Observation.VolumePath };
+
+            if (end.Kind == Judge.Timeout)
+            {
+                end = end with { Kind = Stage.TimeUp, What = "the time was up" };
+            }
+
+            List<ReadEvent> lost = _with is null ? [end]
+                : [end with { What = $"in turns with {_with}: {end.What}" }, end with { Path = _with, What = $"in turns with {end.Path}: {end.What}" }];
             _stage.Time = clock.Elapsed - _stage.Start;
-            _stage.Events.Add(end.Kind == Judge.Timeout ? end with { Kind = Stage.TimeUp, What = "the time was up" } : end);
+            _stage.Events.AddRange(lost);
+            return lost;
         }
 
-        /// <summary>Takes the later stages of another child.</summary>
+        /// <summary>Takes the later stages of another child. Of one that ran again the time of both counts, and what was found before in files that are not judged now.</summary>
         public void TakeStages(Output other)
         {
-            foreach (var (name, stage) in other.Stages.Where(stage => stage.Key != Stage.Read).ToList())
+            if (other == this)
             {
-                Stages[name] = stage;
+                return;
             }
-        }
 
-        /// <summary>The stages that are left are not judged, as another child did not come to them.</summary>
-        public void GiveUp(IReadOnlyList<string> stages, ReadEvent end)
-        {
-            foreach (var name in stages)
+            foreach (var (name, stage) in other.Stages.Where(stage => stage.Key != Stage.Read))
             {
-                BeginStage(name);
-                _stage.Events.Add(new(Stage.TimeUp, name, Observation.VolumePath, $"another process did not come to it: {end.Kind} in {end.Operation} {end.Path}"));
+                if (Stages.GetValueOrDefault(name) is { } before)
+                {
+                    var judged = stage.Said.ToHashSet(StringComparer.Ordinal);
+                    stage.Time += before.Time;
+                    stage.Events.InsertRange(0, before.Events.Where(e => !judged.Contains(HalfPairs.ToJson(e.Path))).Except(stage.Events).ToList());
+                }
+
+                Stages[name] = stage;
             }
         }
 
         private void BeginStage(string name)
         {
             Left.Remove(name);
+            (_name, _isPlaced, _with) = (name, false, null);
             Stages[name] = _stage = new(clock.Elapsed);
         }
 
@@ -236,6 +267,10 @@ internal static class FixtureReader
             {
                 case '@':
                     Place = line;
+                    (_isPlaced, _with) = (true, null);
+                    break;
+                case '&':
+                    _with = HalfPairs.FromJson<string>(line.AsSpan(2));
                     break;
                 case '{':
                     Lines.Add(JsonNode.Parse(line)!.AsObject());
