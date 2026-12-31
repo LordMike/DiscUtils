@@ -646,24 +646,22 @@ public static class Guide
 
             if (x.ContainsKey("line"))
             {
-                JsonObject known;    // by another line of the list
-                if (meant.Count != 0)
+                var given = ((JsonObject)x["line"]!).Select(p => (p.Key, p.Value?.DeepClone()));
+                if (meant.Count != 0)    // it is there, listed or by another line of the list
                 {
-                    known = lines[meant[0]];
+                    lines[meant[0]] = With(lines[meant[0]], given);
                 }
                 else
                 {
-                    known = new JsonObject { ["path"] = x["path"]!.DeepClone() };
+                    var made = new JsonObject { ["path"] = x["path"]!.DeepClone() };
                     if (about > 1)
                     {
-                        known["nth"] = about;
+                        made["nth"] = about;
                     }
-                }
 
-                var line = With(known, ((JsonObject)x["line"]!).Select(p => (p.Key, p.Value?.DeepClone())));
-                Remove(meant);
-                lines.Add(line);
-                paths.Add(PathOf(line));
+                    lines.Add(With(made, given));
+                    paths.Add(path);
+                }
             }
             else if (x.ContainsKey("optional"))
             {

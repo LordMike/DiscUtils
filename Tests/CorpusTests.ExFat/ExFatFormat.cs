@@ -90,6 +90,11 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
     }
 
     /// <inheritdoc />
-    protected override void Entry(ExFatFileSystem fs, string fsPath, string type, JsonObject line) =>
+    protected override void Entry(ExFatFileSystem fs, string fsPath, string type, JsonObject line)
+    {
         line["exfat:attributes"] = DosAttributes.Of(fs.GetAttributes(fsPath));
+        line["mtime" + Observation.Local] = Observation.LocalTime(fs.GetLastWriteTimeUtc(fsPath), fs.GetLastWriteTime(fsPath));
+        line["atime" + Observation.Local] = Observation.LocalTime(fs.GetLastAccessTimeUtc(fsPath), fs.GetLastAccessTime(fsPath));
+        line["btime" + Observation.Local] = Observation.LocalTime(fs.GetCreationTimeUtc(fsPath), fs.GetCreationTime(fsPath));
+    }
 }

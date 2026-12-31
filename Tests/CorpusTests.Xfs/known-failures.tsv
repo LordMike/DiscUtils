@@ -35,6 +35,7 @@ xfs-grd-dir-035	XFS-GRD-DIR-035	wrong	missing
 xfs-grd-dir-039	-	wrong	errors,missing
 xfs-grd-dir-039	XFS-GRD-DIR-039	wrong	missing
 xfs-grd-dir-046	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
+xfs-grd-dir-046	XFS-GRD-DIR-046	wrong	extra
 xfs-grd-dir-048	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
 xfs-grd-extent-016	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
 xfs-grd-extent-016	XFS-GRD-EXTENT-016	wrong	errors

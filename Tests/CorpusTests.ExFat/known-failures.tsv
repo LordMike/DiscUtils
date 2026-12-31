@@ -36,11 +36,13 @@ exfat-val-name-008	EXFAT-VAL-NAME-008	wrong	extra,missing
 exfat-val-name-013	EXFAT-VAL-NAME-013	wrong	errors
 exfat-val-partition-offset	EXFAT-VAL-LABEL-010	wrong	label
 exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-006	wrong	errors
+exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-007	wrong	atime,btime,mtime
 exfat-val-sets-edited-repaired	-	wrong	extra
 exfat-val-shared	EXFAT-VAL-TIME-009	wrong	errors
 exfat-val-shared-2	EXFAT-VAL-TIME-009	wrong	errors
 exfat-val-small-clusters	EXFAT-VAL-BITMAP-003	wrong	free
 exfat-val-smallest-volume	EXFAT-VAL-LABEL-004	wrong	label
+exfat-val-time-010	EXFAT-VAL-TIME-010	wrong	atime,btime,mtime
 exfat-val-upcase-009	EXFAT-VAL-UPCASE-009	wrong	errors
 exfat-val-windows	EXFAT-VAL-LABEL-003	wrong	label
 exfat-val-windows-pulled	EXFAT-VAL-FILE-001	wrong	content

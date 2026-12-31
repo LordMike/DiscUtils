@@ -122,6 +122,19 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["A right []"], Verdicts($"'ok','cases':[{CaseA}]", [listed], Gave([given])));
     }
 
+    [Theory]
+    [InlineData("2001-02-03T04:05:06.123456700", "right []")]
+    [InlineData("2001-02-03T04:05:06.123456700Z", "wrong [mtime]")]
+    [InlineData("2001-02-03T05:05:06.123456700", "wrong [mtime]")]
+    public void WhereTheZoneIsNotRecordedTheLocalTimeCounts(string local, string verdict)
+    {
+        const string listed = "{'path':'/a','type':'file','mtime':'2001-02-03T04:05:06.123456789Z'}";
+        const string expect = $"'ok','cases':[{CaseA}],'right':[{{'case':'A','path':'/a','field':'mtime','value':'2001-02-03T04:05:06.123456789'}}]";
+        var given = $"{{'path':'/a','type':'file','mtime':'2001-02-03T04:05:06.123456700Z','mtime:local':'{local}'}}";
+        Assert.Equal(["A " + verdict], Verdicts(expect, [listed], Gave([given])));
+        Assert.Equal(["A right []"], Verdicts($"'ok','cases':[{CaseA}]", [listed], Gave([given])));
+    }
+
     [Fact]
     public void AGapIsOfTheVolumeToo()
     {

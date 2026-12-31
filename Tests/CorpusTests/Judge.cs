@@ -159,6 +159,7 @@ internal static partial class Judge
         IReadOnlyList<JsonObject> mine = answer.Lines.Count > 0
             ? [answer.Lines[0].DeepClone().AsObject(), .. answer.Lines.Skip(1).Where(line => !hidden.Contains(PathOf(line)))]
             : [new() { ["volume"] = new JsonObject() }];
+        TakeLocalTimes(corrected, mine);
         LeaveOut(gaps, mine[0]["volume"]!.AsObject(), Observation.VolumePath);
         foreach (var line in mine.Skip(1))
         {
@@ -324,6 +325,28 @@ internal static partial class Judge
         CutTimes(gaps, line);
     }
 
+    /// <summary>Puts the reader's local time in the place of its UTC time where the right one has no zone.</summary>
+    private static void TakeLocalTimes(IEnumerable<JsonObject> corrected, IEnumerable<JsonObject> mine)
+    {
+        var local = corrected.Skip(1).SelectMany(line => TimeFields.Where(field => line[field] is { } time && WholeTime().Match(Guide.Str(time)) is { Success: true } match && match.Groups[3].Length == 0)
+            .Select(field => (Path: PathOf(line), Field: field))).ToLookup(x => x.Path, x => x.Field);
+        if (local.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var line in mine.Skip(1))
+        {
+            foreach (var field in local[PathOf(line)])
+            {
+                if (line[field + Observation.Local] is { } time)
+                {
+                    line[field] = time.DeepClone();
+                }
+            }
+        }
+    }
+
     private static void CutTimes(IReadOnlyList<Gap> gaps, JsonObject line)
     {
         foreach (var field in TimeFields)
@@ -345,10 +368,10 @@ internal static partial class Judge
 
         var precision = gaps.FirstOrDefault(gap => gap.Field == field)?.Precision ?? TimeSpan.FromTicks(1);
         var ticks = long.Parse(match.Groups[2].Value[..7], CultureInfo.InvariantCulture);
-        return string.Create(CultureInfo.InvariantCulture, $"{match.Groups[1].Value}.{ticks - ticks % precision.Ticks:D7}00Z");
+        return string.Create(CultureInfo.InvariantCulture, $"{match.Groups[1].Value}.{ticks - ticks % precision.Ticks:D7}00{match.Groups[3].Value}");
     }
 
-    [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.(\d{9})Z$")]
+    [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.(\d{9})(Z?)$")]
     private static partial Regex WholeTime();
 
     private static Verdict VerdictOf(IReadOnlyList<ReadEvent> events, IReadOnlyList<Guide.Wrong> differences) =>

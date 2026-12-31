@@ -200,8 +200,25 @@ public sealed class Observation
     // Apart from Content, whose lambdas hold the first reader: that one can be too large to be there beside the next.
     private static Func<object, Stream> ForAnyReader<TReader>(Func<TReader, Stream> open) => reader => open((TReader)reader);
 
+    /// <summary>Behind the name of a time: what the reader gives where the zone of the time is not recorded. See <see cref="LocalTime" />.</summary>
+    public const string Local = ":local";
+
     /// <summary>A time in the form of the listing.</summary>
-    public static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", CultureInfo.InvariantCulture) + "00Z";
+    public static string Time(DateTime utc) => Clock(utc) + "Z";
+
+    /// <summary>
+    /// What a reader gives where the disk has a local time and no zone, which the listing writes without a Z. Right is the clock reading as
+    /// stored, as an Unspecified or a Local time. A reader that takes it for UTC gives it with a Z here, or shifted by this machine's offset.
+    /// </summary>
+    /// <param name="utc">The time that the reader gives as UTC.</param>
+    /// <param name="local">The time that it gives as local.</param>
+    public static string LocalTime(DateTime utc, DateTime local) =>
+        utc.Kind != DateTimeKind.Utc ? Clock(utc)
+        // On a machine without an offset a Local time looks the same either way: then the reader's UTC time counts.
+        : local.Kind == DateTimeKind.Unspecified || local.Ticks != utc.Ticks ? Clock(local)
+        : Time(utc);
+
+    private static string Clock(DateTime time) => time.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", CultureInfo.InvariantCulture) + "00";
 
     /// <summary>Opens the volume. False: the reader refuses it.</summary>
     internal bool TryOpen<T>(Func<T> open, [MaybeNullWhen(false)] out T reader)

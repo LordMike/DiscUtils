@@ -121,6 +121,21 @@ public sealed class ObservationTests : IDisposable
         Assert.Equal("2001-02-03T04:05:06.123456700Z", Observation.Time(new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc).AddTicks(1234567)));
     }
 
+    [Fact]
+    public void ALocalTimeWithoutAZoneIsTheClockReading()
+    {
+        var stored = new DateTime(2001, 2, 3, 4, 5, 6);
+        var utc = DateTime.SpecifyKind(stored, DateTimeKind.Utc);
+        const string right = "2001-02-03T04:05:06.000000000";
+        Assert.Equal(right, Observation.LocalTime(stored, stored));
+        Assert.Equal(right, Observation.LocalTime(utc, stored));
+        Assert.Equal(right, Observation.LocalTime(utc.AddHours(-1), DateTime.SpecifyKind(stored, DateTimeKind.Local)));
+
+        // Taken for UTC, on a machine with an offset and on one without.
+        Assert.Equal("2001-02-03T05:05:06.000000000", Observation.LocalTime(utc, DateTime.SpecifyKind(stored.AddHours(1), DateTimeKind.Local)));
+        Assert.Equal(right + "Z", Observation.LocalTime(utc, DateTime.SpecifyKind(stored, DateTimeKind.Local)));
+    }
+
     private JsonObject Hash(Stream stream, string content, long? size = null, string right = "")
     {
         var fixture = _made.Add("a", $"{{'open':'ok','cases':[],'right':[{right}]}}",
