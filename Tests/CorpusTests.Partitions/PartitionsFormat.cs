@@ -46,10 +46,16 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
         new("partitions:flags", "of an Apple map no public API returns the status of an entry"),
     ];
 
+    private static readonly Gap[] AllGaps =
+    [
+        new("past-end", "a read that begins after the end of a partition throws, and does not give 0 bytes as other streams do", Defect: true),
+    ];
+
     /// <inheritdoc />
     // The last three are of single objects or of a part of a value: they are here for the report, and no field is left out for them.
     public override IReadOnlyList<Gap> Gaps =>
     [
+        .. AllGaps,
         .. AppleGaps,
         new("the entry of an Apple map for itself", "the API gives the partitions of users, and leaves the first entry out"),
         new("the number of a GPT entry", "the API gives the used entries in their order, and not which entries they are"),
@@ -59,8 +65,8 @@ public sealed class PartitionsFormat : CorpusFormat<PartitionsFormat.Partitioned
     /// <inheritdoc />
     public override IReadOnlyList<Gap> GapsOf(Fixture fixture) => TableOf(fixture) switch
     {
-        Apm => AppleGaps,
-        _ => [],
+        Apm => [.. AllGaps, .. AppleGaps],
+        _ => AllGaps,
     };
 
     /// <inheritdoc />

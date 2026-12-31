@@ -36,6 +36,19 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["- right []"], Verdicts("'ok','cases':[]", [A], Gave([A])));
     }
 
+    [Theory]
+    [InlineData("order", "A wrong [order]")]
+    [InlineData("end", "A wrong [end]")]
+    [InlineData("slow", "A right []")]
+    [InlineData("past-end", "A right []")]    // a gap
+    public void WhatDiffersInAnotherOrderIsAFaultOfItsOwn(string kind, string verdict) =>
+        Assert.Equal([verdict, "B right []"], Verdicts($"'ok','cases':[{CaseA},{CaseB}]", [A, B], Gave([A, B], new ReadEvent(kind, "reread", "/a", ""))));
+
+    [Fact]
+    public void AHangOfAnotherOrderHidesNoOtherDifference() =>
+        Assert.Equal(["A hang [hang,size]"],
+            Verdicts($"'ok','cases':[{CaseA}]", [A], Gave(["{'path':'/a','type':'file','size':9}"], new ReadEvent("hang", "reread", "/a", ""))));
+
     [Fact]
     public void AnOptionalObjectIsRightWhenItIsMissingAndWrongWhenItIsWrong()
     {

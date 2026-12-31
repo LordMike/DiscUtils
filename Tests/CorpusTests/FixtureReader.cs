@@ -77,12 +77,18 @@ internal static class FixtureReader
         for (var attempt = 1; ; attempt++)
         {
             var (output, end) = await RunChild(format, set, fixture, ends, limits, clock, cancel).ConfigureAwait(false);
-            if (end is null)
+            if (end is null || output.OnceAt is not null)
             {
                 // A reader that hung or died has failed already. One that ended by itself has to have been in time.
-                if (ends.Count == 0 && loaded.Limit is { } limit && clock.Elapsed > limit.Time + ReaderLimits.TimeFor(loaded.ListingBytes))
+                if (ends.Count == 0 && loaded.Limit is { } limit && output.OnceAt > limit.Time + ReaderLimits.TimeFor(loaded.ListingBytes))
                 {
-                    ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {clock.Elapsed.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
+                    ends.Add(Late(loaded, "read", string.Create(CultureInfo.InvariantCulture, $"took {output.OnceAt.Value.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s")));
+                }
+
+                // All is read once: another child would only do that again. That the time is up is no fault then.
+                if (end is not null)
+                {
+                    ends.Add(end.Kind == Judge.Timeout ? end with { Kind = OtherOrders.Slow } : end);
                 }
 
                 return ToAnswer(output, ends, true, attempt);
@@ -136,7 +142,10 @@ internal static class FixtureReader
 
         public bool IsDone { get; private set; }
 
-        public void Take(string line)
+        /// <summary>How long the reading had taken when each file was read once, or null.</summary>
+        public TimeSpan? OnceAt { get; private set; }
+
+        public void Take(string line, Stopwatch? clock = null)
         {
             // Without the tab it is not whole: the process ended while it wrote.
             if (!line.EndsWith('\t'))
@@ -157,6 +166,11 @@ internal static class FixtureReader
                     break;
                 default:
                     IsDone |= line.TrimEnd() == Observation.Done;
+                    if (line.TrimEnd() == Observation.Once)
+                    {
+                        OnceAt = clock?.Elapsed;
+                    }
+
                     break;
             }
         }
@@ -170,7 +184,7 @@ internal static class FixtureReader
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         process.Start();
         timeout.CancelAfter(limits.Start);
-        var reading = ReadOutput(process.StandardOutput, () =>
+        var reading = ReadOutput(process.StandardOutput, clock, () =>
         {
             clock.Start();
             timeout.CancelAfter(Later(limits.Budget - clock.Elapsed));
@@ -236,7 +250,7 @@ internal static class FixtureReader
         }
     }
 
-    private static async Task<Output> ReadOutput(StreamReader reader, Action onFirstLine)
+    private static async Task<Output> ReadOutput(StreamReader reader, Stopwatch clock, Action onFirstLine)
     {
         var output = new Output();
         var isFirst = true;
@@ -250,7 +264,7 @@ internal static class FixtureReader
 
             if (line.Length > 0)
             {
-                output.Take(line);
+                output.Take(line, clock);
             }
         }
 

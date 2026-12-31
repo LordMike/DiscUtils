@@ -95,7 +95,7 @@ internal static class CorpusReport
         }
 
         yield return "";
-        yield return "## Hangs, crashes, timeouts, loops and memory";
+        yield return "## Hangs, crashes, timeouts, loops, memory and other orders";
         yield return "";
         foreach (var result in results)
         {

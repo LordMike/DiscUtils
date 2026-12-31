@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -11,8 +12,8 @@ using System.Threading;
 namespace CorpusTests;
 
 /// <summary>Something that went wrong beside the plain errors of objects: hang, crash, timeout, loop or memory, and the operation and object it happened at.</summary>
-/// <param name="Kind">One of these words, or "refused" for the exception of a reader that does not open the volume.</param>
-/// <param name="Operation">mount, or one of <see cref="Observation.Step" />.</param>
+/// <param name="Kind">One of these words, one of <see cref="OtherOrders" />, or "refused" for the exception of a reader that does not open the volume.</param>
+/// <param name="Operation">mount, reread, or one of <see cref="Observation.Step" />.</param>
 /// <param name="Path">The path of the object, or "volume".</param>
 /// <param name="What">What happened, for the report.</param>
 public sealed record ReadEvent(string Kind, string Operation, string Path, string What);
@@ -35,6 +36,9 @@ public sealed class Observation
     internal const string Mount = "mount";
 
     internal const string VolumePath = "volume";
+
+    /// <summary>All is read once and written, and what follows is <see cref="OtherOrders" />.</summary>
+    internal const string Once = "# once";
 
     internal const string Done = "# done";
 
@@ -63,6 +67,7 @@ public sealed class Observation
         _expectedByFolder = new(() => Expected.ToLookup(e => FolderOf(e.Path)));
         _limit = 4 * Expected.Count + 10_000;
         _current = Volume;
+        OtherOrders = new(this);
     }
 
     /// <summary>The volume's fields.</summary>
@@ -73,6 +78,9 @@ public sealed class Observation
     /// holes, or what the path of an object is that the reader names only in part. What the reader gives must not be taken from it.
     /// </summary>
     public IReadOnlyList<ExpectedObject> Expected { get; }
+
+    /// <summary>What reads the files again.</summary>
+    internal OtherOrders OtherOrders { get; }
 
     /// <summary>Whether the reader has given far more objects than there are.</summary>
     internal bool IsFull => _count > _limit;
@@ -153,7 +161,7 @@ public sealed class Observation
         {
             using (stream)
             {
-                Step("read", line, () => line["content"] = Hash(line, stream!));
+                Step("read", line, () => line["content"] = Hash(line, stream!, open));
             }
         }
     }
@@ -272,7 +280,7 @@ public sealed class Observation
 
     private static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
 
-    private void Begin(string operation, string path)
+    internal void Begin(string operation, string path)
     {
         Progress();
         Place = (operation, path);
@@ -282,7 +290,7 @@ public sealed class Observation
     /// <summary>Tells the watchdog that the reader got on.</summary>
     internal void Progress() => Volatile.Write(ref _progress, Environment.TickCount64);
 
-    private JsonObject Hash(JsonObject line, Stream stream)
+    private JsonObject Hash(JsonObject line, Stream stream, Func<Stream> open)
     {
         var size = (long)line["size"]!;
         var contents = ContentsOf(line, size);
@@ -297,11 +305,25 @@ public sealed class Observation
 
         // The answers for one object can have different holes, and each hash is compared with the answer of the same holes.
         var hashes = new JsonArray();
+        var isKnown = false;
         foreach (var sameHoles in contents.GroupBy(content => content["holes"]?.ToJsonString() ?? "[]"))
         {
             // Two answers with the same holes can leave different ranges undefined. The hash of the one that is right stands for both.
-            var found = sameHoles.Select(content => (Content: content, Hash: HashOf(stream, size, content))).ToList();
-            var (first, hash) = found.Find(f => f.Hash == (string?)f.Content["sha256"]) is { Content: not null } right ? right : found[0];
+            var found = sameHoles.Select(content =>
+            {
+                var samples = OtherOrders.SamplesOf(path, size, content);
+                var start = Stopwatch.GetTimestamp();
+                var hash = HashOf(stream, size, content, samples);
+                return (Content: content, Hash: hash, Samples: samples, Time: Stopwatch.GetElapsedTime(start));
+            }).ToList();
+            var right = found.Find(f => f.Hash == (string?)f.Content["sha256"]);
+            var (first, hash, taken, time) = right.Content is not null ? right : found[0];
+            if (right.Content is not null && !isKnown)
+            {
+                isKnown = true;
+                OtherOrders.Add(path, size, first, hash, open, taken, time, (long)line["size"]! == size);
+            }
+
             hashes.Add(new JsonObject { ["holes"] = first["holes"]?.DeepClone(), ["sha256"] = hash });
         }
 
@@ -325,22 +347,22 @@ public sealed class Observation
         return [.. objects.Select(e => e.Content).OfType<JsonObject>().DistinctBy(content => (content["holes"]?.ToJsonString() ?? "[]", string.Join(',', Undefined(content))))];
     }
 
-    private string HashOf(Stream stream, long size, JsonObject content)
+    internal string HashOf(Stream stream, long size, JsonObject content, OtherOrders.Samples? samples = null)
     {
-        var holes = Pairs(content["holes"] as JsonArray ?? []);
-        return HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()])
+        var holes = HolesOf(content);
+        return HashOutside(stream, size, [.. holes.Concat(Undefined(content)).Order()], samples)
             is var hash && NotZero(stream, size, holes) is { } offset ? string.Create(CultureInfo.InvariantCulture, $"the byte at {offset} in a hole is not zero") : hash;
     }
 
-    private static IEnumerable<(long Offset, long Length)> Undefined(JsonObject content) => (content["ranges"] as JsonArray ?? [])
+    internal static IEnumerable<(long Offset, long Length)> Undefined(JsonObject content) => (content["ranges"] as JsonArray ?? [])
         .Where(range => (string?)range!["kind"] == "undefined")
         .Select(range => ((long)range!["offset"]!, (long)range["length"]!));
 
-    private static List<(long Offset, long Length)> Pairs(JsonArray holes) =>
-        [.. holes.Select(hole => ((long)hole![0]!, (long)hole[1]!))];
+    internal static List<(long Offset, long Length)> HolesOf(JsonObject content) =>
+        [.. (content["holes"] as JsonArray ?? []).Select(hole => ((long)hole![0]!, (long)hole[1]!))];
 
     /// <summary>The guide's content_sha256().</summary>
-    private string HashOutside(Stream stream, long size, List<(long Offset, long Length)> leftOut)
+    private string HashOutside(Stream stream, long size, List<(long Offset, long Length)> leftOut, OtherOrders.Samples? samples = null)
     {
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[1 << 20];
@@ -363,6 +385,7 @@ public sealed class Observation
                 }
 
                 digest.AppendData(buffer, 0, read);
+                samples?.Take(at, buffer.AsSpan(0, read));
                 at += read;
             }
 

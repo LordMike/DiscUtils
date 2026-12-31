@@ -1,0 +1,515 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+
+namespace CorpusTests;
+
+/// <summary>
+/// Reads the files again whose content was right from front to back: backwards, shuffled, and two in turns. The bytes are put back in their
+/// places and hashed by the same rules, so a difference is one of the order alone. It runs when all else is read and written, and is no
+/// part of the time that a broken disk's limit gives the reader.
+/// </summary>
+/// <param name="into">What the reader gave.</param>
+internal sealed class OtherOrders(Observation into)
+{
+    /// <summary>The operation of all that is found here.</summary>
+    internal const string Operation = "reread";
+
+    /// <summary>The kind of an event where the content differs in another order.</summary>
+    internal const string Order = "order";
+
+    /// <summary>The kind of an event where a read at the end gives something or fails.</summary>
+    internal const string End = "end";
+
+    /// <summary>The kind of an event where a read that begins after the end gives something or fails. A <see cref="Gap" /> can name it.</summary>
+    internal const string PastEnd = "past-end";
+
+    /// <summary>The kind of an event where the time was up, or another order took far longer. It is told and not judged: it depends on the machine.</summary>
+    internal const string Slow = "slow";
+
+    /// <summary>The largest file that is read whole. It holds several of the largest compression units. Of a larger one only <see cref="Samples" /> are read.</summary>
+    internal const int WholeLimit = 8 << 20;
+
+    /// <summary>How many files with the same content are read again: a folder can have a great many.</summary>
+    private const int Alike = 100;
+
+    /// <summary>With twice as many files every second one is let go, and so on: the choice is the same in each run, and not the clock's.</summary>
+    private const int Most = 5000;
+
+    /// <summary>A pattern has at most this many pieces, unless the largest blocks are too small for that.</summary>
+    private const int Pieces = 256;
+
+    private const int SlowFactor = 10;
+
+    /// <summary>How long all of it may take where the disk has no limit of its own.</summary>
+    internal static readonly TimeSpan DefaultTime = TimeSpan.FromSeconds(30);
+
+    private static readonly TimeSpan SlowAtLeast = TimeSpan.FromSeconds(2);
+
+    private static readonly int[] EvenBlocks = [64, 512, 4096, 65536];
+
+    // These lie across the borders of sectors, clusters and compression units.
+    private static readonly int[] OddBlocks = [61, 509, 4097, 65521];
+
+    private readonly List<Known> _files = [];
+    private readonly Dictionary<string, int> _alike = new(StringComparer.Ordinal);
+    private readonly Stopwatch _clock = new();
+    private TimeSpan _time;
+    private int _seen;
+    private int _step = 1;
+
+    /// <summary>A file that was right from front to back.</summary>
+    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
+
+    /// <summary>The samples to take while a file is read from front to back, or null for one that is read whole again.</summary>
+    public static Samples? SamplesOf(string path, long size, JsonObject content) => size > WholeLimit ? new(path, size, content) : null;
+
+    /// <summary>Adds a file whose content was right.</summary>
+    /// <param name="path">Its path.</param>
+    /// <param name="size">The size in the listing.</param>
+    /// <param name="content">The content in the listing.</param>
+    /// <param name="hash">The hash that it has to have.</param>
+    /// <param name="open">Opens it.</param>
+    /// <param name="samples">What was taken of a large file.</param>
+    /// <param name="front">How long the reading from front to back took.</param>
+    /// <param name="hasEnd">Whether the reader has the same size. If not, that is told already, and its end is another one.</param>
+    public void Add(string path, long size, JsonObject content, string hash, Func<Stream> open, Samples? samples, TimeSpan front, bool hasEnd)
+    {
+        var alike = _alike.GetValueOrDefault(hash);
+        if (alike == Alike || _seen++ % _step != 0)
+        {
+            return;
+        }
+
+        _alike[hash] = alike + 1;
+        samples?.Seal();
+        _files.Add(new(path, size, content, hash, open, samples, front, hasEnd));
+        if (_files.Count == 2 * Most)
+        {
+            var kept = _files.Where((_, i) => i % 2 == 0).ToList();
+            _files.Clear();
+            _files.AddRange(kept);
+            _step *= 2;
+        }
+    }
+
+    /// <summary>Reads them all, as long as there is time.</summary>
+    public void Run(TimeSpan time)
+    {
+        _time = time;
+        _clock.Start();
+        Known? waiting = null;
+        for (var i = 0; i < _files.Count; i++)
+        {
+            var file = _files[i];
+            try
+            {
+                into.Begin(Operation, file.Path);
+                if (!Alone(file) || file.Samples is not null || file.Size == 0)
+                {
+                    continue;
+                }
+
+                if (waiting is null)
+                {
+                    waiting = file;
+                    continue;
+                }
+
+                InTurns(waiting, file);
+                waiting = null;
+            }
+            catch (TimeUpException)
+            {
+                into.Report(Slow, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
+                    $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left; front to back this one took {file.Front.TotalSeconds:0.0} s"));
+                return;
+            }
+        }
+    }
+
+    /// <summary>Reads one file backwards on a new stream, then shuffled on the same one, then at its end.</summary>
+    private bool Alone(Known file)
+    {
+        var start = _clock.Elapsed;
+        var isRight = true;
+        Stream? stream = null;
+        try
+        {
+            isRight = Try(file, Order, "opened again", () =>
+            {
+                stream = file.Open();
+                return null;
+            });
+            if (stream is null)
+            {
+                return false;
+            }
+
+            if (file.Size > 0)
+            {
+                isRight &= Try(file, Order, "backwards", () => Read(file, stream, Backwards(file)));
+                isRight &= Try(file, Order, "shuffled", () => Read(file, stream, Shuffled(file)));
+            }
+
+            if (file.HasEnd)
+            {
+                isRight &= Try(file, End, "at the end", () => ReadAt(file, stream, file.Size));
+                if (file.Size < long.MaxValue)
+                {
+                    // That it fails there says nothing of the file in turns with another.
+                    Try(file, PastEnd, "after the end", () => ReadAt(file, stream, file.Size + 1));
+                }
+            }
+        }
+        finally
+        {
+            stream?.Dispose();
+        }
+
+        var took = _clock.Elapsed - start;
+        if (took > SlowAtLeast && took > SlowFactor * file.Front)
+        {
+            into.Report(Slow, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
+                $"other orders took {took.TotalSeconds:0.0} s, and front to back {file.Front.TotalSeconds:0.0} s"));
+        }
+
+        return isRight;
+    }
+
+    // Each was right alone, so what differs is because of the other.
+    private void InTurns(Known a, Known b)
+    {
+        Turn[] turns = [new(a, Shuffled(a), $"in turns with {b.Path}"), new(b, Backwards(b), $"in turns with {a.Path}")];
+        try
+        {
+            foreach (var turn in turns)
+            {
+                turn.Goes = Try(turn.File, Order, turn.Pattern, () =>
+                {
+                    turn.Whole = new byte[turn.File.Size];
+                    turn.Stream = turn.File.Open();
+                    return null;
+                });
+            }
+
+            for (var i = 0; i < turns.Max(turn => turn.Pieces.Count); i++)
+            {
+                foreach (var turn in turns.Where(turn => turn.Goes && i < turn.Pieces.Count))
+                {
+                    turn.Goes = Try(turn.File, Order, turn.Pattern, () =>
+                    {
+                        Fill(turn.Stream!, turn.Pieces[i], turn.Whole);
+                        return null;
+                    });
+                }
+            }
+        }
+        finally
+        {
+            foreach (var turn in turns)
+            {
+                turn.Stream?.Dispose();
+            }
+        }
+
+        foreach (var turn in turns.Where(turn => turn.Goes))
+        {
+            Try(turn.File, Order, turn.Pattern, () => Compare(turn.File, turn.Whole));
+        }
+    }
+
+    private sealed class Turn(Known file, List<Piece> pieces, string pattern)
+    {
+        public Known File => file;
+
+        public List<Piece> Pieces => pieces;
+
+        public string Pattern => pattern;
+
+        public Stream? Stream { get; set; }
+
+        public byte[] Whole { get; set; } = [];
+
+        /// <summary>Whether nothing failed so far.</summary>
+        public bool Goes { get; set; }
+    }
+
+    /// <summary>Runs one pattern, and reports what differs or what the reader throws.</summary>
+    private bool Try(Known file, string kind, string pattern, Func<string?> read)
+    {
+        string? what;
+        try
+        {
+            what = read();
+        }
+        catch (OutOfMemoryException e)
+        {
+            (kind, what) = ("memory", e.Message);
+        }
+        catch (Exception e) when (e is not TimeUpException)
+        {
+            what = Observation.Text(e);
+        }
+
+        into.Progress();
+        if (what is not null)
+        {
+            into.Report(kind, Operation, file.Path, $"{pattern}: {what}");
+        }
+
+        return what is null;
+    }
+
+    private string? Read(Known file, Stream stream, List<Piece> pieces)
+    {
+        if (file.Samples is { } samples)
+        {
+            if (Differing(samples, stream, pieces) is not { } what)
+            {
+                return null;
+            }
+
+            // The first reading looks at fewer holes than the samples do.
+            using var again = file.Open();
+            return Differing(samples, again, samples.Pieces) is null ? what : what + "; from front to back too";
+        }
+
+        var whole = new byte[file.Size];
+        foreach (var piece in pieces)
+        {
+            Fill(stream, piece, whole);
+        }
+
+        return Compare(file, whole);
+    }
+
+    private string? Differing(Samples samples, Stream stream, List<Piece> pieces)
+    {
+        var buffer = new byte[Samples.Block];
+        foreach (var piece in pieces)
+        {
+            var part = buffer.AsSpan(0, (int)piece.Length);
+            Fill(stream, piece, buffer, piece.Offset);
+            if (!samples.IsRight(piece, part))
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"the {piece.Length} bytes at {piece.Offset} differ, and begin with {Start(part)}");
+            }
+        }
+
+        return null;
+    }
+
+    private void Fill(Stream stream, Piece piece, byte[] buffer, long bufferAt = 0)
+    {
+        // Both ways to move are used.
+        if (piece.Seeks)
+        {
+            stream.Seek(piece.Offset, SeekOrigin.Begin);
+        }
+        else
+        {
+            stream.Position = piece.Offset;
+        }
+
+        for (var at = piece.Offset; at < piece.End;)
+        {
+            var read = stream.Read(buffer, (int)(at - bufferAt), (int)(piece.End - at));
+            into.Progress();
+            if (read <= 0)
+            {
+                throw new EndOfStreamException(string.Create(CultureInfo.InvariantCulture, $"the content ends at {at}"));
+            }
+
+            at += read;
+            if (_clock.Elapsed > _time)
+            {
+                throw new TimeUpException();
+            }
+        }
+    }
+
+    /// <summary>What differs, or null. The hash is the one of the reading from front to back, with its rules for holes and undefined ranges.</summary>
+    private string? Compare(Known file, byte[] whole)
+    {
+        var hash = into.HashOf(new MemoryStream(whole), file.Size, file.Content);
+        if (hash == file.Hash)
+        {
+            return null;
+        }
+
+        var front = new byte[file.Size];
+        using (var stream = file.Open())
+        {
+            foreach (var piece in Blocks(file, EvenBlocks, seeks: false))
+            {
+                Fill(stream, piece, front);
+            }
+        }
+
+        if (into.HashOf(new MemoryStream(front), file.Size, file.Content) != file.Hash)
+        {
+            return "the content differs, and now from front to back too";
+        }
+
+        var first = front.AsSpan().CommonPrefixLength(whole);
+        var count = front.Zip(whole).Count(pair => pair.First != pair.Second);
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{count} of {file.Size} bytes differ, the first at {first}: {Start(whole.AsSpan(first))}, and has to be {Start(front.AsSpan(first))}");
+    }
+
+    private static string? ReadAt(Known file, Stream stream, long at)
+    {
+        var buffer = new byte[16];
+        stream.Position = at;
+        return stream.Read(buffer, 0, buffer.Length) is not 0 and var read
+            ? string.Create(CultureInfo.InvariantCulture, $"a read at {at} of {file.Size} bytes gives {read}")
+            : null;
+    }
+
+    private static string Start(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(bytes[..Math.Min(8, bytes.Length)]);
+
+    private static List<Piece> Backwards(Known file)
+    {
+        var pieces = file.Samples?.Pieces.ToList() ?? Blocks(file, EvenBlocks, seeks: false);
+        pieces.Reverse();
+        return pieces;
+    }
+
+    private static List<Piece> Shuffled(Known file)
+    {
+        var pieces = file.Samples is { } samples ? [.. samples.Pieces.Select(piece => piece with { Seeks = true })] : Blocks(file, OddBlocks, seeks: true);
+        var order = pieces.ToArray();
+        RandomOf(file.Path).Shuffle(order);
+        return [.. order];
+    }
+
+    /// <summary>The whole file in blocks of the smallest size that does not make too many, without what is undefined.</summary>
+    private static List<Piece> Blocks(Known file, int[] sizes, bool seeks)
+    {
+        var block = sizes.FirstOrDefault(size => file.Size <= (long)size * Pieces, sizes[^1]);
+        var pieces = new List<Piece>();
+        for (long at = 0; at < file.Size; at += block)
+        {
+            pieces.Add(new(at, Math.Min(block, file.Size - at), seeks));
+        }
+
+        return Defined(pieces, file.Content);
+    }
+
+    /// <summary>The pieces without what the listing says is undefined: a reader may fail there.</summary>
+    private static List<Piece> Defined(List<Piece> pieces, JsonObject content)
+    {
+        foreach (var (offset, length) in Observation.Undefined(content))
+        {
+            var end = offset > long.MaxValue - length ? long.MaxValue : offset + length;
+            pieces = [.. pieces.SelectMany(piece => piece.End <= offset || piece.Offset >= end
+                ? [piece]
+                : new[] { piece with { Length = offset - piece.Offset }, piece with { Offset = end, Length = piece.End - end } }.Where(part => part.Length > 0))];
+        }
+
+        return pieces;
+    }
+
+    // The same for a path in every run: string.GetHashCode is not.
+    private static Random RandomOf(string path) => new(path.Aggregate(17, (hash, c) => unchecked(hash * 31 + c)));
+
+    /// <summary>A part of a file.</summary>
+    /// <param name="Offset">Where it begins.</param>
+    /// <param name="Length">Its length.</param>
+    /// <param name="Seeks">Whether it is gone to with Seek, and not with Position.</param>
+    internal readonly record struct Piece(long Offset, long Length, bool Seeks)
+    {
+        public long End => Offset + Length;
+    }
+
+    private sealed class TimeUpException : Exception;
+
+    /// <summary>
+    /// Pieces of a file too large to read whole again: at its start and end, around the edges of its holes, and some anywhere in its data. The
+    /// reading from front to back gives what is in them. It leaves the holes out, which are zero.
+    /// </summary>
+    internal sealed class Samples
+    {
+        internal const int Block = 4097;
+
+        private const int EdgesTaken = 32;
+
+        private const int InData = 32;
+
+        private readonly byte[][] _hashes;
+        private byte[][]? _data;
+
+        public Samples(string path, long size, JsonObject content)
+        {
+            var holes = Observation.HolesOf(content).Where(hole => hole.Offset < size)
+                .Select(hole => (hole.Offset, End: hole.Length > size - hole.Offset ? size : hole.Offset + hole.Length)).Order().ToList();
+            var edges = holes.SelectMany(hole => new[] { hole.Offset, hole.End }).Distinct().ToList();
+            var places = edges.Count <= EdgesTaken ? edges : [.. Enumerable.Range(0, EdgesTaken).Select(i => edges[(int)((long)i * (edges.Count - 1) / (EdgesTaken - 1))])];
+            places.AddRange([0, size]);
+            var random = RandomOf(path);
+            var data = size - holes.Sum(hole => hole.End - hole.Offset);
+            for (var i = 0; i < InData && data > 0; i++)
+            {
+                var at = random.NextInt64(data);
+                foreach (var hole in holes.TakeWhile(hole => hole.Offset <= at))
+                {
+                    at += hole.End - hole.Offset;
+                }
+
+                places.Add(at);
+            }
+
+            var pieces = new List<Piece>();
+            foreach (var place in places.Order())
+            {
+                var start = Math.Max(place - Block / 2, pieces.Count > 0 ? pieces[^1].End : 0);
+                var end = place > size - (Block - Block / 2) ? size : place + (Block - Block / 2);
+                if (start < end)
+                {
+                    pieces.Add(new(start, end - start, false));
+                }
+            }
+
+            Pieces = Defined(pieces, content);
+            _data = [.. Pieces.Select(piece => new byte[piece.Length])];
+            _hashes = new byte[Pieces.Count][];
+        }
+
+        /// <summary>In the order of the file.</summary>
+        public List<Piece> Pieces { get; }
+
+        /// <summary>Keeps what the reading from front to back gave at an offset.</summary>
+        public void Take(long at, ReadOnlySpan<byte> read)
+        {
+            for (var i = 0; i < Pieces.Count; i++)
+            {
+                var start = Math.Max(at, Pieces[i].Offset);
+                var end = Math.Min(at + read.Length, Pieces[i].End);
+                if (start < end)
+                {
+                    read[(int)(start - at)..(int)(end - at)].CopyTo(_data![i].AsSpan((int)(start - Pieces[i].Offset)));
+                }
+            }
+        }
+
+        /// <summary>Lets the bytes go, and keeps their hashes: a volume can have many large files.</summary>
+        public void Seal()
+        {
+            for (var i = 0; i < Pieces.Count; i++)
+            {
+                _hashes[i] = SHA256.HashData(_data![i]);
+            }
+
+            _data = null;
+        }
+
+        public bool IsRight(Piece piece, ReadOnlySpan<byte> read) =>
+            SHA256.HashData(read).AsSpan().SequenceEqual(_hashes[Pieces.FindIndex(known => known.Offset == piece.Offset)]);
+    }
+}

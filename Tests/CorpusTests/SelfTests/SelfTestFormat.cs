@@ -13,7 +13,7 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
     public override string Name => "selftest";
 
     public override IReadOnlyList<Gap> Gaps => [new("atime", "whole seconds", TimeSpan.FromSeconds(1)), new("nlink", "always 0", Defect: true),
-        new("serial", "always 0", Defect: true), new("mode_octal", "made up", Defect: true, Path: "/")];
+        new("past-end", "always", Defect: true), new("serial", "always 0", Defect: true), new("mode_octal", "made up", Defect: true, Path: "/")];
 
     public override bool CanSee(JsonObject expectedLine) => expectedLine["hidden"] is null;
 
@@ -46,7 +46,17 @@ internal sealed class SelfTestFormat : CorpusFormat<string>
         {
             var line = into.Add(path);
             line["size"] = 1L;
-            into.Content(line, () => new MemoryStream([(byte)path[1]]));
+            var isOpened = false;
+            into.Content(line, () =>
+            {
+                if (reader == "hang-again" && path == "/b" && isOpened)
+                {
+                    Thread.Sleep(Timeout.Infinite);
+                }
+
+                isOpened = true;
+                return new MemoryStream([(byte)path[1]]);
+            });
             if (path == "/b")
             {
                 into.Step("read", line, () => Do(reader, line, into));

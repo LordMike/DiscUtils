@@ -16,6 +16,12 @@ public sealed class FatFormat : FileSystemFormat<FatFileSystem>
     public override string Name => "fat";
 
     /// <inheritdoc />
+    public override IReadOnlyList<Gap> Gaps =>
+    [
+        new("past-end", "a read that begins after the end of a file throws, and does not give 0 bytes as other streams do", Defect: true),
+    ];
+
+    /// <inheritdoc />
     // FAT does not say in which code page and time zone it was written. Linux was told, and the reader is told the same: tz=UTC, or
     // time_offset with the minutes that local time is ahead.
     protected override Func<FatFileSystem> Opening(Fixture fixture, FixtureDisks disks)

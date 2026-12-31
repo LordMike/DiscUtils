@@ -34,9 +34,12 @@ exfat-val-bitmap-002	EXFAT-VAL-BITMAP-002	wrong	free
 exfat-val-bitmap-004	EXFAT-VAL-BITMAP-004	wrong	free
 exfat-val-bitmap-005	EXFAT-VAL-BITMAP-005	wrong	free
 exfat-val-bitmap-006	EXFAT-VAL-BITMAP-006	wrong	free
+exfat-val-boot-001	EXFAT-VAL-BOOT-001	wrong	order
 exfat-val-boot-015	EXFAT-VAL-BOOT-015	wrong	content
 exfat-val-driver-files	EXFAT-VAL-BITMAP-001	wrong	free
-exfat-val-full-run	EXFAT-VAL-LABEL-005	wrong	label
+exfat-val-driver-files	EXFAT-VAL-FILE-001	wrong	order
+exfat-val-full-chain	EXFAT-VAL-BOOT-005	wrong	order
+exfat-val-full-run	EXFAT-VAL-LABEL-005	wrong	label,order
 exfat-val-heap-unaligned	EXFAT-VAL-LABEL-009	wrong	label
 exfat-val-label-008	EXFAT-VAL-LABEL-008	wrong	label
 exfat-val-label-012	EXFAT-VAL-LABEL-012	wrong	label

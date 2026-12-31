@@ -25,6 +25,7 @@ public sealed partial class LvmFormat : CorpusFormat<IReadOnlyList<LogicalVolume
     [
         new("label", "no API returns the name of the volume group"),
         new("uuid", "no API returns the ID of the volume group"),
+        new("past-end", "a read that begins after the end of a volume throws, and does not give 0 bytes as other streams do", Defect: true),
     ];
 
     /// <inheritdoc />

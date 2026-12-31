@@ -31,7 +31,7 @@ public enum Verdict
 /// <summary>What a reader did with one case of a fixture.</summary>
 /// <param name="Case">The case's ID, or <see cref="Judge.NoCase" />.</param>
 /// <param name="Verdict">The verdict.</param>
-/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, hang, crash, timeout, limit, loop, memory.</param>
+/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, hang, crash, timeout, limit, loop, memory, order, end, past-end.</param>
 /// <param name="Answer">"strict" or "lenient", where the case has both answers: the one that the reader was held to.</param>
 /// <param name="Differences">Where the reader differs from the right answer.</param>
 public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<string> Kinds, string? Answer, IReadOnlyList<Guide.Wrong> Differences)
@@ -53,7 +53,7 @@ public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<str
 /// <param name="Opened">Whether the reader opened the volume.</param>
 /// <param name="OpenError">Why the reader refused the volume.</param>
 /// <param name="Cases">A verdict for each case, and one for the differences that no case is about.</param>
-/// <param name="Events">Hangs, crashes, timeouts, loops and memory.</param>
+/// <param name="Events">Hangs, crashes, timeouts, loops, memory, and what differs in other orders.</param>
 /// <param name="Attempts">How many child processes it took to read it.</param>
 public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenError, IReadOnlyList<CaseVerdict> Cases, IReadOnlyList<ReadEvent> Events, int Attempts)
 {
@@ -131,13 +131,20 @@ internal static partial class Judge
         var gaps = format.GapsOf(fixture);
         var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, fixture.ReadListing());
         var corrected = Guide.Corrected(expect, listing);
+
+        // What another order shows of an object that the API does not give counts neither way, and a gap can leave a kind of it out.
+        answer = answer with
+        {
+            Events = [.. answer.Events.Where(e => e.Operation != OtherOrders.Operation
+                || !hidden.Contains(e.Path) && !gaps.Any(gap => gap.Field == e.Kind && (gap.Path is null || gap.Path == e.Path)))],
+        };
         var refused = !answer.Opened || format.EmptyMeansRefused && answer.IsComplete && answer.Lines.Count == 1
             && (fixture.Open == ExpectOpen.Refuses || corrected.Count > 1);
         var openError = answer.OpenError ?? (refused ? "it gives no object" : null);
 
         FixtureResult Result(IEnumerable<CaseVerdict> verdicts) => new(fixture, !refused, openError, [.. verdicts], answer.Events, answer.Attempts);
 
-        if (!format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind is "hang" or "crash" or "memory"))
+        if (!format.CanAsk(fixture) && !answer.Events.Any(e => e.Operation != OtherOrders.Operation && e.Kind is ("hang" or "crash" or "memory")))
         {
             return Result(fixture.Cases.Select(c => new CaseVerdict(c.Id, Verdict.NotTested, [], null, [])));
         }
@@ -161,7 +168,7 @@ internal static partial class Judge
 
         // What stands for an object where the reader hung or died is no answer to compare. Objects it did not come to are not missing: those
         // below such a folder or one with an error that is wrong, and all that are left when the reading ended there.
-        var ended = answer.Events.Where(e => e.Kind is "hang" or "crash" or Timeout).Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
+        var ended = answer.Events.Where(e => e.Operation != OtherOrders.Operation && e.Kind is ("hang" or "crash" or Timeout)).Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
         var closed = check.Wrong.Where(w => w.Field == "errors").Select(w => w.Path).Concat(ended).ToHashSet(StringComparer.Ordinal);
         var read = mine.Skip(1).Select(PathOf).ToHashSet(StringComparer.Ordinal);
         var unread = refused ? [] : corrected.Skip(1).Select(PathOf)
@@ -173,7 +180,7 @@ internal static partial class Judge
             .ToList();
 
         var entries = expect["cases"]!.AsArray();
-        var events = answer.Events.Select(e => (Event: e, Owners: Guide.Owners(entries, e.Path))).ToList();
+        var events = answer.Events.Where(e => e.Kind != OtherOrders.Slow).Select(e => (Event: e, Owners: Guide.Owners(entries, e.Path))).ToList();
         var verdicts = new List<CaseVerdict>();
         foreach (var known in fixture.Cases)
         {

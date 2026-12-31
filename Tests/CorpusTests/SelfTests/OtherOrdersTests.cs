@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace CorpusTests.SelfTests;
+
+/// <summary>Files that are right from front to back, read in other orders.</summary>
+public sealed class OtherOrdersTests : IDisposable
+{
+    private const int Large = OtherOrders.WholeLimit + 12_345;
+
+    private readonly TemporarySet _made = new();
+
+    public void Dispose() => _made.Dispose();
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(5_000)]
+    [InlineData(300_000)]
+    [InlineData(Large)]
+    public void ARightReaderIsRight(int size) => Assert.Empty(Events(Bytes(size), data => new MemoryStream(data)));
+
+    [Theory]
+    [InlineData(5_000)]
+    [InlineData(300_000)]
+    [InlineData(Large)]
+    public void ASeekThatIsIgnoredIsFound(int size) =>
+        Assert.Equal(["order backwards", "order shuffled", "end at the end", "past-end after the end"], Events(Bytes(size), data => new SeekIgnoringStream(data)).Select(Kind));
+
+    [Theory]
+    [InlineData(300_000)]
+    [InlineData(Large)]
+    public void AStaleBufferIsFound(int size)
+    {
+        var events = Events(Bytes(size), data => new StaleStream(data));
+        Assert.Equal(["order backwards", "order shuffled"], events.Select(Kind));
+        Assert.Contains("differ", events[0].What, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABufferThatTwoFilesShareIsFound()
+    {
+        var shared = new SharedBuffer();
+        var events = Run([("/a", Bytes(300_000), ""), ("/b", Bytes(200_000, 2), "")], (_, data) => new SharingStream(data, shared));
+        Assert.All(events, e => Assert.Contains("in turns with", e.What, StringComparison.Ordinal));
+        Assert.NotEmpty(events);
+    }
+
+    [Fact]
+    public void WhatFailsInTurnsIsToldOfItsOwnFile()
+    {
+        var opened = 0;
+        var events = Run([("/a", Bytes(5_000), ""), ("/b", Bytes(5_000, 2), "")],
+            (path, data) => path == "/a" && ++opened == 3 ? throw new IOException("too many") : new MemoryStream(data));
+        Assert.Equal(["/a in turns with /b: IOException: too many"], events.Select(e => $"{e.Path} {e.What}"));
+    }
+
+    [Fact]
+    public void AReadAfterTheEndIsFound()
+    {
+        Assert.Equal(["end at the end: a read at 100 of 100 bytes gives 16", "past-end after the end: a read at 101 of 100 bytes gives 16"],
+            Events(Bytes(100), data => new PaddedStream(data)).Select(e => $"{e.Kind} {e.What}"));
+    }
+
+    [Theory]
+    [InlineData(5_000)]
+    [InlineData(Large)]
+    public void WhatIsUndefinedIsNotReadAgain(int size) =>
+        Assert.Empty(Events(Bytes(size), data => new ThrowingStream(data, 100, 50), "'ranges':[{'offset':100,'length':50,'kind':'undefined'}]", without: (100, 50)));
+
+    [Fact]
+    public void AFileThatIsWrongFromFrontToBackIsNotReadAgain()
+    {
+        var opened = 0;
+        var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, "{'path':'/a','type':'file','size':3,'content':{'sha256':'?','holes':[]}}"]);
+        var (into, output) = Observe(fixture);
+        var line = into.Add("/a");
+        line["size"] = 3L;
+        into.Content(line, () =>
+        {
+            opened++;
+            return new MemoryStream([1, 2, 3]);
+        });
+        into.OtherOrders.Run(OtherOrders.DefaultTime);
+
+        Assert.Equal(1, opened);
+        Assert.Empty(EventsOf(output));
+    }
+
+    [Fact]
+    public void TheEdgesOfHolesInALargeFileAreReadAndItsMiddleIsNot()
+    {
+        const long size = 1L << 40;
+        const long hole = 1L << 20;
+        var stream = new SparseStream(size, hole);
+        var fixture = _made.Add("a", "{'open':'ok','cases':[]}",
+            [TemporarySet.Volume, $"{{'path':'/a','type':'file','size':{size},'content':{{'sha256':'{Sha(SparseStream.Data(hole))}','holes':[[{hole},{size - hole}]]}}}}"]);
+        var (into, output) = Observe(fixture);
+        var line = into.Add("/a");
+        line["size"] = size;
+        into.Content(line, () => stream);
+        stream.Wrong = true;
+        into.OtherOrders.Run(OtherOrders.DefaultTime);
+
+        // Now the hole begins too late.
+        Assert.Equal(["order backwards", "order shuffled"], EventsOf(output).Select(Kind));
+        Assert.True(stream.BytesRead < 8 * hole);
+    }
+
+    [Fact]
+    public void WhenTheTimeIsUpItIsToldAndNotJudged()
+    {
+        var found = Assert.Single(Events(Bytes(5_000), data => new MemoryStream(data), time: TimeSpan.FromTicks(-1)));
+        Assert.Equal("slow", found.Kind);
+        Assert.Contains("1 of 1 files left", found.What, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AHangOfAnotherOrderLeavesWhatWasRead()
+    {
+        _made.Add("a", "{'open':'ok','cases':[]}",
+            [TemporarySet.Volume, .. "abc".Select(c => $"{{'path':'/{c}','type':'file','size':1,'content':{{'sha256':'{Sha([(byte)c])}','holes':[]}}}}")], "'do=hang-again'");
+        var limits = new ReaderLimits(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(1), 256L << 20);
+
+        var answer = await FixtureReader.Read(new SelfTestFormat(), _made.Set(), "a", limits, CancellationToken.None);
+
+        Assert.True(answer.IsComplete);
+        Assert.Equal(1, answer.Attempts);
+        Assert.Equal(["hang reread /b"], answer.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
+        Assert.All(answer.Lines.Skip(1), line => Assert.NotNull(line["content"]));
+    }
+
+    private static string Kind(ReadEvent e) => $"{e.Kind} {e.What.Split(':')[0]}";
+
+    private List<ReadEvent> Events(byte[] data, Func<byte[], Stream> open, string more = "", (int Offset, int Length) without = default, TimeSpan? time = null) =>
+        Run([("/a", data, more)], (_, bytes) => open(bytes), without, time);
+
+    private List<ReadEvent> Run((string Path, byte[] Data, string More)[] files, Func<string, byte[], Stream> open, (int Offset, int Length) without = default, TimeSpan? time = null)
+    {
+        var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, .. files.Select(file =>
+        {
+            byte[] hashed = [.. file.Data[..without.Offset], .. file.Data[(without.Offset + without.Length)..]];
+            return $"{{'path':'{file.Path}','type':'file','size':{file.Data.Length},'content':{{'sha256':'{Sha(hashed)}','holes':[]{(file.More.Length > 0 ? "," : "")}{file.More}}}}}";
+        })]);
+        var (into, output) = Observe(fixture);
+        foreach (var (path, data, _) in files)
+        {
+            var line = into.Add(path);
+            line["size"] = (long)data.Length;
+            into.Content(line, () => open(path, data));
+        }
+
+        into.OtherOrders.Run(time ?? OtherOrders.DefaultTime);
+        return EventsOf(output);
+    }
+
+    private static (Observation Into, StringWriter Output) Observe(Fixture fixture)
+    {
+        var output = new StringWriter();
+        return (new(new SelfTestFormat(), fixture, [], output), output);
+    }
+
+    private static List<ReadEvent> EventsOf(StringWriter output) =>
+        [.. output.ToString().Split('\n').Where(line => line.StartsWith('!')).Select(line => HalfPairs.FromJson<ReadEvent>(line.AsSpan(2)))];
+
+    private static byte[] Bytes(int size, int seed = 1)
+    {
+        var data = new byte[size];
+        new Random(seed).NextBytes(data);
+        return data;
+    }
+
+    private static string Sha(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
+
+    /// <summary>Goes on where it is.</summary>
+    private sealed class SeekIgnoringStream(byte[] data) : MemoryStream(data)
+    {
+        public override long Position
+        {
+            get => base.Position;
+            set { }
+        }
+
+        public override long Seek(long offset, SeekOrigin loc) => base.Position;
+
+        // It begins again after the end, so that it always gives something.
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (base.Position == Length)
+            {
+                base.Position = 0;
+            }
+
+            return base.Read(buffer, offset, count);
+        }
+    }
+
+    /// <summary>Keeps one unit, and loads another only when it goes forward.</summary>
+    private sealed class StaleStream(byte[] data) : MemoryStream(data)
+    {
+        private const int Unit = 100_000;
+
+        private readonly byte[] _data = data;
+        private long _unit = -1;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var unit = Position / Unit;
+            _unit = Math.Max(_unit, unit);
+            var read = (int)Math.Min(Math.Min(count, Length - Position), Unit - Position % Unit);
+            for (var i = 0; i < read; i++)
+            {
+                buffer[offset + i] = _data[(_unit * Unit + (Position + i) % Unit) % _data.Length];
+            }
+
+            Position += Math.Max(read, 0);
+            return Math.Max(read, 0);
+        }
+    }
+
+    private sealed class SharedBuffer
+    {
+        public long Unit { get; set; } = -1;
+
+        public byte[] Data { get; set; } = [];
+    }
+
+    /// <summary>Keeps one unit for all files of the volume, and forgets it only when a file is opened.</summary>
+    private sealed class SharingStream : MemoryStream
+    {
+        private const int Unit = 100_000;
+
+        private readonly byte[] _data;
+        private readonly SharedBuffer _shared;
+
+        public SharingStream(byte[] data, SharedBuffer shared) : base(data)
+        {
+            (_data, _shared) = (data, shared);
+            _shared.Unit = -1;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (Position >= Length)
+            {
+                return 0;
+            }
+
+            var unit = Position / Unit;
+            if (_shared.Unit != unit)
+            {
+                (_shared.Unit, _shared.Data) = (unit, _data[(int)(unit * Unit)..(int)Math.Min(Length, (unit + 1) * Unit)]);
+            }
+
+            var at = (int)(Position % Unit);
+            var read = Math.Min(count, _shared.Data.Length - at);
+            if (read <= 0)
+            {
+                return 0;
+            }
+
+            _shared.Data.AsSpan(at, read).CopyTo(buffer.AsSpan(offset));
+            Position += read;
+            return read;
+        }
+    }
+
+    /// <summary>Gives the rest of its last sector too.</summary>
+    private sealed class PaddedStream(byte[] data) : MemoryStream(data)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => Position >= Length ? count : base.Read(buffer, offset, count);
+    }
+
+    /// <summary>A file of ones and then a hole, without memory for it.</summary>
+    private sealed class SparseStream(long size, long hole) : MemoryStream
+    {
+        public bool Wrong { get; set; }
+
+        public long BytesRead { get; private set; }
+
+        public override long Length => size;
+
+        public override long Position { get; set; }
+
+        public static byte[] Data(long hole)
+        {
+            var data = new byte[hole];
+            data.AsSpan().Fill(1);
+            return data;
+        }
+
+        public override long Seek(long offset, SeekOrigin loc) => Position = offset;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = (int)Math.Clamp(size - Position, 0, count);
+            for (var i = 0; i < read; i++)
+            {
+                buffer[offset + i] = Position + i < hole + (Wrong ? 1 : 0) ? (byte)1 : (byte)0;
+            }
+
+            Position += read;
+            BytesRead += read;
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+        }
+    }
+}

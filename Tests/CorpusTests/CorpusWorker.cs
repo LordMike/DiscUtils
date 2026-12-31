@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -18,7 +19,7 @@ internal sealed record WorkerOrder(TimeSpan Idle, TimeSpan Total, IReadOnlyList<
 /// <summary>
 /// The child process that reads one fixture, so that a reader that hangs or dies costs an object and not the test run. It writes to its
 /// standard output, line by line: <c>@</c> with each operation before it runs, a JSON object for the volume and for each object,
-/// <c>!</c> with an event, and at the end <c># done</c>. It judges nothing.
+/// <c>!</c> with an event, <c># once</c> when each file is read once, and at the end <c># done</c>. It judges nothing.
 /// </summary>
 public static class CorpusWorker
 {
@@ -67,8 +68,13 @@ public static class CorpusWorker
         var into = new Observation(format, fixture, skip, output);
         using var disks = FixtureDisks.Open(fixture);
         watch?.Invoke(into);
+        var clock = Stopwatch.StartNew();
         format.Read(fixture, disks, into);
         into.WriteCurrent();
+        into.Write(Observation.Once);
+
+        // A broken disk's limit is for reading it once, and what is left of it is for the other orders.
+        into.OtherOrders.Run(fixture.Limit is { } limit ? limit.Time - clock.Elapsed : OtherOrders.DefaultTime);
         into.Write(Observation.Done);
     }
 
