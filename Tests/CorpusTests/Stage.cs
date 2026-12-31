@@ -10,7 +10,7 @@ namespace CorpusTests;
 /// <remarks>
 /// To add one: a format gives it to <see cref="Observation.AddStage" />, with a quick one before a slow one. What it writes with
 /// <see cref="Observation.Say" /> comes back in <see cref="Answer.Stages" />. Then it needs a result in <see cref="FixtureResult" /> and a theory
-/// in <see cref="CorpusTest{TFormat}" />, as <see cref="OrderResult" /> has.
+/// in <see cref="CorpusTest{TFormat}" />, as <see cref="OtherOrders" /> and <see cref="Space" /> have: a <see cref="StageResult" />, and a list in <see cref="StageBaseline" />.
 /// </remarks>
 /// <param name="Name">Its name, which is also the operation of its events. One word.</param>
 /// <param name="Run">Does it with a new reader, and ends when the time that it is given is up. One that does not is ended from outside.</param>

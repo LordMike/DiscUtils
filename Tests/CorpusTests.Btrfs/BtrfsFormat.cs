@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json.Nodes;
 using DiscUtils.Btrfs;
 
@@ -11,8 +12,23 @@ public sealed class BtrfsFormat : FileSystemFormat<BtrfsFileSystem>
 {
     private const string RootReason = "the reader does not read the inode of the root folder: it makes up the mode, and gives the current time";
 
+    // The free space tree and that it is valid, verity, and the block group tree.
+    private const ulong KnownReadOnlyFeatures = 0xf;
+
     /// <inheritdoc />
     public override string Name => "btrfs";
+
+    /// <inheritdoc />
+    // The used space is the sum of the block groups' used bytes, with all copies, in units of the data's copies. Linux adds a reserve that
+    // it estimates, but not when it is mounted to read alone and without the log. The free space has no one answer: how much fits depends on
+    // the chunks that are still to be made.
+    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field)
+    {
+        var features = Convert.ToUInt64((string?)field("features")!["compat_ro"], 16);
+        return !field("mount_options")!.AsArray().Any(option => (string?)option == "rescue=nologreplay") ? SpaceRule.None("Linux counts a reserve as used that it estimates")
+            : (features & ~KnownReadOnlyFeatures) != 0 ? SpaceRule.None("Linux takes all block groups as full where it does not know a feature")
+            : new([new(given.Used, "in use")], []);
+    }
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

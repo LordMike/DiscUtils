@@ -21,7 +21,8 @@ public sealed class CorpusRun<TFormat> : IDisposable
 
     private readonly Lazy<Dictionary<string, TaskCompletionSource<FixtureResult>>> _results;
     private readonly CancellationTokenSource _cancel = new();
-    private readonly Lazy<OrderBaseline> _orderBaseline;
+    private readonly Lazy<StageBaseline> _orderBaseline;
+    private readonly Lazy<StageBaseline> _spaceBaseline;
     private readonly string? _baselineFile;
     private readonly FileStream? _baselineLock;
     private Task _reading = Task.CompletedTask;
@@ -36,7 +37,8 @@ public sealed class CorpusRun<TFormat> : IDisposable
         _baselineFile = baselineFile;
         _baselineLock = WritesBaseline ? Baseline.LockForWriting(_baselineFile) : null;
         Baseline = Baseline.Load(_baselineFile);
-        _orderBaseline = new(() => OrderBaseline.Load(OrderFile));
+        _orderBaseline = Listed(StageBaseline.OrdersFile);
+        _spaceBaseline = Listed(StageBaseline.SpaceFile);
         _results = new(Start);
     }
 
@@ -49,9 +51,14 @@ public sealed class CorpusRun<TFormat> : IDisposable
     internal Baseline Baseline { get; }
 
     /// <summary>Read when it is asked for: one that cannot be read fails the test of the other orders alone.</summary>
-    internal OrderBaseline OrderBaseline => _orderBaseline.Value;
+    internal StageBaseline OrderBaseline => _orderBaseline.Value;
 
-    private string? OrderFile => _baselineFile is null ? null : Path.Combine(Path.GetDirectoryName(_baselineFile)!, OrderBaseline.FileName);
+    /// <summary>As <see cref="OrderBaseline" />, for the used and free space.</summary>
+    internal StageBaseline SpaceBaseline => _spaceBaseline.Value;
+
+    private Lazy<StageBaseline> Listed(string name) => new(() => FileOf(name) is { } file ? StageBaseline.Load(file) : StageBaseline.Empty(name));
+
+    private string? FileOf(string name) => _baselineFile is null ? null : Path.Combine(Path.GetDirectoryName(_baselineFile)!, name);
 
     /// <summary>Whether the known failures are written from this run, and not compared with it.</summary>
     internal static bool WritesBaseline => Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_BASELINE") == "write";
@@ -74,35 +81,45 @@ public sealed class CorpusRun<TFormat> : IDisposable
             return;
         }
 
-        OrderBaseline orders;
-        var isReadable = true;
-        try
-        {
-            orders = OrderBaseline;
-        }
-        catch (Exception e) when (e is IOException or InvalidDataException)
-        {
-            // Each row of its test has told it. The list stays as it is.
-            (orders, isReadable) = (OrderBaseline.Load(null), false);
-        }
+        // Each row of its test has told of a list that cannot be read. That list stays as it is.
+        var (orders, writesOrders) = ReadOr(_orderBaseline, StageBaseline.OrdersFile);
+        var (space, writesSpace) = ReadOr(_spaceBaseline, StageBaseline.SpaceFile);
 
         // A narrowed run says nothing about the other fixtures; a full one drops those that are gone.
-        var isKept = (CorpusSet.IsNarrowed ? Baseline.Fixtures.Concat(orders.Fixtures) : Set.Fixtures).ToHashSet(StringComparer.Ordinal);
+        var isKept = (CorpusSet.IsNarrowed ? Baseline.Fixtures.Concat(orders.Fixtures).Concat(space.Fixtures) : Set.Fixtures).ToHashSet(StringComparer.Ordinal);
         var after = Baseline.With(results, isKept);
-        var ordersAfter = orders.With(results, isKept);
+        var ordersAfter = orders.With(results, r => r.Orders, isKept);
+        var spaceAfter = space.With(results, r => r.Space, isKept);
         if (Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_REPORT") is { Length: > 0 } folder)
         {
             // Two frameworks can run at the same time.
-            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, Baseline, after, orders, ordersAfter);
+            CorpusReport.Write(Path.Combine(folder, Format.Name, $"net{Environment.Version.ToString(2)}"), Format, results, (Baseline, after), (orders, ordersAfter), (space, spaceAfter));
         }
 
         if (WritesBaseline)
         {
             after.Write(_baselineFile!);
-            if (isReadable)
+            if (writesOrders)
             {
-                ordersAfter.Write(OrderFile!);
+                ordersAfter.Write(FileOf(StageBaseline.OrdersFile)!);
             }
+
+            if (writesSpace)
+            {
+                spaceAfter.Write(FileOf(StageBaseline.SpaceFile)!);
+            }
+        }
+    }
+
+    private static (StageBaseline List, bool IsReadable) ReadOr(Lazy<StageBaseline> list, string name)
+    {
+        try
+        {
+            return (list.Value, true);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException)
+        {
+            return (StageBaseline.Empty(name), false);
         }
     }
 

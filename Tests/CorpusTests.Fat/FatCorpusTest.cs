@@ -12,6 +12,9 @@ public sealed class FatCorpusTest(CorpusRun<FatFormat> run) : CorpusTest<FatForm
     [CorpusTheory("fat"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
 
+    [CorpusTheory("fat"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+
     [CorpusFact("fat")]
     public void SetIsComplete() => CheckSet();
 

@@ -56,7 +56,8 @@ public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<str
 /// <param name="Events">Hangs, crashes, timeouts, loops and memory.</param>
 /// <param name="Attempts">How many child processes it took to read it.</param>
 /// <param name="Orders">What came of reading its files again in other orders.</param>
-public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenError, IReadOnlyList<CaseVerdict> Cases, IReadOnlyList<ReadEvent> Events, int Attempts, OrderResult Orders)
+/// <param name="Space">What came of the used and free space of the volume.</param>
+public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenError, IReadOnlyList<CaseVerdict> Cases, IReadOnlyList<ReadEvent> Events, int Attempts, StageResult Orders, StageResult Space)
 {
     /// <summary>The stages by name, for their time and memory.</summary>
     internal IReadOnlyDictionary<string, StageReading> Stages { get; init; } = new Dictionary<string, StageReading>();
@@ -133,14 +134,16 @@ internal static partial class Judge
     public static FixtureResult Of(ICorpusFormat format, Fixture fixture, Answer answer)
     {
         var gaps = format.GapsOf(fixture);
-        var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, fixture.ReadListing());
+        var whole = fixture.ReadListing();
+        var space = Space.ResultOf(format, fixture, whole, answer);
+        var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, whole);
         var corrected = Guide.Corrected(expect, listing);
         var refused = !answer.Opened || format.EmptyMeansRefused && answer.IsComplete && answer.Lines.Count == 1
             && (fixture.Open == ExpectOpen.Refuses || corrected.Count > 1);
         var openError = answer.OpenError ?? (refused ? "it gives no object" : null);
 
         FixtureResult Result(IEnumerable<CaseVerdict> verdicts) => new(fixture, !refused, openError, [.. verdicts], answer.Events, answer.Attempts,
-            OrderResult.Of(gaps, hidden, format.CanAsk(fixture), answer)) { Stages = answer.Stages };
+            OtherOrders.ResultOf(gaps, hidden, format.CanAsk(fixture), answer), space) { Stages = answer.Stages };
 
         if (!format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind is "hang" or "crash" or "memory"))
         {

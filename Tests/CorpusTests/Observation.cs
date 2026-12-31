@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -244,31 +245,37 @@ public sealed class Observation
             // The reader of the stage before can hold much, and until its finalizer has run.
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            object? reader = null;
+            RunStage(stage, time);
+            EndStage();
+        }
+    }
+
+    // Apart from the loop, which would hold the reader while the next stage opens another.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void RunStage(Stage stage, TimeSpan time)
+    {
+        object? reader = null;
+        try
+        {
+            reader = OpenAgain!();
+        }
+        catch (Exception e)
+        {
+            Report(Stage.Open, stage.Name, VolumePath, Text(e));
+        }
+
+        Progress();
+        if (reader is not null)
+        {
             try
             {
-                reader = OpenAgain!();
+                stage.Run(reader, time);
             }
             catch (Exception e)
             {
-                Report(Stage.Open, stage.Name, VolumePath, Text(e));
+                // The reader threw where nothing expects it. It is of this stage alone.
+                Report(Stage.Throws, stage.Name, Place.Path, Text(e));
             }
-
-            Progress();
-            if (reader is not null)
-            {
-                try
-                {
-                    stage.Run(reader, time);
-                }
-                catch (Exception e)
-                {
-                    // The reader threw where nothing expects it. It is of this stage alone.
-                    Report(Stage.Throws, stage.Name, Place.Path, Text(e));
-                }
-            }
-
-            EndStage();
         }
     }
 

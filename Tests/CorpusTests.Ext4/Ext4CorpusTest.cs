@@ -12,6 +12,9 @@ public sealed class Ext4CorpusTest(CorpusRun<Ext4Format> run) : CorpusTest<Ext4F
     [CorpusTheory("ext4"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
 
+    [CorpusTheory("ext4"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+
     [CorpusFact("ext4")]
     public void SetIsComplete() => CheckSet();
 

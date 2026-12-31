@@ -12,6 +12,9 @@ public sealed class ExFatCorpusTest(CorpusRun<ExFatFormat> run) : CorpusTest<ExF
     [CorpusTheory("exfat"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
 
+    [CorpusTheory("exfat"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+
     [CorpusFact("exfat")]
     public void SetIsComplete() => CheckSet();
 

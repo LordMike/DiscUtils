@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Nodes;
 using DiscUtils;
 using DiscUtils.Ext;
 
@@ -10,6 +11,12 @@ public sealed class Ext4Format : FileSystemFormat<ExtFileSystem>
 {
     /// <inheritdoc />
     public override string Name => "ext4";
+
+    /// <inheritdoc />
+    // The free blocks are the sum of the groups' counts. A user does not get those that are for the superuser alone, and a few that Linux holds
+    // back, so a reader can count these or not. The used blocks are all others but for the metadata that Linux takes from the size.
+    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) =>
+        SpaceRule.Exact(given) with { Free = [new(given.Free, "all that is free"), new(given.Available, "without the reserve")] };
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

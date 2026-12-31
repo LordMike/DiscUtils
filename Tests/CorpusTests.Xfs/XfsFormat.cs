@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using DiscUtils.Xfs;
 
 namespace CorpusTests.Xfs;
@@ -19,6 +20,22 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
 
     /// <inheritdoc />
     public override string Name => "xfs";
+
+    /// <inheritdoc />
+    // Linux takes blocks from the free ones that it needs to free others: how many is the driver's rule and not the format's. So the used space
+    // is right with these, without them, or with a part. The free space is what is left, and says nothing more.
+    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field)
+    {
+        var geometry = field("geometry")!;
+        var log = (long)geometry["logstart"]! == 0 ? 0 : (long)geometry["logblocks"]!;
+        if (((long)geometry["datablocks"]! - log) * given.Block != given.Size)
+        {
+            return SpaceRule.None("Linux gives the space of the realtime device, or of a quota");
+        }
+
+        var free = field("ag_geometry")!.AsArray().Sum(group => (long)group!["freeblks"]!) * given.Block;
+        return new([new(given.Size - free, given.Used, "in use, without and with what Linux holds back")], []);
+    }
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>

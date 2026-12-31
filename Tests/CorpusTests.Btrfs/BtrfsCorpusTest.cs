@@ -12,6 +12,9 @@ public sealed class BtrfsCorpusTest(CorpusRun<BtrfsFormat> run) : CorpusTest<Btr
     [CorpusTheory("btrfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
     public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
 
+    [CorpusTheory("btrfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
+    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+
     [CorpusFact("btrfs")]
     public void SetIsComplete() => CheckSet();
 

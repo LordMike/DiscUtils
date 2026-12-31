@@ -42,6 +42,14 @@ public interface ICorpusFormat
     bool CanAsk(Fixture fixture);
 
     /// <summary>
+    /// The used and free space that the reader has to give for the whole volume, or why it cannot be said. The set says what the original driver
+    /// gave. Null: the format, or its reader, has no such numbers.
+    /// </summary>
+    /// <param name="given">What Linux' statfs() gave, in bytes.</param>
+    /// <param name="field">A field of the volume by its name without the format's, as the block corrects it.</param>
+    SpaceRule? SpaceOf(Statfs given, Func<string, JsonNode?> field);
+
+    /// <summary>
     /// Opens the volume and reads all of it. Only an exception of the reader is its refusal; one of the format's own code fails the test.
     /// </summary>
     void Read(Fixture fixture, FixtureDisks disks, Observation into);
@@ -88,6 +96,9 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
 
     /// <inheritdoc />
     public virtual Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) => null;
+
+    /// <inheritdoc />
+    public virtual SpaceRule? SpaceOf(Statfs given, Func<string, JsonNode?> field) => null;
 
     /// <inheritdoc />
     public virtual bool CanAsk(Fixture fixture) => true;
@@ -146,6 +157,11 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     /// <inheritdoc />
     protected sealed override void Observe(T fs, Fixture fixture, Observation into)
     {
+        if (Space.IsSound(fixture) && fs.SupportsUsedAvailableSpace)
+        {
+            into.AddStage(Space.StageOf(into));
+        }
+
         into.Step("lstat", into.Volume, () =>
         {
             into.Volume["label"] = fs.VolumeLabel is { Length: > 0 } label ? label : null;

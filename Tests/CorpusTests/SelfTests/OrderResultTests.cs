@@ -76,25 +76,25 @@ public sealed class OrderResultTests : IDisposable
     [Fact]
     public void ALineOfWhatIsNotReadAgainAnyMoreIsStale()
     {
-        var file = Path.Combine(_made.Folder, OrderBaseline.FileName);
+        var file = Path.Combine(_made.Folder, StageBaseline.OrdersFile);
         var known = Known("a\t\"/a\"\torder", "a\t\"/gone\"\torder", "a\t\"volume\"\topen");
         var result = Result(A, new(["/a"], [Fault], true));
 
         result.Orders.AssertMatches(known, "a");
         Assert.Equal(["/gone", "volume"], known.Stale("a", result.Orders));
         Assert.Empty(known.Stale("a", Orders(new(["/a"], [Fault, TimeUp], false))));
-        known.With([result], new HashSet<string> { "a" }).Write(file);
+        known.With([result], r => r.Orders, new HashSet<string> { "a" }).Write(file);
         Assert.Equal(["a\t\"/a\"\torder"], File.ReadLines(file).Skip(1));
     }
 
     [Fact]
     public void AListThatCannotBeReadIsNoFaultOfTheOrdinaryTest()
     {
-        File.WriteAllText(Path.Combine(_made.Folder, OrderBaseline.FileName), "a\tnot JSON\n");
+        File.WriteAllText(Path.Combine(_made.Folder, StageBaseline.OrdersFile), "a\tnot JSON\n");
         using var run = new CorpusRun<SelfTestFormat>(Path.Combine(_made.Folder, Baseline.FileName));
 
         Result(A, null).AssertMatchesBaseline(run.Baseline);
-        Assert.Contains(OrderBaseline.FileName, Assert.Throws<InvalidDataException>(() => run.OrderBaseline).Message, StringComparison.Ordinal);
+        Assert.Contains(StageBaseline.OrdersFile, Assert.Throws<InvalidDataException>(() => run.OrderBaseline).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -113,27 +113,27 @@ public sealed class OrderResultTests : IDisposable
     [Fact]
     public void AListIsWrittenAsItIsReadAndKeepsWhatWasNotJudged()
     {
-        var file = Path.Combine(_made.Folder, OrderBaseline.FileName);
+        var file = Path.Combine(_made.Folder, StageBaseline.OrdersFile);
         var kept = new HashSet<string> { "a", "b" };
         var before = Known("a\t\"/b\"\torder", "b\t\"/x\\ty\"\tend", "gone\t\"/a\"\torder");
 
-        before.With([Result(A, new(["/a"], [Fault, TimeUp], false))], kept).Write(file);
+        before.With([Result(A, new(["/a"], [Fault, TimeUp], false))], r => r.Orders, kept).Write(file);
         Assert.Equal(["a\t\"/a\"\torder", "a\t\"/b\"\torder", "b\t\"/x\\ty\"\tend"], File.ReadLines(file).Skip(1));
 
-        OrderBaseline.Load(file).With([Result(A, new(["/a"], [], true))], new HashSet<string> { "a" }).Write(file);
+        StageBaseline.Load(file).With([Result(A, new(["/a"], [], true))], r => r.Orders, new HashSet<string> { "a" }).Write(file);
         Assert.False(File.Exists(file));
     }
 
     [Fact]
     public void AListKeepsTheKnownKindsOfAFileThatHangsNow()
     {
-        var file = Path.Combine(_made.Folder, OrderBaseline.FileName);
+        var file = Path.Combine(_made.Folder, StageBaseline.OrdersFile);
         var hang = Result(A, new([], [Fault with { Kind = "hang" }], false));
 
-        Known("a\t\"/a\"\torder").With([hang], new HashSet<string> { "a" }).Write(file);
+        Known("a\t\"/a\"\torder").With([hang], r => r.Orders, new HashSet<string> { "a" }).Write(file);
 
         Assert.Equal(["a\t\"/a\"\thang,order"], File.ReadLines(file).Skip(1));
-        Assert.Empty(OrderBaseline.Load(file).Compare("a", hang.Orders));
+        Assert.Empty(StageBaseline.Load(file).Compare("a", hang.Orders));
     }
 
     [Fact]
@@ -162,13 +162,13 @@ public sealed class OrderResultTests : IDisposable
         new(true, null, [TemporarySet.Json(TemporarySet.Volume), TemporarySet.Json(line)], [], true, 1,
             orders is null ? new() : new Dictionary<string, StageReading> { ["reread"] = new([.. orders.Judged.Select(HalfPairs.ToJson)], orders.Events, orders.IsWhole, default, 0) }));
 
-    private OrderResult Orders(OrderReading? orders) => Result(A, orders).Orders;
+    private StageResult Orders(OrderReading? orders) => Result(A, orders).Orders;
 
-    private OrderBaseline Known(params string[] lines)
+    private StageBaseline Known(params string[] lines)
     {
         var file = Path.Combine(_made.Folder, "known.tsv");
         File.WriteAllLines(file, lines);
-        return OrderBaseline.Load(file);
+        return StageBaseline.Load(file);
     }
 
     private sealed record OrderReading(string[] Judged, ReadEvent[] Events, bool IsWhole);

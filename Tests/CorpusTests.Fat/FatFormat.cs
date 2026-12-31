@@ -16,6 +16,10 @@ public sealed class FatFormat : FileSystemFormat<FatFileSystem>
     public override string Name => "fat";
 
     /// <inheritdoc />
+    // Both are the count of free clusters, which the table defines. The numbers are those of Linux, until Windows' are there.
+    public override SpaceRule SpaceOf(Statfs given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
+
+    /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>
     [
         new("past-end", "a read that begins after the end of a file throws, and does not give 0 bytes as other streams do", Defect: true),

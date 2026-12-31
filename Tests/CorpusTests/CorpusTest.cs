@@ -61,6 +61,20 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
         }
     }
 
+    /// <summary>
+    /// The reader gives the used and free space of the whole volume as the original driver did, but for the known failures. Skipped, with the
+    /// reason, where the driver's number is no clear answer or the disk is not sound.
+    /// </summary>
+    protected async Task JudgeSpace(string fixture)
+    {
+        var known = run.SpaceBaseline;
+        var result = await run.Result(fixture);
+        if (!CorpusRun<TFormat>.WritesBaseline)
+        {
+            result.Space.AssertMatches(known, fixture);
+        }
+    }
+
     /// <summary>Every file that a manifest of the set names is there.</summary>
     protected static void CheckSet()
     {

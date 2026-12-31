@@ -66,6 +66,36 @@ internal sealed class OtherOrders(Observation into)
     /// <summary>The samples to take while a file is read from front to back, or null for one that is read whole again.</summary>
     public static Samples? SamplesOf(string path, long size, JsonObject content) => size > WholeLimit ? new(path, size, content) : null;
 
+    /// <summary>Judges what the reader gave, without the objects that its API does not give and the kinds that are a gap.</summary>
+    public static StageResult ResultOf(IReadOnlyList<Gap> gaps, IReadOnlySet<string> hidden, bool canAsk, Answer answer)
+    {
+        if (!canAsk)
+        {
+            return StageResult.Nothing("the reader's API cannot be asked for it", true);
+        }
+
+        if (!answer.Opened)
+        {
+            // A hang there can be the machine's.
+            return StageResult.Nothing($"the reader did not open it: {answer.OpenError}", !answer.Events.Any(e => e.Operation == Observation.Mount));
+        }
+
+        if (answer.Stages.GetValueOrDefault(Operation) is not { } orders)
+        {
+            return StageResult.Nothing("the reading did not come to it", false);
+        }
+
+        var events = orders.Events.Where(e => !hidden.Contains(e.Path) && !gaps.Any(gap => gap.Field == e.Kind && (gap.Path is null || gap.Path == e.Path))).ToList();
+        var judged = orders.Said.Select(said => HalfPairs.FromJson<string>(said)).Where(path => !hidden.Contains(path)).ToHashSet(StringComparer.Ordinal);
+        var faults = events.Where(e => e.Kind is not (Slow or Stage.TimeUp)).GroupBy(e => e.Path, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => string.Join(',', g.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal)), StringComparer.Ordinal);
+        var why = orders.Events.FirstOrDefault(e => e.Kind == Stage.TimeUp) is { } end ? $"at {end.Path} {end.What}"
+            : !orders.IsWhole ? orders.Events.LastOrDefault() is { } last ? $"the files after {last.Path} were not read: {last.Kind}, {last.What}" : "it ended early"
+            : judged.Count == 0 && faults.Count == 0 ? "no file is right from front to back"
+            : null;
+        return new(why, judged, faults, orders.IsWhole, events) { Title = "other orders than front to back" };
+    }
+
     /// <summary>Adds a file whose content was right.</summary>
     /// <param name="path">Its path.</param>
     /// <param name="size">The size in the listing.</param>
