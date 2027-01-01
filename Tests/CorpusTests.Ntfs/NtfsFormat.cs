@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using DiscUtils.Ntfs;
 using DiscUtils.Ntfs.Internals;
 using DiscUtils.Streams;
@@ -18,7 +20,7 @@ namespace CorpusTests.Ntfs;
 /// NTFS. The times and attributes of an object are the file's own, from GetFileStandardInformation. Those of the common API are the folder
 /// entry's, and are compared with that. The named streams are compared by name, size, content and clusters.
 /// </summary>
-public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
+public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 {
     private const string Runs = "ntfs:runs";
 
@@ -65,6 +67,12 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         (0x40000, "ea"), (0x80000, "pinned"), (0x100000, "unpinned"), (0x400000, "recall_on_data_access"),
     ];
 
+    /// <summary>
+    /// The holes of the named streams that have any, by path and name, as the listing has them: a hint, as for the content of a file, since the
+    /// guide hashes a content without its holes.
+    /// </summary>
+    private static readonly ConditionalWeakTable<NtfsFileSystem, Dictionary<string, List<(long Offset, long Length)>>> HolesOfStreams = new();
+
     private static readonly Dictionary<uint, string> Tags = new()
     {
         [0xA0000003] = "mount_point",
@@ -88,13 +96,13 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         new("ntfs:path_raw", "it is the path in UTF-16; the path and, where it is no valid UTF-16, name_raw are compared"),
         new("the birth IDs of ntfs:object_id", "only the ID itself is compared: the three IDs of its birth are in an index that no API gives"),
         new("the place of ntfs:runs in the file", "the runs are compared as clusters on the disk alone: the API gives no place in the file, and no runs of a folder or of a folder's streams"),
-        new("the allocated size of ntfs:streams, and the content of a stream with holes", "name, size, clusters and all other content are compared: the reader's stream is hashed whole, holes and all"),
+        new("the allocated size of ntfs:streams", "no API gives it; name, size, clusters and content are compared"),
         new("ntfs:allocated", "no API gives the allocated size; the runs are compared"),
         new("ntfs:valid_length", "no API gives it for a path; the content behind it is compared"),
         new("ntfs:compression", "no API gives the algorithm; the attributes and the content are compared"),
         new("ntfs:case_sensitive", "no API gives the flag of a folder"),
         new("ntfs:content_through_reparse", "no API gives it apart from the content, which is compared"),
-        new("times and attributes of the common API", "GetLastWriteTimeUtc, GetAttributes and the others give those of the folder's entry, which can be old, where Windows gives the file's own. They are compared with the entry, as ntfs:index, and the file's own with GetFileStandardInformation", Defect: true),
+        new("times and attributes of the common API", "GetLastWriteTimeUtc, GetAttributes and the others give those of the folder's entry, which can be old, where Windows gives the file's own. They are compared with the entry, as ntfs:index, and the file's own with GetFileStandardInformation. A case about the file's own times or attributes is judged by the common API as well", Defect: true),
         new("ntfs:index size, allocated, ctime, ea_size and reparse_tag", "no API gives them of a folder's entry"),
         new("ntfs:index_after", "no API gives what a folder's entry says of a file"),
         new("ntfs:links", "no API gives all paths of a file; each path, the link count and the file's ID are compared"),
@@ -113,7 +121,65 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
 
     /// <inheritdoc />
-    public override Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume) => NoApi.ContainsKey(known.Id) ? Aside.NotTested : null;
+    // A case about the file's own times or attributes is judged by the common API too, which gives them for a path on Windows.
+    public override Aside? Beside(Fixture fixture, ExpectCase known, JsonObject? volume)
+    {
+        if (NoApi.ContainsKey(known.Id))
+        {
+            return Aside.NotTested;
+        }
+
+        if (volume is null || !IsAboutOwnInformation(fixture, known.Id))
+        {
+            return null;
+        }
+
+        var listed = fixture.Listing().Skip(1)
+            .Where(line => CanSee(line) && known.Paths.Any(path => Covers(path, (string)line["path"]!)))
+            .Select(AsAsked)
+            .ToList();
+        using var disks = FixtureDisks.Open(fixture);
+        using var fs = Opening(fixture, disks)();
+        var wrong = new List<(string Field, string What)>();
+        foreach (var line in listed)
+        {
+            var path = (string)line["path"]!;
+            var fsPath = path.Replace('/', Path.DirectorySeparatorChar);
+            try
+            {
+                var given = new JsonObject
+                {
+                    ["mtime"] = Observation.Time(fs.GetLastWriteTimeUtc(fsPath)),
+                    ["atime"] = Observation.Time(fs.GetLastAccessTimeUtc(fsPath)),
+                    ["btime"] = Observation.Time(fs.GetCreationTimeUtc(fsPath)),
+                    ["ntfs:attributes"] = WordsOf((uint)fs.GetAttributes(fsPath)),
+                };
+                foreach (var (field, value) in given)
+                {
+                    if (line[field] is { } right && !JsonNode.DeepEquals(right, value))
+                    {
+                        wrong.Add((field, $"{path}: the common API gives {field} {value?.ToJsonString()}, and has to give {right.ToJsonString()}"));
+                    }
+                }
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException)
+            {
+                wrong.Add(("errors", $"{path}: the common API throws {e.GetType().Name}: {e.Message}"));
+            }
+        }
+
+        return wrong.Count == 0 ? null : new(wrong[0].Field, string.Join("; ", wrong.Select(w => w.What)));
+    }
+
+    /// <summary>Whether what the case holds is about the times or attributes of the file, which the common API takes from the folder's entry.</summary>
+    private static bool IsAboutOwnInformation(Fixture fixture, string id) =>
+        fixture.Expect["cases"]!.AsArray().FirstOrDefault(entry => (string?)entry!["id"] == id)?["holds"] is JsonValue holds
+        && OwnInformation().Matches((string)holds!).Any(match => match.Groups[1].Value is not ("si.security_id" or "entry.ea_size"));
+
+    [GeneratedRegex(@"ntfs:((?:si|entry)\.\w+)")]
+    private static partial Regex OwnInformation();
+
+    private static bool Covers(string path, string other) => other == path || other.StartsWith(path.TrimEnd('/') + "/", StringComparison.Ordinal);
 
     /// <inheritdoc />
     // Windows does not open these to look, so that the listing has nothing of them.
@@ -173,7 +239,7 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
                     stream["runs"] = isFolder ? null : OnDisk(stream["runs"]);
                     if (stream["content"] is JsonObject content)
                     {
-                        stream["content"] = content["holes"] is JsonArray { Count: > 0 } ? null : content["sha256"]?.DeepClone();
+                        stream["content"] = content["sha256"]?.DeepClone();
                     }
                 }
             }
@@ -189,11 +255,13 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     protected override Func<NtfsFileSystem> Opening(Fixture fixture, FixtureDisks disks)
     {
         var volume = disks.Image.Content;
+        var holes = StreamHoles(fixture);
         return () =>
         {
             var fs = new NtfsFileSystem(volume);
             fs.NtfsOptions.HideHiddenFiles = false;
             fs.NtfsOptions.HideSystemFiles = false;
+            HolesOfStreams.AddOrUpdate(fs, holes);
             return fs;
         };
     }
@@ -265,7 +333,7 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             line[Runs] = Joined(fs.PathToClusters(fsPath).Select(run => (run.Offset, run.Count)));
         }
 
-        line[Streams] = StreamsOf(fs, fsPath, type);
+        line[Streams] = StreamsOf(fs, fsPath, (string)line["path"]!, type);
 
         // The upper bits of the ID are how often the record was used.
         var record = fs.GetMasterFileTable()[id & 0xffff_ffff_ffff];
@@ -275,21 +343,22 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     }
 
     /// <summary>The named streams by name: size, SHA-256 of the whole content and, of a file, the clusters. An error is the stream's value.</summary>
-    private static JsonObject StreamsOf(NtfsFileSystem fs, string fsPath, string type)
+    private static JsonObject StreamsOf(NtfsFileSystem fs, string fsPath, string path, string type)
     {
+        var holes = HolesOfStreams.TryGetValue(fs, out var known) ? known : [];
         var streams = new JsonObject();
         foreach (var name in fs.GetAlternateDataStreams(fsPath))
         {
-            var path = $"{fsPath}:{name}";
+            var streamPath = $"{fsPath}:{name}";
             try
             {
-                var stream = new JsonObject { ["size"] = fs.GetFileLength(path) };
-                using (var content = fs.OpenFile(path, FileMode.Open, FileAccess.Read))
+                var stream = new JsonObject { ["size"] = fs.GetFileLength(streamPath) };
+                using (var content = fs.OpenFile(streamPath, FileMode.Open, FileAccess.Read))
                 {
-                    stream["content"] = Convert.ToHexStringLower(SHA256.HashData(content));
+                    stream["content"] = holes.TryGetValue($"{path}:{name}", out var inStream) ? WithoutHoles(content, inStream) : Convert.ToHexStringLower(SHA256.HashData(content));
                 }
 
-                stream["runs"] = type == "file" ? Joined(fs.PathToClusters(path).Select(run => (run.Offset, run.Count))) : null;
+                stream["runs"] = type == "file" ? Joined(fs.PathToClusters(streamPath).Select(run => (run.Offset, run.Count))) : null;
                 streams[name] = stream;
             }
             catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
@@ -299,6 +368,50 @@ public sealed class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         return streams;
+    }
+
+    /// <summary>The holes of the named streams in the listing, by path and name.</summary>
+    private static Dictionary<string, List<(long Offset, long Length)>> StreamHoles(Fixture fixture)
+    {
+        var holes = new Dictionary<string, List<(long Offset, long Length)>>(StringComparer.Ordinal);
+        foreach (var line in fixture.Listing().Skip(1))
+        {
+            foreach (var (name, stream) in line[Streams] as JsonObject ?? [])
+            {
+                if (stream?["content"]?["holes"] is JsonArray { Count: > 0 } listed)
+                {
+                    holes[$"{line["path"]}:{name}"] = [.. listed.Select(hole => ((long)hole![0]!, (long)hole[1]!))];
+                }
+            }
+        }
+
+        return holes;
+    }
+
+    /// <summary>The SHA-256 of what lies outside the holes, as the guide hashes a content. A hole has to read as zeros.</summary>
+    private static string WithoutHoles(Stream content, List<(long Offset, long Length)> holes)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[1 << 16];
+        var at = 0L;
+        int read;
+        while ((read = content.Read(buffer)) > 0)
+        {
+            for (var i = 0; i < read; i++, at++)
+            {
+                var place = at;
+                if (!holes.Exists(hole => place >= hole.Offset && place < hole.Offset + hole.Length))
+                {
+                    hash.AppendData(buffer, i, 1);
+                }
+                else if (buffer[i] != 0)
+                {
+                    return $"not zero in a hole at {at}";
+                }
+            }
+        }
+
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     /// <summary>The runs that are on the disk, as first cluster and count, neighbours as one. The reader does not say where in the file they are.</summary>

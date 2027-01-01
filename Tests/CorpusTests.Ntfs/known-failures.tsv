@@ -8,12 +8,15 @@ ntfs-grd-name-018	-	wrong	atime,btime,content,count,ctime,extra,missing,mtime,nt
 ntfs-grd-name-018	NTFS-GRD-NAME-018	wrong	missing	lists the stored name colon/x as colon\x, with no error
 ntfs-val-compress-005	NTFS-VAL-COMPRESS-005	wrong	errors	IOException 'Decompression returned too little data' at a unit whose compressed data ends early, where the rest reads as zeros
 ntfs-val-info-003	NTFS-VAL-INFO-003	wrong	atime,btime,mtime,ntfs:index	a time that a DateTime cannot hold: gives 1601-01-01, and the common API 0001-01-01
+ntfs-val-info-004	NTFS-VAL-INFO-004	wrong	mtime	the common API gives the folder entry's time and attributes, which are old
 ntfs-val-lnx-names	NTFS-VAL-NAME-005	wrong	atime,btime,content,ctime,errors,mtime,ntfs:index,object,size	the separator \ in paths: the name a\b opens the file b of the folder a
 ntfs-val-lnx-names	NTFS-VAL-NAME-006	wrong	count,missing	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: three names are the same
 ntfs-val-lnx-reparse	NTFS-VAL-REPARSE-005	wrong	errors	reads the local data of a cloud file with no error, where Windows refuses to open it
-ntfs-val-srv-base	NTFS-VAL-INFO-005	wrong	ntfs:attributes,ntfs:index	drops the attribute bits above 0xFFFF: pinned and unpinned files are normal
+ntfs-val-srv-base	NTFS-VAL-INFO-002	wrong	mtime	the common API gives the folder entry's times, which are old
+ntfs-val-srv-base	NTFS-VAL-INFO-005	wrong	mtime,ntfs:attributes,ntfs:index	drops the attribute bits above 0xFFFF: pinned and unpinned files are normal; the common API gives the folder entry's times, which are old
 ntfs-val-srv-encrypted	-	wrong	errors	reads the encrypted bytes as the content, with no error
 ntfs-val-srv-encrypted	NTFS-VAL-DATA-012	wrong	errors	reads the encrypted bytes as the content, with no error
-ntfs-val-srv-encrypted	NTFS-VAL-DATA-013	wrong	errors	reads the encrypted bytes as the content, with no error
+ntfs-val-srv-encrypted	NTFS-VAL-DATA-013	wrong	errors,mtime	reads the encrypted bytes as the content, with no error; the common API gives the folder entry's times, which are old
 ntfs-val-srv-names	NTFS-VAL-NAME-004	wrong	atime,btime,content,ctime,extra,missing,mtime,ntfs:index,object	finds names without regard to case: of the folder that has Alpha.txt and alpha.txt, Alpha.txt opens alpha.txt
+ntfs-val-srv-names	NTFS-VAL-NAME-010	wrong	mtime	the common API gives the folder entry's times, which are old
 ntfs-val-srv-reparse	NTFS-VAL-REPARSE-007	wrong	ntfs:reparse	the data of a tag with a GUID is taken from the GUID on, for the length of the data alone: its last 16 bytes are lost
