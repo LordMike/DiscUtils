@@ -18,7 +18,9 @@ public sealed class Baseline
 
     private readonly Dictionary<string, Dictionary<string, string>> _failures;
 
-    private Baseline(Dictionary<string, Dictionary<string, string>> failures) => _failures = failures;
+    private readonly KnownReasons _reasons;
+
+    private Baseline(Dictionary<string, Dictionary<string, string>> failures, KnownReasons reasons) => (_failures, _reasons) = (failures, reasons);
 
     /// <summary>A case that is not as the list says. A verdict is followed by its kinds in brackets.</summary>
     /// <param name="Case">The case's ID.</param>
@@ -30,7 +32,7 @@ public sealed class Baseline
         public bool IsFixed => Now == "right";
     }
 
-    internal static Baseline Empty => new([]);
+    internal static Baseline Empty => new([], new());
 
     /// <summary>The fixtures that the list names.</summary>
     public IEnumerable<string> Fixtures => _failures.Keys;
@@ -79,16 +81,18 @@ public sealed class Baseline
     public static Baseline Load(string? file)
     {
         var failures = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        var reasons = new KnownReasons();
         foreach (var line in File.Exists(file) ? File.ReadLines(file) : [])
         {
             if (line.Length > 0 && line[0] != '#')
             {
                 var columns = line.Split('\t');
                 Cases(failures, columns[0]).Add(columns[1], Text(columns[2], columns[3]));
+                reasons.Take(columns, 4);
             }
         }
 
-        return new(failures);
+        return new(failures, reasons);
     }
 
     /// <summary>This list with the results of a run in it. The fixtures that did not run keep their lines when they are in <paramref name="kept" />.</summary>
@@ -104,7 +108,7 @@ public sealed class Baseline
             }
         }
 
-        return new(failures);
+        return new(failures, _reasons);
     }
 
     /// <summary>Writes the list, sorted.</summary>
@@ -113,7 +117,7 @@ public sealed class Baseline
         var lines = _failures.SelectMany(f => f.Value.Select(c => (Fixture: f.Key, Case: c.Key, Failure: c.Value)))
             .OrderBy(l => l.Fixture, StringComparer.Ordinal).ThenBy(l => l.Case, StringComparer.Ordinal)
             .Select(l => $"{l.Fixture}\t{l.Case}\t{l.Failure[..^1].Replace(" [", "\t")}");
-        File.WriteAllText(file, string.Join('\n', lines.Prepend(Header)) + "\n");
+        File.WriteAllText(file, _reasons.Text(Header, lines));
     }
 
     /// <summary>The cases of a fixture that are not as the list says: worse, of another kind, or right now.</summary>
