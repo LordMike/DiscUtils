@@ -28,11 +28,14 @@ internal sealed class KnownReasons
         }
     }
 
+    /// <summary>A row that changed before and was not reviewed keeps the mark of then.</summary>
+    private static string Marked(string before, string reason) => reason.Contains(" [before: ", StringComparison.Ordinal) ? reason : $"{reason} [before: {before}]";
+
     /// <summary>The header and the rows, with the reasons where there are any.</summary>
     public string Text(string header, IEnumerable<string> rows)
     {
         var lines = rows.Select(row => _byRow.TryGetValue(row, out var reason) ? $"{row}\t{reason}"
-            : _byPlace.TryGetValue(string.Join('\t', row.Split('\t').Take(Place)), out var old) ? $"{row}\t{old.Reason} [before: {old.Before}]"
+            : _byPlace.TryGetValue(string.Join('\t', row.Split('\t').Take(Place)), out var old) ? $"{row}\t{Marked(old.Before, old.Reason)}"
             : row).ToList();
         var title = lines.Exists(line => line.Count(c => c == '\t') > header.Count(c => c == '\t')) ? header + "\treason" : header;
         return string.Join('\n', lines.Prepend(title)) + "\n";

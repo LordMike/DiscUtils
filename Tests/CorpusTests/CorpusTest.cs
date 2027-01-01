@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Xunit;
@@ -51,7 +52,7 @@ public abstract class CorpusTest<TFormat>
     /// <summary>Whether the disk itself is a known hang, so that it cannot be opened.</summary>
     private protected static bool IsClosed(IReadOnlyList<KnownHang> hangs) => !KnownHangs.AreRun && hangs.Any(hang => hang.Path == Observation.VolumePath);
 
-    private protected static NotJudgedException SkipFor(IEnumerable<KnownHang> hangs, string cases = "") => new(HalfPairs.Escape(string.Join("; ", hangs) + cases));
+    private protected static NotJudgedException SkipFor(IEnumerable<KnownHang> hangs, string cases = "") => new(HalfSurrogates.Escape(string.Join("; ", hangs) + cases));
 }
 
 /// <summary>What the reader gives of a disk is what its listing says, with each file read from front to back.</summary>
@@ -67,7 +68,7 @@ public abstract class ReadingTest<TFormat>(ReadingRun<TFormat> run) : CorpusTest
     {
         var fixture = Set.Load(name);
         var hangs = Hangs.Of(name);
-        using var room = Room.For(fixture);
+        using var turn = LargeFixtures.Wait(fixture);
         var (answer, took, mostAllocated) = Read(fixture, hangs);
         var result = CorpusTests.Judge.Of(Format, fixture, answer);
         run.Add((result, took, mostAllocated));
@@ -79,7 +80,7 @@ public abstract class ReadingTest<TFormat>(ReadingRun<TFormat> run) : CorpusTest
         if (hangs.Count > 0)
         {
             var ended = hangs.Where(hang => !answer.LeftOut.Contains(hang.Path)).Select(hang => hang.Path).ToList();
-            Assert.True(ended.Count == 0, HalfPairs.Escape($"{name}: {(KnownHangs.AreRun ? "the reader ends now" : "the disk has no such object")}, so the line has to leave {KnownHangs.FileName}: {string.Join(", ", ended)}"));
+            Assert.True(ended.Count == 0, HalfSurrogates.Escape($"{name}: {(KnownHangs.AreRun ? "the reader ends now" : "the disk has no such object")}, so the line has to leave {KnownHangs.FileName}: {string.Join(", ", ended)}"));
             var open = result.Cases.Where(known => known.Verdict == Verdict.NotTested).Select(known => known.Case).ToList();
             throw SkipFor(hangs, open.Count == 0 ? "" : $". Not judged: {string.Join(", ", open)}");
         }
@@ -128,7 +129,7 @@ public abstract class OtherOrdersTest<TFormat>(OtherOrdersRun<TFormat> run) : Co
             throw new NotJudgedException("the reader's API cannot be asked for it");
         }
 
-        using var room = Room.For(fixture);
+        using var turn = LargeFixtures.Wait(fixture);
         var into = FixtureReader.Read(Format, fixture, hangs, (disks, into) =>
         {
             // This finds the files that are right.
@@ -163,7 +164,7 @@ public abstract class SpaceTest<TFormat>(SpaceRun<TFormat> run) : CorpusTest<TFo
             throw SkipFor(hangs);
         }
 
-        using var room = Room.For(fixture);
+        using var turn = LargeFixtures.Wait(fixture);
         var result = Space.ResultOf(Format, fixture, () =>
         {
             GivenNumbers? numbers = null;
@@ -197,7 +198,8 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
     }
 
     /// <summary>The lists name no fixture that is not in the set. Whether their other columns are current, the test of each fixture says.</summary>
-    protected static void CheckLists()
+    /// <param name="own">Further lists of the format, which <see cref="CheckOwnList" /> compares.</param>
+    protected static void CheckLists(params string[] own)
     {
         // Of a fixture whose files are missing the test of the set tells.
         var there = Set.Fixtures.Concat(Set.Missing.Select(m => m.Fixture)).ToHashSet(StringComparer.Ordinal);
@@ -208,11 +210,40 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
                 (PathBaseline.SpaceFile, file => PathBaseline.Load(file).Fixtures),
                 (KnownHangs.FileName, file => KnownHangs.Load(file).Fixtures),
             }
+            .Concat(own.Select(name => (List: name, Fixtures: (Func<string, IEnumerable<string>>)(file => OwnList(file).Keys))))
             .SelectMany(list => CorpusRun<TFormat, object>.ListFile(list.List) is { } file ? list.Fixtures(file).Select(name => (Name: name, list.List)) : [])
             .Where(line => !CorpusSet.IsNarrowed && !there.Contains(line.Name))
             .Select(line => $"{line.Name} in {line.List}").ToList();
         Assert.True(stale.Count == 0, Shown($"{stale.Count} fixtures of the lists are not in the set:", stale));
     }
+
+    /// <summary>
+    /// Compares what one more test of a format found with its own list of known failures, which has a fixture and what DiscUtils does in each row. The
+    /// list is written instead when the others are.
+    /// </summary>
+    /// <param name="name">The name of the list.</param>
+    /// <param name="found">What DiscUtils does wrong, by fixture.</param>
+    protected static void CheckOwnList(string name, IReadOnlyDictionary<string, string> found)
+    {
+        var file = CorpusRun<TFormat, object>.ListFile(name);
+        var known = OwnList(file);
+        if (!Compares)
+        {
+            using var locked = Baseline.LockForWriting(file);
+            var rows = found.Concat(known.Where(k => CorpusSet.IsNarrowed && !Set.Fixtures.Contains(k.Key))).OrderBy(f => f.Key, StringComparer.Ordinal);
+            File.WriteAllText(file!, string.Join('\n', rows.Select(f => $"{f.Key}\t{f.Value}").Prepend("# fixture\twhat DiscUtils does")) + "\n");
+            return;
+        }
+
+        var changed = found.Where(f => known.GetValueOrDefault(f.Key) != f.Value).Select(f => $"{f.Key}: {f.Value}   list: {known.GetValueOrDefault(f.Key) ?? "right"}")
+            .Concat(known.Where(k => Set.Fixtures.Contains(k.Key) && !found.ContainsKey(k.Key)).Select(k => $"{k.Key}: right   list: {k.Value}")).ToList();
+        Assert.True(changed.Count == 0, Shown($"{changed.Count} fixtures differ from {name}:", changed));
+    }
+
+    private static Dictionary<string, string> OwnList(string? file) => (File.Exists(file) ? File.ReadLines(file) : [])
+        .Where(line => line.Length > 0 && line[0] != '#')
+        .Select(line => line.Split('\t', 2))
+        .ToDictionary(columns => columns[0], columns => columns[1], StringComparer.Ordinal);
 
     /// <summary>Asks DiscUtils something of the disks of a fixture, with the time limit of the other tests.</summary>
     protected static void WithDisks(Fixture fixture, Action<FixtureDisks> ask) =>
@@ -234,7 +265,7 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
         List<string> Check(string name)
         {
             var fixture = set.Load(name);
-            using var room = Room.For(fixture);
+            using var turn = LargeFixtures.Wait(fixture);
             if (fixture.ReadListing() is var disk && DiskRange.IsDisk(disk[0]))
             {
                 return [.. WrongInOwn(fixture, disk)];
@@ -270,8 +301,10 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
 
         return wrong.Select(w => $"{fixture.Name} {w.Path}: {w.What}");
     }
+
     /// <summary>
-    /// The corrected listing with the errors of a reader that checks. Where a case has a second answer without its fault, and
+    /// The corrected listing with the errors of a reader that checks: on many a broken disk Linux does not notice the fault, and its listing alone
+    /// would be the answer of a reader that has to be wrong. Where a case has a second answer without its fault, and
     /// Linux gives that one, the listing has no error: it is then at the case's own paths, or where both answers have it.
     /// </summary>
     private static List<JsonObject> WithFaults(JsonObject expect, List<JsonObject> lines)

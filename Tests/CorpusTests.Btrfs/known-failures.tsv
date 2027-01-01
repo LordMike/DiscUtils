@@ -1,109 +1,109 @@
-# fixture	case	verdict	kinds
-btrfs-chk-chunk-013	BTRFS-CHK-CHUNK-013	wrong	open
-btrfs-chk-dir-016	BTRFS-CHK-DIR-016	wrong	open
-btrfs-chk-extent-017	BTRFS-CHK-EXTENT-017	wrong	open
-btrfs-chk-inode-016	BTRFS-CHK-INODE-016	wrong	open
-btrfs-chk-inode-019	BTRFS-CHK-INODE-019	wrong	open
-btrfs-chk-subvol-024	BTRFS-CHK-SUBVOL-024	wrong	open
-btrfs-chk-super-014	BTRFS-CHK-SUPER-014	wrong	open
-btrfs-dmg-compress-014	-	wrong	content
-btrfs-dmg-device-014	BTRFS-DMG-DEVICE-014	wrong	open
-btrfs-dmg-device-021	BTRFS-DMG-DEVICE-021	wrong	errors
-btrfs-dmg-dir-017	BTRFS-DMG-DIR-017	wrong	errors
-btrfs-dmg-raid-012	BTRFS-DMG-RAID-012	wrong	open
-btrfs-dmg-raid-013	BTRFS-DMG-RAID-013	wrong	open
-btrfs-dmg-raid-014	BTRFS-DMG-RAID-014	wrong	open
-btrfs-dmg-raid-015	BTRFS-DMG-RAID-015	wrong	open
-btrfs-dmg-super-017	BTRFS-DMG-SUPER-017	wrong	label
-btrfs-dmg-tree-012	BTRFS-DMG-TREE-012	wrong	errors
-btrfs-dmg-tree-013	BTRFS-DMG-TREE-013	wrong	errors
-btrfs-dmg-xattr-012	BTRFS-DMG-XATTR-012	wrong	open
-btrfs-grd-dir-020	BTRFS-GRD-DIR-020	wrong	extra,loop
-btrfs-val-chunk-002	BTRFS-VAL-CHUNK-002	wrong	content
-btrfs-val-chunk-003	BTRFS-VAL-CHUNK-003	wrong	open
-btrfs-val-chunk-007	BTRFS-VAL-CHUNK-007	wrong	errors
-btrfs-val-chunk-011	BTRFS-VAL-CHUNK-011	wrong	open
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-003	wrong	errors
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-004	wrong	errors
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-005	wrong	errors
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-006	wrong	errors
-btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-008	wrong	content
-btrfs-val-csum-002	BTRFS-VAL-CSUM-002	wrong	open
-btrfs-val-csum-003	BTRFS-VAL-CSUM-003	wrong	open
-btrfs-val-csum-004	BTRFS-VAL-CSUM-004	wrong	open
-btrfs-val-device-002	BTRFS-VAL-DEVICE-002	wrong	open
-btrfs-val-device-004	BTRFS-VAL-DEVICE-004	wrong	atime,content,missing,mtime
-btrfs-val-device-005	BTRFS-VAL-DEVICE-005	wrong	content
-btrfs-val-device-008	BTRFS-VAL-DEVICE-008	wrong	content
-btrfs-val-device-011	BTRFS-VAL-DEVICE-011	wrong	content
-btrfs-val-device-016	BTRFS-VAL-DEVICE-016	wrong	open
-btrfs-val-device-018	BTRFS-VAL-DEVICE-018	wrong	errors
-btrfs-val-device-019	BTRFS-VAL-DEVICE-019	wrong	content
-btrfs-val-files-plain	BTRFS-VAL-DIR-006	wrong	atime,btrfs:rdev,mode_octal,mtime,size,type
-btrfs-val-files-plain	BTRFS-VAL-DIR-009	wrong	errors
-btrfs-val-files-plain	BTRFS-VAL-EXTENT-006	wrong	errors
-btrfs-val-files-plain	BTRFS-VAL-EXTENT-007	wrong	errors
-btrfs-val-files-plain	BTRFS-VAL-EXTENT-008	wrong	errors
-btrfs-val-files-plain	BTRFS-VAL-EXTENT-011	wrong	content
-btrfs-val-files-plain	BTRFS-VAL-INODE-003	wrong	errors
-btrfs-val-files-plain	BTRFS-VAL-INODE-013	wrong	btrfs:rdev
-btrfs-val-files-plain	BTRFS-VAL-SYMLINK-001	wrong	atime,mode_octal,mtime,size,type
-btrfs-val-files-plain	BTRFS-VAL-SYMLINK-006	wrong	atime,mode_octal,mtime,size,type
-btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content
-btrfs-val-forms-edited	BTRFS-VAL-EXTENT-003	wrong	content
-btrfs-val-forms-edited	BTRFS-VAL-INODE-007	wrong	errors
-btrfs-val-large-items	BTRFS-VAL-SUPER-008	wrong	label
-btrfs-val-log-020	BTRFS-VAL-LOG-020	wrong	extra,missing,mtime
-btrfs-val-log-files	BTRFS-VAL-LOG-001	wrong	missing
-btrfs-val-log-files	BTRFS-VAL-LOG-009	wrong	content,mtime
-btrfs-val-log-files	BTRFS-VAL-LOG-010	wrong	mtime,size
-btrfs-val-log-files	BTRFS-VAL-LOG-011	wrong	content,mtime
-btrfs-val-log-files	BTRFS-VAL-LOG-012	wrong	atime,mode_octal,mtime,owner
-btrfs-val-log-files	BTRFS-VAL-LOG-022	wrong	missing
-btrfs-val-log-files	BTRFS-VAL-LOG-023	wrong	content,missing,mtime,size
-btrfs-val-log-large	BTRFS-VAL-LOG-002	wrong	extra,loop,missing
-btrfs-val-log-large	BTRFS-VAL-LOG-003	wrong	loop,missing
-btrfs-val-log-names	BTRFS-VAL-LOG-005	wrong	missing,mtime
-btrfs-val-log-names	BTRFS-VAL-LOG-007	wrong	missing,mtime,nlink,size
-btrfs-val-log-names	BTRFS-VAL-LOG-015	wrong	extra,missing,mtime
-btrfs-val-log-names	BTRFS-VAL-LOG-016	wrong	atime,content,mtime,nlink
-btrfs-val-log-names	BTRFS-VAL-LOG-017	wrong	extra,missing,mtime
-btrfs-val-log-names	BTRFS-VAL-LOG-018	wrong	extra,missing,mtime
-btrfs-val-log-names	BTRFS-VAL-LOG-019	wrong	extra,missing,mtime,nlink
-btrfs-val-log-names	BTRFS-VAL-LOG-021	wrong	missing,nlink
-btrfs-val-raid-001	BTRFS-VAL-RAID-001	wrong	content
-btrfs-val-raid-006	BTRFS-VAL-RAID-006	wrong	memory
-btrfs-val-raid-007	BTRFS-VAL-RAID-007	wrong	content
-btrfs-val-raid-008	BTRFS-VAL-RAID-008	wrong	open
-btrfs-val-raid-009	BTRFS-VAL-RAID-009	wrong	open
-btrfs-val-raid-010	BTRFS-VAL-RAID-010	wrong	open
-btrfs-val-raid-011	BTRFS-VAL-RAID-011	wrong	open
-btrfs-val-raid-016	BTRFS-VAL-RAID-016	wrong	open
-btrfs-val-raid-017	BTRFS-VAL-RAID-017	wrong	open
-btrfs-val-raid-018	BTRFS-VAL-RAID-018	wrong	open
-btrfs-val-raid-021	BTRFS-VAL-RAID-021	wrong	open
-btrfs-val-raid-022	BTRFS-VAL-RAID-022	wrong	content
-btrfs-val-raid0-files	BTRFS-VAL-CHUNK-009	wrong	open
-btrfs-val-raid0-files	BTRFS-VAL-DEVICE-001	wrong	open
-btrfs-val-raid0-files	BTRFS-VAL-RAID-003	wrong	open
-btrfs-val-raid0-one	BTRFS-VAL-RAID-004	wrong	errors
-btrfs-val-raid1-files	BTRFS-VAL-RAID-005	wrong	content
-btrfs-val-raid6-missing	BTRFS-VAL-RAID-019	wrong	open
-btrfs-val-raid6-three-missing	BTRFS-VAL-RAID-019	wrong	open
-btrfs-val-rootdir-lzo	BTRFS-VAL-COMPRESS-009	wrong	content
-btrfs-val-rootdir-lzo	BTRFS-VAL-SYMLINK-002	wrong	mode_octal,size,type
-btrfs-val-space-004	BTRFS-VAL-SPACE-004	wrong	errors
-btrfs-val-space-005	BTRFS-VAL-SPACE-005	wrong	errors
-btrfs-val-sprout-chain	BTRFS-VAL-DEVICE-013	wrong	errors
-btrfs-val-subvolumes-edited	BTRFS-VAL-SUBVOL-012	wrong	errors,extra,missing
-btrfs-val-subvolumes-edited	BTRFS-VAL-SUBVOL-018	wrong	extra,loop,missing
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-002	wrong	errors
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-003	wrong	content,size
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-004	wrong	extra,missing
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-005	wrong	extra,missing
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-007	wrong	content,errors,extra,missing,size
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-008	wrong	errors
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-009	wrong	content,extra
-btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-016	wrong	atime,extra,loop,missing,mtime
-btrfs-val-subvolumes-nested	BTRFS-VAL-XATTR-007	wrong	atime,btrfs:rdev,mode_octal,mtime,type
-btrfs-val-super-003	BTRFS-VAL-SUPER-003	wrong	errors
+# fixture	case	verdict	kinds	objects	reason
+btrfs-chk-chunk-013	BTRFS-CHK-CHUNK-013	wrong	open	1
+btrfs-chk-dir-016	BTRFS-CHK-DIR-016	wrong	open	1
+btrfs-chk-extent-017	BTRFS-CHK-EXTENT-017	wrong	open	1
+btrfs-chk-inode-016	BTRFS-CHK-INODE-016	wrong	open	1
+btrfs-chk-inode-019	BTRFS-CHK-INODE-019	wrong	open	1
+btrfs-chk-subvol-024	BTRFS-CHK-SUBVOL-024	wrong	open	1
+btrfs-chk-super-014	BTRFS-CHK-SUPER-014	wrong	open	1
+btrfs-dmg-compress-014	-	wrong	content	1
+btrfs-dmg-device-014	BTRFS-DMG-DEVICE-014	wrong	open	1
+btrfs-dmg-device-021	BTRFS-DMG-DEVICE-021	wrong	errors	1
+btrfs-dmg-dir-017	BTRFS-DMG-DIR-017	wrong	errors	1
+btrfs-dmg-raid-012	BTRFS-DMG-RAID-012	wrong	open	1
+btrfs-dmg-raid-013	BTRFS-DMG-RAID-013	wrong	open	1
+btrfs-dmg-raid-014	BTRFS-DMG-RAID-014	wrong	open	1
+btrfs-dmg-raid-015	BTRFS-DMG-RAID-015	wrong	open	1
+btrfs-dmg-super-017	BTRFS-DMG-SUPER-017	wrong	label	1
+btrfs-dmg-tree-012	BTRFS-DMG-TREE-012	wrong	errors	13
+btrfs-dmg-tree-013	BTRFS-DMG-TREE-013	wrong	errors	13
+btrfs-dmg-xattr-012	BTRFS-DMG-XATTR-012	wrong	open	1
+btrfs-grd-dir-020	BTRFS-GRD-DIR-020	wrong	extra,loop	1
+btrfs-val-chunk-002	BTRFS-VAL-CHUNK-002	wrong	content	1
+btrfs-val-chunk-003	BTRFS-VAL-CHUNK-003	wrong	open	1
+btrfs-val-chunk-007	BTRFS-VAL-CHUNK-007	wrong	errors	1
+btrfs-val-chunk-011	BTRFS-VAL-CHUNK-011	wrong	open	1
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-003	wrong	errors	2
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-004	wrong	errors	1
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-005	wrong	errors	1
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-006	wrong	errors	2
+btrfs-val-compressed-kinds	BTRFS-VAL-COMPRESS-008	wrong	content	4
+btrfs-val-csum-002	BTRFS-VAL-CSUM-002	wrong	open	1
+btrfs-val-csum-003	BTRFS-VAL-CSUM-003	wrong	open	1
+btrfs-val-csum-004	BTRFS-VAL-CSUM-004	wrong	open	1
+btrfs-val-device-002	BTRFS-VAL-DEVICE-002	wrong	open	1
+btrfs-val-device-004	BTRFS-VAL-DEVICE-004	wrong	atime,content,missing,mtime	5
+btrfs-val-device-005	BTRFS-VAL-DEVICE-005	wrong	content	1
+btrfs-val-device-008	BTRFS-VAL-DEVICE-008	wrong	content	1
+btrfs-val-device-011	BTRFS-VAL-DEVICE-011	wrong	content	2
+btrfs-val-device-016	BTRFS-VAL-DEVICE-016	wrong	open	1
+btrfs-val-device-018	BTRFS-VAL-DEVICE-018	wrong	errors	3
+btrfs-val-device-019	BTRFS-VAL-DEVICE-019	wrong	content	2
+btrfs-val-files-plain	BTRFS-VAL-DIR-006	wrong	atime,btrfs:rdev,mode_octal,mtime,size,type	3
+btrfs-val-files-plain	BTRFS-VAL-DIR-009	wrong	errors	1
+btrfs-val-files-plain	BTRFS-VAL-EXTENT-006	wrong	errors	1
+btrfs-val-files-plain	BTRFS-VAL-EXTENT-007	wrong	errors	1
+btrfs-val-files-plain	BTRFS-VAL-EXTENT-008	wrong	errors	2
+btrfs-val-files-plain	BTRFS-VAL-EXTENT-011	wrong	content	2
+btrfs-val-files-plain	BTRFS-VAL-INODE-003	wrong	errors	1
+btrfs-val-files-plain	BTRFS-VAL-INODE-013	wrong	btrfs:rdev	4
+btrfs-val-files-plain	BTRFS-VAL-SYMLINK-001	wrong	atime,mode_octal,mtime,size,type	1
+btrfs-val-files-plain	BTRFS-VAL-SYMLINK-006	wrong	atime,mode_octal,mtime,size,type	3
+btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content	1
+btrfs-val-forms-edited	BTRFS-VAL-EXTENT-003	wrong	content	1
+btrfs-val-forms-edited	BTRFS-VAL-INODE-007	wrong	errors	1
+btrfs-val-large-items	BTRFS-VAL-SUPER-008	wrong	label	1
+btrfs-val-log-020	BTRFS-VAL-LOG-020	wrong	extra,missing,mtime	3	the log tree is not replayed
+btrfs-val-log-files	BTRFS-VAL-LOG-001	wrong	missing	1
+btrfs-val-log-files	BTRFS-VAL-LOG-009	wrong	content,mtime	1
+btrfs-val-log-files	BTRFS-VAL-LOG-010	wrong	mtime,size	1
+btrfs-val-log-files	BTRFS-VAL-LOG-011	wrong	content,mtime	1
+btrfs-val-log-files	BTRFS-VAL-LOG-012	wrong	atime,mode_octal,mtime,owner	1
+btrfs-val-log-files	BTRFS-VAL-LOG-022	wrong	missing	1
+btrfs-val-log-files	BTRFS-VAL-LOG-023	wrong	content,missing,mtime,size	2
+btrfs-val-log-large	BTRFS-VAL-LOG-002	wrong	extra,loop,missing	12212
+btrfs-val-log-large	BTRFS-VAL-LOG-003	wrong	loop,missing	5
+btrfs-val-log-names	BTRFS-VAL-LOG-005	wrong	missing,mtime	3
+btrfs-val-log-names	BTRFS-VAL-LOG-007	wrong	missing,mtime,nlink,size	5
+btrfs-val-log-names	BTRFS-VAL-LOG-015	wrong	extra,missing,mtime	5
+btrfs-val-log-names	BTRFS-VAL-LOG-016	wrong	atime,content,mtime,nlink	3
+btrfs-val-log-names	BTRFS-VAL-LOG-017	wrong	extra,missing,mtime	4
+btrfs-val-log-names	BTRFS-VAL-LOG-018	wrong	extra,missing,mtime	3
+btrfs-val-log-names	BTRFS-VAL-LOG-019	wrong	extra,missing,mtime,nlink	14
+btrfs-val-log-names	BTRFS-VAL-LOG-021	wrong	missing,nlink	7
+btrfs-val-raid-001	BTRFS-VAL-RAID-001	wrong	content	1	each chunk is read from the first disk, also where its stripe names the other: the file is zeros
+btrfs-val-raid-006	BTRFS-VAL-RAID-006	wrong	memory	1
+btrfs-val-raid-007	BTRFS-VAL-RAID-007	wrong	content	1
+btrfs-val-raid-008	BTRFS-VAL-RAID-008	wrong	open	1
+btrfs-val-raid-009	BTRFS-VAL-RAID-009	wrong	open	1
+btrfs-val-raid-010	BTRFS-VAL-RAID-010	wrong	open	1
+btrfs-val-raid-011	BTRFS-VAL-RAID-011	wrong	open	1
+btrfs-val-raid-016	BTRFS-VAL-RAID-016	wrong	open	1
+btrfs-val-raid-017	BTRFS-VAL-RAID-017	wrong	open	1
+btrfs-val-raid-018	BTRFS-VAL-RAID-018	wrong	open	1
+btrfs-val-raid-021	BTRFS-VAL-RAID-021	wrong	open	1
+btrfs-val-raid-022	BTRFS-VAL-RAID-022	wrong	content	1
+btrfs-val-raid0-files	BTRFS-VAL-CHUNK-009	wrong	open	1	RAID0 is not supported
+btrfs-val-raid0-files	BTRFS-VAL-DEVICE-001	wrong	open	1	RAID0 is not supported
+btrfs-val-raid0-files	BTRFS-VAL-RAID-003	wrong	open	1	RAID0 is not supported
+btrfs-val-raid0-one	BTRFS-VAL-RAID-004	wrong	errors	2
+btrfs-val-raid1-files	BTRFS-VAL-RAID-005	wrong	content	1
+btrfs-val-raid6-missing	BTRFS-VAL-RAID-019	wrong	open	1
+btrfs-val-raid6-three-missing	BTRFS-VAL-RAID-019	wrong	open	1
+btrfs-val-rootdir-lzo	BTRFS-VAL-COMPRESS-009	wrong	content	1
+btrfs-val-rootdir-lzo	BTRFS-VAL-SYMLINK-002	wrong	mode_octal,size,type	1
+btrfs-val-space-004	BTRFS-VAL-SPACE-004	wrong	errors	2
+btrfs-val-space-005	BTRFS-VAL-SPACE-005	wrong	errors	2
+btrfs-val-sprout-chain	BTRFS-VAL-DEVICE-013	wrong	errors	4
+btrfs-val-subvolumes-edited	BTRFS-VAL-SUBVOL-012	wrong	errors,extra,missing	4
+btrfs-val-subvolumes-edited	BTRFS-VAL-SUBVOL-018	wrong	extra,loop,missing	63
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-002	wrong	errors	1
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-003	wrong	content,size	1	a file is looked up by its inode number without the subvolume: it is that of another one
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-004	wrong	extra,missing	5
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-005	wrong	extra,missing	8
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-007	wrong	content,errors,extra,missing,size	519
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-008	wrong	errors	1
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-009	wrong	content,extra	3
+btrfs-val-subvolumes-nested	BTRFS-VAL-SUBVOL-016	wrong	atime,extra,loop,missing,mtime	12138
+btrfs-val-subvolumes-nested	BTRFS-VAL-XATTR-007	wrong	atime,btrfs:rdev,mode_octal,mtime,type	2
+btrfs-val-super-003	BTRFS-VAL-SUPER-003	wrong	errors	1

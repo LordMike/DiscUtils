@@ -1,93 +1,93 @@
-# fixture	case	verdict	kinds
-iso9660-chk-eltorito-032	ISO9660-CHK-ELTORITO-032	wrong	boot
-iso9660-chk-rrattr-022	ISO9660-CHK-RRATTR-022	wrong	mode_octal,type
-iso9660-chk-zisofs-016	ISO9660-CHK-ZISOFS-016	wrong	errors,size
-iso9660-dmg-dir-022	ISO9660-DMG-DIR-022	wrong	missing
-iso9660-dmg-vd-031	ISO9660-DMG-VD-031	wrong	extra,missing
-iso9660-dmg-vd-032	ISO9660-DMG-VD-032	wrong	content,errors
-iso9660-grd-dir-016	ISO9660-GRD-DIR-016	wrong	count,errors
-iso9660-grd-dir-017	ISO9660-GRD-DIR-017	wrong	errors
-iso9660-grd-eltorito-030	ISO9660-GRD-ELTORITO-030	wrong	boot
-iso9660-grd-file-020	ISO9660-GRD-FILE-020	wrong	errors
-iso9660-grd-reloc-009	-	wrong	extra
-iso9660-grd-rrname-011	-	wrong	extra
-iso9660-grd-rrname-011	ISO9660-GRD-RRNAME-011	wrong	missing
-iso9660-grd-symlink-010	ISO9660-GRD-SYMLINK-010	wrong	errors
-iso9660-grd-zisofs-012	ISO9660-GRD-ZISOFS-012	wrong	content,size
-iso9660-grd-zisofs-013	ISO9660-GRD-ZISOFS-013	wrong	errors,size
-iso9660-grd-zisofs-014	-	wrong	content,size
-iso9660-grd-zisofs-014	ISO9660-GRD-ZISOFS-014	wrong	content,errors,size
-iso9660-grd-zisofs-015	ISO9660-GRD-ZISOFS-015	wrong	content,errors,size
-iso9660-val-blocks-512	ISO9660-VAL-ELTORITO-026	wrong	missing
-iso9660-val-blocks-512	ISO9660-VAL-VD-001	wrong	missing
-iso9660-val-boot-catalog-edited	ISO9660-VAL-ELTORITO-020	wrong	boot
-iso9660-val-boot-catalog-edited	ISO9660-VAL-ELTORITO-023	wrong	boot
-iso9660-val-interleave-001	ISO9660-VAL-INTERLEAVE-001	wrong	errors
-iso9660-val-interleave-004	ISO9660-VAL-INTERLEAVE-004	wrong	errors
-iso9660-val-joliet-010	ISO9660-VAL-JOLIET-010	wrong	extra,missing
-iso9660-val-joliet-versions	-	wrong	extra
-iso9660-val-joliet-versions	ISO9660-VAL-JOLIET-002	wrong	missing
-iso9660-val-plain-edited	ISO9660-VAL-DIR-010	wrong	missing
-iso9660-val-plain-edited	ISO9660-VAL-DIR-013	wrong	content,errors,size
-iso9660-val-plain-edited	ISO9660-VAL-DIR-014	wrong	content
-iso9660-val-plain-edited	ISO9660-VAL-FILE-017	wrong	content
-iso9660-val-plain-edited	ISO9660-VAL-FILE-018	wrong	content
-iso9660-val-plain-edited	ISO9660-VAL-PATHTABLE-005	wrong	content,errors,size
-iso9660-val-plain-edited	ISO9660-VAL-TIME-002	wrong	mtime
-iso9660-val-plain-long-names	ISO9660-VAL-ENHANCED-002	wrong	extra,missing
-iso9660-val-plain-long-names	ISO9660-VAL-NAME-008	wrong	extra,missing
-iso9660-val-plain-long-names	ISO9660-VAL-NAME-013	wrong	extra,missing
-iso9660-val-plain-names	ISO9660-VAL-NAME-012	wrong	size
-iso9660-val-plain-names	ISO9660-VAL-PATHTABLE-002	wrong	missing
-iso9660-val-rock-fields-edited	ISO9660-VAL-RRATTR-017	wrong	iso9660:rdev
-iso9660-val-rock-fields-edited	ISO9660-VAL-RRATTR-018	wrong	atime
-iso9660-val-rock-fields-edited	ISO9660-VAL-RRNAME-002	wrong	extra,missing
-iso9660-val-rock-fields-edited	ISO9660-VAL-RRNAME-010	wrong	extra,missing
-iso9660-val-rock-mkisofs	-	wrong	extra,iso9660:rdev
-iso9660-val-rock-mkisofs	ISO9660-VAL-RRATTR-008	wrong	iso9660:rdev
-iso9660-val-rock-mkisofs	ISO9660-VAL-RRATTR-016	wrong	iso9660:rdev
-iso9660-val-rock-names-cut	-	wrong	extra,missing
-iso9660-val-rock-names-cut	ISO9660-VAL-RRNAME-003	wrong	missing
-iso9660-val-rock-prefix-no-xa	ISO9660-VAL-SUSP-002	wrong	open
-iso9660-val-rock-relocated	ISO9660-VAL-RELOC-003	wrong	extra
-iso9660-val-rock-relocated-root	ISO9660-VAL-RELOC-004	wrong	extra
-iso9660-val-rock-relocated-same	-	wrong	extra
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRATTR-007	wrong	mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRATTR-009	wrong	mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRNAME-005	wrong	missing
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-001	wrong	extra,missing,mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-007	wrong	mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-008	wrong	mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-009	wrong	mode_octal,type
-iso9660-val-rock-ridge-joliet	ISO9660-VAL-VD-002	wrong	extra,missing,mode_octal,type
-iso9660-val-rock-version-1-12	ISO9660-VAL-RRATTR-002	wrong	open
-iso9660-val-rock-version-1-12	ISO9660-VAL-RRATTR-016	wrong	open
-iso9660-val-rock-version-1-12	ISO9660-VAL-RRNAME-007	wrong	open
-iso9660-val-rock-version-1-12	ISO9660-VAL-SUSP-003	wrong	open
-iso9660-val-rock-xa	ISO9660-VAL-SUSP-002	wrong	atime,extra,missing
-iso9660-val-rrattr-028	ISO9660-VAL-RRATTR-028	wrong	mode_octal,owner
-iso9660-val-rrattr-029	ISO9660-VAL-RRATTR-029	wrong	errors
-iso9660-val-sections-small	-	wrong	size
-iso9660-val-susp-foreign-first	ISO9660-VAL-SUSP-004	wrong	open
-iso9660-val-susp-foreign-first	ISO9660-VAL-SUSP-019	wrong	open
-iso9660-val-susp-two-extensions	ISO9660-VAL-SUSP-004	wrong	open
-iso9660-val-vd-003	ISO9660-VAL-VD-003	wrong	extra,missing
-iso9660-val-vd-004	ISO9660-VAL-VD-004	wrong	extra,missing
-iso9660-val-volume-dates	ISO9660-VAL-VD-017	wrong	label
-iso9660-val-volume-dates	ISO9660-VAL-VD-022	wrong	label
-iso9660-val-volume-dates	ISO9660-VAL-VD-023	wrong	label
-iso9660-val-zisofs-019	-	wrong	content,size
-iso9660-val-zisofs-019	ISO9660-VAL-ZISOFS-019	wrong	content,size
-iso9660-val-zisofs-huge	ISO9660-VAL-ZISOFS-007	wrong	content,size
-iso9660-val-zisofs-huge	ISO9660-VAL-ZISOFS-011	wrong	content,size
-iso9660-val-zisofs-v1	-	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-001	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-002	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-003	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-004	wrong	size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-008	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-017	wrong	content,size
-iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-018	wrong	content,size
-iso9660-val-zisofs-v2	-	wrong	content,size
-iso9660-val-zisofs-v2	ISO9660-VAL-ZISOFS-006	wrong	content,size
-iso9660-val-zisofs-v2	ISO9660-VAL-ZISOFS-009	wrong	content,size
+# fixture	case	verdict	kinds	objects	reason
+iso9660-chk-eltorito-032	ISO9660-CHK-ELTORITO-032	wrong	boot	1
+iso9660-chk-rrattr-022	ISO9660-CHK-RRATTR-022	wrong	mode_octal,type	1
+iso9660-chk-zisofs-016	ISO9660-CHK-ZISOFS-016	wrong	errors,size	1
+iso9660-dmg-dir-022	ISO9660-DMG-DIR-022	wrong	missing	13
+iso9660-dmg-vd-031	ISO9660-DMG-VD-031	wrong	extra,missing	4
+iso9660-dmg-vd-032	ISO9660-DMG-VD-032	wrong	content,errors	1
+iso9660-grd-dir-016	ISO9660-GRD-DIR-016	wrong	count,errors	1
+iso9660-grd-dir-017	ISO9660-GRD-DIR-017	wrong	errors	1
+iso9660-grd-eltorito-030	ISO9660-GRD-ELTORITO-030	wrong	boot	1
+iso9660-grd-file-020	ISO9660-GRD-FILE-020	wrong	errors	1
+iso9660-grd-reloc-009	-	wrong	extra	3
+iso9660-grd-rrname-011	-	wrong	extra	1
+iso9660-grd-rrname-011	ISO9660-GRD-RRNAME-011	wrong	missing	1
+iso9660-grd-symlink-010	ISO9660-GRD-SYMLINK-010	wrong	errors	1
+iso9660-grd-zisofs-012	ISO9660-GRD-ZISOFS-012	wrong	content,size	1
+iso9660-grd-zisofs-013	ISO9660-GRD-ZISOFS-013	wrong	errors,size	1
+iso9660-grd-zisofs-014	-	wrong	content,size	1
+iso9660-grd-zisofs-014	ISO9660-GRD-ZISOFS-014	wrong	content,errors,size	1
+iso9660-grd-zisofs-015	ISO9660-GRD-ZISOFS-015	wrong	content,errors,size	1
+iso9660-val-blocks-512	ISO9660-VAL-ELTORITO-026	wrong	missing	5
+iso9660-val-blocks-512	ISO9660-VAL-VD-001	wrong	missing	1
+iso9660-val-boot-catalog-edited	ISO9660-VAL-ELTORITO-020	wrong	boot	1
+iso9660-val-boot-catalog-edited	ISO9660-VAL-ELTORITO-023	wrong	boot	1
+iso9660-val-interleave-001	ISO9660-VAL-INTERLEAVE-001	wrong	errors	1	interleaved files are not supported
+iso9660-val-interleave-004	ISO9660-VAL-INTERLEAVE-004	wrong	errors	1
+iso9660-val-joliet-010	ISO9660-VAL-JOLIET-010	wrong	extra,missing	2
+iso9660-val-joliet-versions	-	wrong	extra	1
+iso9660-val-joliet-versions	ISO9660-VAL-JOLIET-002	wrong	missing	1
+iso9660-val-plain-edited	ISO9660-VAL-DIR-010	wrong	missing	1
+iso9660-val-plain-edited	ISO9660-VAL-DIR-013	wrong	content,errors,size	3
+iso9660-val-plain-edited	ISO9660-VAL-DIR-014	wrong	content	1
+iso9660-val-plain-edited	ISO9660-VAL-FILE-017	wrong	content	1
+iso9660-val-plain-edited	ISO9660-VAL-FILE-018	wrong	content	1
+iso9660-val-plain-edited	ISO9660-VAL-PATHTABLE-005	wrong	content,errors,size	3
+iso9660-val-plain-edited	ISO9660-VAL-TIME-002	wrong	mtime	1
+iso9660-val-plain-long-names	ISO9660-VAL-ENHANCED-002	wrong	extra,missing	5
+iso9660-val-plain-long-names	ISO9660-VAL-NAME-008	wrong	extra,missing	5
+iso9660-val-plain-long-names	ISO9660-VAL-NAME-013	wrong	extra,missing	5
+iso9660-val-plain-names	ISO9660-VAL-NAME-012	wrong	size	1
+iso9660-val-plain-names	ISO9660-VAL-PATHTABLE-002	wrong	missing	1
+iso9660-val-rock-fields-edited	ISO9660-VAL-RRATTR-017	wrong	iso9660:rdev	1
+iso9660-val-rock-fields-edited	ISO9660-VAL-RRATTR-018	wrong	atime	1
+iso9660-val-rock-fields-edited	ISO9660-VAL-RRNAME-002	wrong	extra,missing	2
+iso9660-val-rock-fields-edited	ISO9660-VAL-RRNAME-010	wrong	extra,missing	2
+iso9660-val-rock-mkisofs	-	wrong	extra,iso9660:rdev	2
+iso9660-val-rock-mkisofs	ISO9660-VAL-RRATTR-008	wrong	iso9660:rdev	1
+iso9660-val-rock-mkisofs	ISO9660-VAL-RRATTR-016	wrong	iso9660:rdev	1
+iso9660-val-rock-names-cut	-	wrong	extra,missing	3
+iso9660-val-rock-names-cut	ISO9660-VAL-RRNAME-003	wrong	missing	1
+iso9660-val-rock-prefix-no-xa	ISO9660-VAL-SUSP-002	wrong	open	1
+iso9660-val-rock-relocated	ISO9660-VAL-RELOC-003	wrong	extra	4
+iso9660-val-rock-relocated-root	ISO9660-VAL-RELOC-004	wrong	extra	2
+iso9660-val-rock-relocated-same	-	wrong	extra	11
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRATTR-007	wrong	mode_octal,type	1	empty files, links and devices at one place are taken for one object
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRATTR-009	wrong	mode_octal,type	1	empty files, links and devices at one place are taken for one object
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-RRNAME-005	wrong	missing	1
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-001	wrong	extra,missing,mode_octal,type	48
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-007	wrong	mode_octal,type	1	empty files, links and devices at one place are taken for one object
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-008	wrong	mode_octal,type	1	empty files, links and devices at one place are taken for one object
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-SUSP-009	wrong	mode_octal,type	1	empty files, links and devices at one place are taken for one object
+iso9660-val-rock-ridge-joliet	ISO9660-VAL-VD-002	wrong	extra,missing,mode_octal,type	48
+iso9660-val-rock-version-1-12	ISO9660-VAL-RRATTR-002	wrong	open	1
+iso9660-val-rock-version-1-12	ISO9660-VAL-RRATTR-016	wrong	open	1
+iso9660-val-rock-version-1-12	ISO9660-VAL-RRNAME-007	wrong	open	1
+iso9660-val-rock-version-1-12	ISO9660-VAL-SUSP-003	wrong	open	1
+iso9660-val-rock-xa	ISO9660-VAL-SUSP-002	wrong	atime,extra,missing	7
+iso9660-val-rrattr-028	ISO9660-VAL-RRATTR-028	wrong	mode_octal,owner	1
+iso9660-val-rrattr-029	ISO9660-VAL-RRATTR-029	wrong	errors	1
+iso9660-val-sections-small	-	wrong	size	1
+iso9660-val-susp-foreign-first	ISO9660-VAL-SUSP-004	wrong	open	1
+iso9660-val-susp-foreign-first	ISO9660-VAL-SUSP-019	wrong	open	1
+iso9660-val-susp-two-extensions	ISO9660-VAL-SUSP-004	wrong	open	1
+iso9660-val-vd-003	ISO9660-VAL-VD-003	wrong	extra,missing	2
+iso9660-val-vd-004	ISO9660-VAL-VD-004	wrong	extra,missing	6	any supplementary volume descriptor is taken for Joliet, and the names for UCS-2
+iso9660-val-volume-dates	ISO9660-VAL-VD-017	wrong	label	1
+iso9660-val-volume-dates	ISO9660-VAL-VD-022	wrong	label	1
+iso9660-val-volume-dates	ISO9660-VAL-VD-023	wrong	label	1
+iso9660-val-zisofs-019	-	wrong	content,size	1
+iso9660-val-zisofs-019	ISO9660-VAL-ZISOFS-019	wrong	content,size	1
+iso9660-val-zisofs-huge	ISO9660-VAL-ZISOFS-007	wrong	content,size	1
+iso9660-val-zisofs-huge	ISO9660-VAL-ZISOFS-011	wrong	content,size	1
+iso9660-val-zisofs-v1	-	wrong	content,size	2
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-001	wrong	content,size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-002	wrong	content,size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-003	wrong	content,size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-004	wrong	size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-008	wrong	content,size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-017	wrong	content,size	1
+iso9660-val-zisofs-v1	ISO9660-VAL-ZISOFS-018	wrong	content,size	1
+iso9660-val-zisofs-v2	-	wrong	content,size	3
+iso9660-val-zisofs-v2	ISO9660-VAL-ZISOFS-006	wrong	content,size	1
+iso9660-val-zisofs-v2	ISO9660-VAL-ZISOFS-009	wrong	content,size	1

@@ -1,0 +1,8 @@
+# fixture	what DiscUtils does
+partitions-val-apm-block-2048	apm is not among []
+partitions-val-apm-block-4096	apm is not among []
+partitions-val-mbr-010	IOException: Invalid extended partition sector
+partitions-val-mbr-038	mbr is not among []
+partitions-val-mbr-039	mbr is not among []
+partitions-val-mbr-043	IOException: Invalid extended partition sector
+partitions-val-mixed-hybrid-ee-last	gpt is not among [mbr]

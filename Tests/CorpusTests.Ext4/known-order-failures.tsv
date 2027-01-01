@@ -1,4 +1,4 @@
-# fixture	path	kinds
+# fixture	path	kinds	reason
 ext4-chk-extent-034	"/cases/EXT4-CSUM-015/subject"	order
 ext4-chk-extent-034	"/cases/EXT4-EXTENTS-003/subject"	order
 ext4-chk-extent-034	"/cases/EXT4-EXTENTS-004/subject"	order
@@ -31,11 +31,11 @@ ext4-grd-dir-020	"/cases/EXT4-EXTENTS-012/subject"	order
 ext4-grd-htree-028	"/cases/EXT4-EXTENTS-012/subject"	order
 ext4-grd-journal-065	"/cases/EXT4-EXTENTS-012/subject"	order
 ext4-grd-verity-018	"/cases/EXT4-VERITY-018/subject"	order
-ext4-val-4k-default	"/cases/EXT4-CSUM-015/subject"	order
-ext4-val-4k-default	"/cases/EXT4-EXTENTS-003/subject"	order
-ext4-val-4k-default	"/cases/EXT4-EXTENTS-004/subject"	order
-ext4-val-4k-default	"/cases/EXT4-EXTENTS-035/subject"	order
-ext4-val-4k-default	"/cases/EXT4-SPARSE-013/subject"	order
+ext4-val-4k-default	"/cases/EXT4-CSUM-015/subject"	order	throws for a negative count when a read begins inside the first block of a hole behind an extent
+ext4-val-4k-default	"/cases/EXT4-EXTENTS-003/subject"	order	throws for a negative count when a read begins inside the first block of a hole behind an extent
+ext4-val-4k-default	"/cases/EXT4-EXTENTS-004/subject"	order	throws for a negative count when a read begins inside the first block of a hole behind an extent
+ext4-val-4k-default	"/cases/EXT4-EXTENTS-035/subject"	order	throws for a negative count when a read begins inside the first block of a hole behind an extent
+ext4-val-4k-default	"/cases/EXT4-SPARSE-013/subject"	order	throws for a negative count when a read begins inside the first block of a hole behind an extent
 ext4-val-4k-extent-tail-root	"/cases/EXT4-EXTENTS-033/subject"	order
 ext4-val-4k-extent-tail-root	"/cases/EXT4-EXTENTS-033/variant-eh-max-339"	order
 ext4-val-4k-extent-tail-root	"/cases/EXT4-EXTENTS-040/subject"	order

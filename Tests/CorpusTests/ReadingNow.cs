@@ -52,7 +52,7 @@ internal sealed class ReadingNow : IDisposable
     }
 
     /// <summary>Says what is done next. The line is with the system when this returns.</summary>
-    public void Is(string operation, string path) => Write($"{_fixture} {operation} {HalfPairs.Escape(path)}");
+    public void Is(string operation, string path) => Write($"{_fixture} {operation} {HalfSurrogates.Escape(path)}");
 
     /// <summary>Gives the line back.</summary>
     public void Dispose()

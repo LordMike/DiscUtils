@@ -1,8 +1,8 @@
-# fixture	case	verdict	kinds	reason
-vhdx-chk-bat-020	VHDX-CHK-BAT-020	wrong	errors	a block whose state is unknown is read as zeros
-vhdx-chk-header-005	VHDX-CHK-HEADER-005	wrong	open	the version in the header is not checked
-vhdx-chk-log-028	VHDX-CHK-LOG-028	wrong	open	the log version in the header is not checked
-vhdx-chk-metadata-006	VHDX-CHK-METADATA-006	wrong	open	a required metadata item that is unknown is not refused
-vhdx-dmg-region-001	VHDX-DMG-REGION-001	wrong	open	only the first region table is read, also when it is damaged
-vhdx-val-log-003	VHDX-VAL-LOG-003	wrong	content	the replay also uses log entries before the tail that the newest one gives
-vhdx-val-parent-018	VHDX-VAL-PARENT-018	wrong	open	of a parent locator key that is there twice the later value is used
+# fixture	case	verdict	kinds	objects	reason
+vhdx-chk-bat-020	VHDX-CHK-BAT-020	wrong	errors	1	a block whose state is unknown is read as zeros
+vhdx-chk-header-005	VHDX-CHK-HEADER-005	wrong	open	1	the version in the header is not checked
+vhdx-chk-log-028	VHDX-CHK-LOG-028	wrong	open	1	the log version in the header is not checked
+vhdx-chk-metadata-006	VHDX-CHK-METADATA-006	wrong	open	1	a required metadata item that is unknown is not refused
+vhdx-dmg-region-001	VHDX-DMG-REGION-001	wrong	open	1	only the first region table is read, also when it is damaged
+vhdx-val-log-003	VHDX-VAL-LOG-003	wrong	content	1	the replay also uses log entries before the tail that the newest one gives
+vhdx-val-parent-018	VHDX-VAL-PARENT-018	wrong	open	1	of a parent locator key that is there twice the later value is used

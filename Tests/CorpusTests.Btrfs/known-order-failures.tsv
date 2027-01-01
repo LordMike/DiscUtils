@@ -1,5 +1,5 @@
-# fixture	path	kinds
-btrfs-val-compress-012	"/cases/BTRFS-COMP-012/f"	order
+# fixture	path	kinds	reason
+btrfs-val-compress-012	"/cases/BTRFS-COMP-012/f"	order	the stream of a compressed extent cannot seek back
 btrfs-val-compressed-kinds	"/cases/BTRFS-COMP-001/f"	order
 btrfs-val-compressed-kinds	"/cases/BTRFS-COMP-001/g"	order
 btrfs-val-compressed-kinds	"/cases/BTRFS-COMP-005/f"	order

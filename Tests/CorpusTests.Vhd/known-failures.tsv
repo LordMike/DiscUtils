@@ -1,8 +1,8 @@
-# fixture	case	verdict	kinds	reason
-vhd-chk-footer-006	VHD-CHK-FOOTER-006	wrong	open	the disk type is not checked: any type that is not fixed is read as dynamic
-vhd-dmg-bat-024	VHD-DMG-BAT-024	wrong	errors	the block table is not checked: an entry that points into the metadata gives the metadata as data
-vhd-dmg-footer-008	VHD-DMG-FOOTER-008	wrong	open	the geometry of the zeroed footer at the end throws before the copy at the start is tried
-vhd-dmg-split-002	VHD-DMG-SPLIT-002	wrong	errors	only the named file of a split disk is opened
-vhd-grd-parent-015	VHD-GRD-PARENT-015	wrong	memory	two disks that name each other as parent are opened in turns for ever, until the memory limit ends it
-vhd-val-parent-025	VHD-VAL-PARENT-025	wrong	open	the closing NUL of a parent path stays in the path
-vhd-val-split-001	VHD-VAL-SPLIT-001	wrong	errors	only the named file of a split disk is opened
+# fixture	case	verdict	kinds	objects	reason
+vhd-chk-footer-006	VHD-CHK-FOOTER-006	wrong	open	1	the disk type is not checked: any type that is not fixed is read as dynamic
+vhd-dmg-bat-024	VHD-DMG-BAT-024	wrong	errors	1	the block table is not checked: an entry that points into the metadata gives the metadata as data
+vhd-dmg-footer-008	VHD-DMG-FOOTER-008	wrong	open	1	the geometry of the zeroed footer at the end throws before the copy at the start is tried
+vhd-dmg-split-002	VHD-DMG-SPLIT-002	wrong	errors	2	only the named file of a split disk is opened
+vhd-grd-parent-015	VHD-GRD-PARENT-015	wrong	memory	1	two disks that name each other as parent are opened in turns for ever, until the memory limit ends it
+vhd-val-parent-025	VHD-VAL-PARENT-025	wrong	open	1	the closing NUL of a parent path stays in the path
+vhd-val-split-001	VHD-VAL-SPLIT-001	wrong	errors	5	only the named file of a split disk is opened

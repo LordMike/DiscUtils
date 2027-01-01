@@ -1,250 +1,250 @@
-# fixture	case	verdict	kinds
-ext4-chk-crypt-027	-	wrong	errors,extra,loop,missing
-ext4-chk-crypt-027	EXT4-CHK-CRYPT-027	wrong	missing
-ext4-chk-crypt-031	-	wrong	errors,extra,loop,missing
-ext4-chk-crypt-031	EXT4-CHK-CRYPT-031	wrong	missing
-ext4-chk-csum-015	EXT4-CHK-CSUM-015	wrong	atime,mode_octal,mtime,object,size,type
-ext4-chk-csum-017	-	wrong	atime,mode_octal,mtime,object,size,type
-ext4-chk-dir-022	-	wrong	errors
-ext4-chk-extent-034	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-chk-fastcommit-041	-	wrong	mtime,nlink
-ext4-chk-fastcommit-041	EXT4-CHK-FASTCOMMIT-041	wrong	missing
-ext4-chk-fastcommit-043	EXT4-CHK-FASTCOMMIT-043	wrong	open
-ext4-chk-htree-027	-	wrong	errors
-ext4-chk-inode-031	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,type
-ext4-chk-inode-031	EXT4-CHK-INODE-031	wrong	errors
-ext4-chk-journal-058	EXT4-CHK-JOURNAL-058	wrong	label
-ext4-chk-journal-079	EXT4-CHK-JOURNAL-079	wrong	content
-ext4-chk-journal-080	EXT4-CHK-JOURNAL-080	wrong	content
-ext4-chk-journal-081	EXT4-CHK-JOURNAL-081	wrong	content
-ext4-chk-journal-082	EXT4-CHK-JOURNAL-082	wrong	content
-ext4-chk-super-022	EXT4-CHK-SUPER-022	wrong	open
-ext4-chk-super-025	EXT4-CHK-SUPER-025	wrong	open
-ext4-chk-xattr-030	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-chk-xattr-040	EXT4-CHK-XATTR-040	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-dmg-fastcommit-018	EXT4-DMG-FASTCOMMIT-018	wrong	missing,mtime,nlink
-ext4-dmg-fastcommit-028	EXT4-DMG-FASTCOMMIT-028	wrong	nlink
-ext4-dmg-link-003	-	wrong	errors
-ext4-dmg-link-003	EXT4-DMG-LINK-003	wrong	errors,limit
-ext4-dmg-link-007	EXT4-DMG-LINK-007	wrong	errors
-ext4-grd-dir-020	EXT4-GRD-DIR-020	wrong	errors
-ext4-grd-extent-028	EXT4-GRD-EXTENT-028	wrong	errors
-ext4-grd-inode-032	EXT4-GRD-INODE-032	wrong	errors
-ext4-grd-link-006	EXT4-GRD-LINK-006	wrong	errors,extra,loop
-ext4-grd-symlink-018	-	wrong	errors
-ext4-val-1k-blockmap-64bit	EXT4-VAL-BLOCKMAP-007	wrong	errors
-ext4-val-1k-blockmap-max	EXT4-VAL-BLOCKMAP-005	wrong	errors
-ext4-val-1k-blockmap-max	EXT4-VAL-INODE-001	wrong	errors
-ext4-val-1k-journal-dev-dirty-wrap	EXT4-VAL-JOURNAL-049	wrong	missing,mtime
-ext4-val-1k-journal-dev-dirty-wrap	EXT4-VAL-JOURNAL-050	wrong	missing,mtime
-ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-010	wrong	content
-ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-039	wrong	content
-ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-040	wrong	content
-ext4-val-1k-tree-shapes	-	wrong	errors
-ext4-val-1k-tree-shapes	EXT4-VAL-INODE-022	wrong	errors
-ext4-val-4k-blockmap	-	wrong	errors
-ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-002	wrong	errors
-ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-004	wrong	errors
-ext4-val-4k-blockmap	EXT4-VAL-SYMLINK-004	wrong	errors
-ext4-val-4k-blockmap-max-size	EXT4-VAL-BLOCKMAP-005	wrong	errors
-ext4-val-4k-casefold	-	wrong	name
-ext4-val-4k-casefold-crypt-wide	EXT4-VAL-CRYPT-024	wrong	missing
-ext4-val-4k-casefold-crypt-wide-unlocked	-	wrong	extra,missing
-ext4-val-4k-casefold-crypt-wide-unlocked	EXT4-VAL-CRYPT-024	wrong	missing
-ext4-val-4k-casefold-htree	EXT4-VAL-CASEFOLD-011	wrong	name
-ext4-val-4k-convert-features-off	EXT4-VAL-DIR-002	wrong	errors
-ext4-val-4k-default	EXT4-VAL-CSUM-004	wrong	atime,errors,mtime
-ext4-val-4k-default	EXT4-VAL-DIR-004	wrong	atime,mode_octal,mtime,object,size,type
-ext4-val-4k-default	EXT4-VAL-EXTENT-002	wrong	content,errors
-ext4-val-4k-default	EXT4-VAL-EXTENT-003	wrong	errors
-ext4-val-4k-default	EXT4-VAL-EXTENT-004	wrong	errors
-ext4-val-4k-default	EXT4-VAL-EXTENT-009	wrong	content
-ext4-val-4k-default	EXT4-VAL-EXTENT-019	wrong	content
-ext4-val-4k-default	EXT4-VAL-EXTENT-020	wrong	content
-ext4-val-4k-default	EXT4-VAL-GROUP-019	wrong	atime,errors,mtime
-ext4-val-4k-default	EXT4-VAL-GROUP-020	wrong	atime,errors,mtime
-ext4-val-4k-default	EXT4-VAL-JOURNAL-006	wrong	atime,errors,mtime
-ext4-val-4k-default	EXT4-VAL-NAME-003	wrong	name
-ext4-val-4k-default	EXT4-VAL-NAME-005	wrong	extra,missing
-ext4-val-4k-default	EXT4-VAL-SUPER-008	wrong	atime,errors,mtime
-ext4-val-4k-default	EXT4-VAL-SYMLINK-001	wrong	errors
-ext4-val-4k-default	EXT4-VAL-SYMLINK-002	wrong	errors
-ext4-val-4k-default	EXT4-VAL-SYMLINK-003	wrong	errors
-ext4-val-4k-default	EXT4-VAL-SYMLINK-005	wrong	errors
-ext4-val-4k-default	EXT4-VAL-TIME-002	wrong	atime,mtime
-ext4-val-4k-default	EXT4-VAL-TIME-006	wrong	atime,mtime
-ext4-val-4k-e2fsprogs-1-43	EXT4-VAL-SYMLINK-010	wrong	open
-ext4-val-4k-ea-inode	EXT4-VAL-SYMLINK-007	wrong	open
-ext4-val-4k-ea-inode	EXT4-VAL-XATTR-012	wrong	open
-ext4-val-4k-ea-inode-i128	EXT4-VAL-XATTR-011	wrong	open
-ext4-val-4k-ea-inode-i128	EXT4-VAL-XATTR-018	wrong	open
-ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-014	wrong	open
-ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-027	wrong	open
-ext4-val-4k-edit-inode	-	wrong	atime,mtime
-ext4-val-4k-encrypt	EXT4-VAL-CRYPT-004	wrong	errors,extra,loop,missing
-ext4-val-4k-encrypt	EXT4-VAL-CRYPT-017	wrong	errors,extra,missing
-ext4-val-4k-encrypt	EXT4-VAL-CRYPT-018	wrong	errors
-ext4-val-4k-encrypt	EXT4-VAL-NAME-007	wrong	errors
-ext4-val-4k-encrypt-unlocked	-	wrong	content,errors,extra,missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-003	wrong	missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-005	wrong	extra,missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-007	wrong	missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-008	wrong	missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-010	wrong	extra,missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-011	wrong	missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-016	wrong	errors,extra,loop,missing
-ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-020	wrong	missing
-ext4-val-4k-ext3	EXT4-VAL-GROUP-001	wrong	errors
-ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-029	wrong	content,missing,mtime,size
-ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-030	wrong	missing
-ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-031	wrong	extra,missing
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-003	wrong	missing,mtime,nlink
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-012	wrong	missing
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-013	wrong	missing
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-014	wrong	missing
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-015	wrong	missing
-ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-017	wrong	missing
-ext4-val-4k-fc-default-area	-	wrong	mtime,nlink
-ext4-val-4k-fc-default-area	EXT4-VAL-FASTCOMMIT-039	wrong	missing
-ext4-val-4k-fc-default-area	EXT4-VAL-FASTCOMMIT-040	wrong	missing
-ext4-val-4k-fc-record-details	-	wrong	mode_octal
-ext4-val-4k-fc-record-details	EXT4-VAL-FASTCOMMIT-034	wrong	mode_octal
-ext4-val-4k-fc-record-details	EXT4-VAL-FASTCOMMIT-035	wrong	atime,content,mtime
-ext4-val-4k-hurd	-	wrong	errors
-ext4-val-4k-inline	EXT4-VAL-DIR-012	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-001	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-002	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-003	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-004	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-005	wrong	open
-ext4-val-4k-inline	EXT4-VAL-INLINE-006	wrong	open
-ext4-val-4k-inline	EXT4-VAL-SYMLINK-008	wrong	open
-ext4-val-4k-inline	EXT4-VAL-SYMLINK-012	wrong	open
-ext4-val-4k-inode128	EXT4-VAL-INODE-013	wrong	atime,mode_octal,mtime,object,size,type
-ext4-val-4k-inode128	EXT4-VAL-TIME-001	wrong	atime,mtime
-ext4-val-4k-jcsum-v1-crash	EXT4-VAL-JOURNAL-008	wrong	missing,mtime
-ext4-val-4k-journal-checksum-v1	EXT4-VAL-JOURNAL-008	wrong	content
-ext4-val-4k-journal-checksum-v1	EXT4-VAL-JOURNAL-011	wrong	content
-ext4-val-4k-journal-debugfs-more	-	wrong	content
-ext4-val-4k-journal-debugfs-more	EXT4-VAL-JOURNAL-035	wrong	content
-ext4-val-4k-journal-revoke-counts	EXT4-VAL-JOURNAL-045	wrong	content
-ext4-val-4k-journal-v2-dirty	EXT4-VAL-JOURNAL-009	wrong	content
-ext4-val-4k-kernel-2-6-28	EXT4-VAL-TIME-007	wrong	atime,mtime
-ext4-val-4k-kernel-4-19	-	wrong	extra,missing
-ext4-val-4k-kernel-4-19	EXT4-VAL-CRYPT-021	wrong	missing
-ext4-val-4k-kernel-5-10	EXT4-VAL-INLINE-007	wrong	open
-ext4-val-4k-kernel-5-10	EXT4-VAL-XATTR-010	wrong	open
-ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-004	wrong	open
-ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-007	wrong	open
-ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-011	wrong	open
-ext4-val-4k-odd-links-attributes	EXT4-VAL-SYMLINK-014	wrong	atime,errors,mode_octal,mtime,nlink,object,size,type
-ext4-val-4k-odd-links-attributes	EXT4-VAL-SYMLINK-015	wrong	mode_octal,object,size,type
-ext4-val-4k-state-recovery-more	-	wrong	mtime
-ext4-val-4k-symlink-absolute	EXT4-VAL-SYMLINK-015	wrong	errors,mode_octal,nlink,object,type
-ext4-val-4k-symlink-absolute	EXT4-VAL-SYMLINK-016	wrong	atime,mode_octal,mtime,object,size,type
-ext4-val-blockmap-009	EXT4-VAL-BLOCKMAP-009	wrong	errors
-ext4-val-crypt-001	-	wrong	errors
-ext4-val-crypt-001	EXT4-VAL-CRYPT-001	wrong	errors
-ext4-val-crypt-002	EXT4-VAL-CRYPT-002	wrong	missing
-ext4-val-crypt-002-unlocked	EXT4-VAL-CRYPT-002	wrong	content,missing
-ext4-val-crypt-014	EXT4-VAL-CRYPT-014	wrong	errors
-ext4-val-crypt-014-unlocked	-	wrong	extra
-ext4-val-crypt-014-unlocked	EXT4-VAL-CRYPT-014	wrong	missing
-ext4-val-crypt-015	EXT4-VAL-CRYPT-015	wrong	errors
-ext4-val-crypt-015-unlocked	EXT4-VAL-CRYPT-015	wrong	extra,missing
-ext4-val-crypt-019	-	wrong	errors
-ext4-val-crypt-019	EXT4-VAL-CRYPT-019	wrong	errors
-ext4-val-crypt-022	EXT4-VAL-CRYPT-022	wrong	errors
-ext4-val-crypt-022-unlocked	-	wrong	extra
-ext4-val-crypt-022-unlocked	EXT4-VAL-CRYPT-022	wrong	missing
-ext4-val-crypt-023-unlocked	EXT4-VAL-CRYPT-023	wrong	extra,missing
-ext4-val-crypt-025	EXT4-VAL-CRYPT-025	wrong	errors
-ext4-val-crypt-025-unlocked	-	wrong	errors
-ext4-val-crypt-025-unlocked	EXT4-VAL-CRYPT-025	wrong	extra,missing
-ext4-val-csum-003	EXT4-VAL-CSUM-003	wrong	open
-ext4-val-csum-016	EXT4-VAL-CSUM-016	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-val-dir-003	EXT4-VAL-DIR-003	wrong	errors
-ext4-val-dir-009	EXT4-VAL-DIR-009	wrong	errors
-ext4-val-dir-014-unlocked	EXT4-VAL-DIR-014	wrong	extra,missing
-ext4-val-dir-025	EXT4-VAL-DIR-025	wrong	errors
-ext4-val-extent-017	EXT4-VAL-EXTENT-017	wrong	content
-ext4-val-extent-037	EXT4-VAL-EXTENT-037	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-val-fastcommit-001	-	wrong	mtime,nlink
-ext4-val-fastcommit-001	EXT4-VAL-FASTCOMMIT-001	wrong	missing
-ext4-val-fastcommit-006	-	wrong	content,missing,mode_octal,mtime,size
-ext4-val-fastcommit-006	EXT4-VAL-FASTCOMMIT-006	wrong	missing
-ext4-val-fastcommit-008	-	wrong	mtime,nlink
-ext4-val-fastcommit-008	EXT4-VAL-FASTCOMMIT-008	wrong	missing
-ext4-val-fastcommit-010	-	wrong	mtime,nlink
-ext4-val-fastcommit-010	EXT4-VAL-FASTCOMMIT-010	wrong	missing
-ext4-val-fastcommit-016	-	wrong	mtime,nlink
-ext4-val-fastcommit-016	EXT4-VAL-FASTCOMMIT-016	wrong	missing
-ext4-val-fastcommit-019	-	wrong	mtime,nlink
-ext4-val-fastcommit-019	EXT4-VAL-FASTCOMMIT-019	wrong	missing
-ext4-val-fastcommit-021	-	wrong	mtime,size
-ext4-val-fastcommit-021	EXT4-VAL-FASTCOMMIT-021	wrong	missing
-ext4-val-fastcommit-023	EXT4-VAL-FASTCOMMIT-023	wrong	missing
-ext4-val-fastcommit-026	EXT4-VAL-FASTCOMMIT-026	wrong	missing
-ext4-val-fastcommit-027	EXT4-VAL-FASTCOMMIT-027	wrong	atime,content,mtime
-ext4-val-fastcommit-032	EXT4-VAL-FASTCOMMIT-032	wrong	content,mtime,size
-ext4-val-fastcommit-033	EXT4-VAL-FASTCOMMIT-033	wrong	open
-ext4-val-fastcommit-048	-	wrong	mode_octal
-ext4-val-fastcommit-049	EXT4-VAL-FASTCOMMIT-049	wrong	extra,missing,nlink
-ext4-val-fastcommit-051	EXT4-VAL-FASTCOMMIT-051	wrong	content
-ext4-val-group-005	EXT4-VAL-GROUP-005	wrong	open
-ext4-val-group-006	EXT4-VAL-GROUP-006	wrong	open
-ext4-val-group-007	EXT4-VAL-GROUP-007	wrong	open
-ext4-val-group-008	EXT4-VAL-GROUP-008	wrong	open
-ext4-val-group-010	EXT4-VAL-GROUP-010	wrong	open
-ext4-val-group-013	EXT4-VAL-GROUP-013	wrong	open
-ext4-val-group-014	EXT4-VAL-GROUP-014	wrong	open
-ext4-val-group-029	EXT4-VAL-GROUP-029	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-val-group-034	EXT4-VAL-GROUP-034	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-val-group-044	EXT4-VAL-GROUP-044	wrong	open
-ext4-val-htree-007	EXT4-VAL-HTREE-007	wrong	open
-ext4-val-htree-008	EXT4-VAL-HTREE-008	wrong	open
-ext4-val-inline-009	EXT4-VAL-INLINE-009	wrong	open
-ext4-val-inline-010	EXT4-VAL-INLINE-010	wrong	open
-ext4-val-inline-011	EXT4-VAL-INLINE-011	wrong	open
-ext4-val-inline-012	-	wrong	errors,extra
-ext4-val-inline-012	EXT4-VAL-INLINE-012	wrong	errors
-ext4-val-inode-008	EXT4-VAL-INODE-008	wrong	content
-ext4-val-inode-012	-	wrong	errors
-ext4-val-inode-030	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type
-ext4-val-inode-030	EXT4-VAL-INODE-030	wrong	errors
-ext4-val-journal-001	EXT4-VAL-JOURNAL-001	wrong	content
-ext4-val-journal-020	EXT4-VAL-JOURNAL-020	wrong	content
-ext4-val-journal-027	EXT4-VAL-JOURNAL-027	wrong	content
-ext4-val-journal-032	EXT4-VAL-JOURNAL-032	wrong	content
-ext4-val-journal-041	EXT4-VAL-JOURNAL-041	wrong	content
-ext4-val-journal-042	EXT4-VAL-JOURNAL-042	wrong	content,extra,missing,mtime,nlink,size
-ext4-val-journal-043	EXT4-VAL-JOURNAL-043	wrong	open
-ext4-val-journal-044	-	wrong	missing,mtime,nlink
-ext4-val-journal-044	EXT4-VAL-JOURNAL-044	wrong	missing
-ext4-val-journal-047	EXT4-VAL-JOURNAL-047	wrong	content
-ext4-val-journal-048	EXT4-VAL-JOURNAL-048	wrong	content
-ext4-val-journal-051	EXT4-VAL-JOURNAL-051	wrong	extra,missing,mtime
-ext4-val-journal-052	EXT4-VAL-JOURNAL-052	wrong	content
-ext4-val-journal-071	EXT4-VAL-JOURNAL-071	wrong	content
-ext4-val-journal-072	EXT4-VAL-JOURNAL-072	wrong	content
-ext4-val-journal-073	EXT4-VAL-JOURNAL-073	wrong	content
-ext4-val-journal-075	EXT4-VAL-JOURNAL-075	wrong	content
-ext4-val-journal-076	EXT4-VAL-JOURNAL-076	wrong	content
-ext4-val-journal-077	EXT4-VAL-JOURNAL-077	wrong	content
-ext4-val-journal-078	EXT4-VAL-JOURNAL-078	wrong	content
-ext4-val-journal-084	EXT4-VAL-JOURNAL-084	wrong	content
-ext4-val-link-002	EXT4-VAL-LINK-002	wrong	open
-ext4-val-super-003	EXT4-VAL-SUPER-003	wrong	open
-ext4-val-super-004	EXT4-VAL-SUPER-004	wrong	open
-ext4-val-super-007	-	wrong	errors
-ext4-val-super-013	EXT4-VAL-SUPER-013	wrong	open
-ext4-val-super-017	EXT4-VAL-SUPER-017	wrong	open
-ext4-val-super-018	EXT4-VAL-SUPER-018	wrong	open
-ext4-val-symlink-019	EXT4-VAL-SYMLINK-019	wrong	errors
-ext4-val-symlink-021	EXT4-VAL-SYMLINK-021	wrong	errors
-ext4-val-verity-011	EXT4-VAL-VERITY-011	wrong	errors
-ext4-val-verity-011-unlocked	-	wrong	extra,missing
-ext4-val-verity-011-unlocked	EXT4-VAL-VERITY-011	wrong	missing
-ext4-val-verity-014	EXT4-VAL-VERITY-014	wrong	content
-ext4-val-xattr-013	EXT4-VAL-XATTR-013	wrong	open
-ext4-val-xattr-024	EXT4-VAL-XATTR-024	wrong	open
+# fixture	case	verdict	kinds	objects	reason
+ext4-chk-crypt-027	-	wrong	errors,extra,loop,missing	426
+ext4-chk-crypt-027	EXT4-CHK-CRYPT-027	wrong	missing	1
+ext4-chk-crypt-031	-	wrong	errors,extra,loop,missing	464
+ext4-chk-crypt-031	EXT4-CHK-CRYPT-031	wrong	missing	1
+ext4-chk-csum-015	EXT4-CHK-CSUM-015	wrong	atime,mode_octal,mtime,object,size,type	1	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-chk-csum-017	-	wrong	atime,mode_octal,mtime,object,size,type	3	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-chk-dir-022	-	wrong	errors	1
+ext4-chk-extent-034	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-chk-fastcommit-041	-	wrong	mtime,nlink	1
+ext4-chk-fastcommit-041	EXT4-CHK-FASTCOMMIT-041	wrong	missing	3
+ext4-chk-fastcommit-043	EXT4-CHK-FASTCOMMIT-043	wrong	open	1
+ext4-chk-htree-027	-	wrong	errors	1
+ext4-chk-inode-031	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-chk-inode-031	EXT4-CHK-INODE-031	wrong	errors	1
+ext4-chk-journal-058	EXT4-CHK-JOURNAL-058	wrong	label	1
+ext4-chk-journal-079	EXT4-CHK-JOURNAL-079	wrong	content	1
+ext4-chk-journal-080	EXT4-CHK-JOURNAL-080	wrong	content	1
+ext4-chk-journal-081	EXT4-CHK-JOURNAL-081	wrong	content	1
+ext4-chk-journal-082	EXT4-CHK-JOURNAL-082	wrong	content	1
+ext4-chk-super-022	EXT4-CHK-SUPER-022	wrong	open	1
+ext4-chk-super-025	EXT4-CHK-SUPER-025	wrong	open	1
+ext4-chk-xattr-030	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-chk-xattr-040	EXT4-CHK-XATTR-040	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-dmg-fastcommit-018	EXT4-DMG-FASTCOMMIT-018	wrong	missing,mtime,nlink	3
+ext4-dmg-fastcommit-028	EXT4-DMG-FASTCOMMIT-028	wrong	nlink	1
+ext4-dmg-link-003	-	wrong	errors	65535
+ext4-dmg-link-003	EXT4-DMG-LINK-003	wrong	errors,limit	1
+ext4-dmg-link-007	EXT4-DMG-LINK-007	wrong	errors	3
+ext4-grd-dir-020	EXT4-GRD-DIR-020	wrong	errors	1
+ext4-grd-extent-028	EXT4-GRD-EXTENT-028	wrong	errors	1
+ext4-grd-inode-032	EXT4-GRD-INODE-032	wrong	errors	1
+ext4-grd-link-006	EXT4-GRD-LINK-006	wrong	errors,extra,loop	151
+ext4-grd-symlink-018	-	wrong	errors	1
+ext4-val-1k-blockmap-64bit	EXT4-VAL-BLOCKMAP-007	wrong	errors	1
+ext4-val-1k-blockmap-max	EXT4-VAL-BLOCKMAP-005	wrong	errors	1
+ext4-val-1k-blockmap-max	EXT4-VAL-INODE-001	wrong	errors	1
+ext4-val-1k-journal-dev-dirty-wrap	EXT4-VAL-JOURNAL-049	wrong	missing,mtime	2
+ext4-val-1k-journal-dev-dirty-wrap	EXT4-VAL-JOURNAL-050	wrong	missing,mtime	21
+ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-010	wrong	content	2
+ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-039	wrong	content	1
+ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-040	wrong	content	2
+ext4-val-1k-tree-shapes	-	wrong	errors	1
+ext4-val-1k-tree-shapes	EXT4-VAL-INODE-022	wrong	errors	1
+ext4-val-4k-blockmap	-	wrong	errors	2
+ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-002	wrong	errors	1
+ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-004	wrong	errors	1
+ext4-val-4k-blockmap	EXT4-VAL-SYMLINK-004	wrong	errors	1
+ext4-val-4k-blockmap-max-size	EXT4-VAL-BLOCKMAP-005	wrong	errors	1
+ext4-val-4k-casefold	-	wrong	name	2
+ext4-val-4k-casefold-crypt-wide	EXT4-VAL-CRYPT-024	wrong	missing	1
+ext4-val-4k-casefold-crypt-wide-unlocked	-	wrong	extra,missing	6
+ext4-val-4k-casefold-crypt-wide-unlocked	EXT4-VAL-CRYPT-024	wrong	missing	1
+ext4-val-4k-casefold-htree	EXT4-VAL-CASEFOLD-011	wrong	name	8
+ext4-val-4k-convert-features-off	EXT4-VAL-DIR-002	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-CSUM-004	wrong	atime,errors,mtime	3
+ext4-val-4k-default	EXT4-VAL-DIR-004	wrong	atime,mode_octal,mtime,object,size,type	1	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-val-4k-default	EXT4-VAL-EXTENT-002	wrong	content,errors	2
+ext4-val-4k-default	EXT4-VAL-EXTENT-003	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-EXTENT-004	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-EXTENT-009	wrong	content	1
+ext4-val-4k-default	EXT4-VAL-EXTENT-019	wrong	content	1
+ext4-val-4k-default	EXT4-VAL-EXTENT-020	wrong	content	1
+ext4-val-4k-default	EXT4-VAL-GROUP-019	wrong	atime,errors,mtime	3
+ext4-val-4k-default	EXT4-VAL-GROUP-020	wrong	atime,errors,mtime	3
+ext4-val-4k-default	EXT4-VAL-JOURNAL-006	wrong	atime,errors,mtime	3
+ext4-val-4k-default	EXT4-VAL-NAME-003	wrong	name	1
+ext4-val-4k-default	EXT4-VAL-NAME-005	wrong	extra,missing	2
+ext4-val-4k-default	EXT4-VAL-SUPER-008	wrong	atime,errors,mtime	3
+ext4-val-4k-default	EXT4-VAL-SYMLINK-001	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-SYMLINK-002	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-SYMLINK-003	wrong	errors	2
+ext4-val-4k-default	EXT4-VAL-SYMLINK-005	wrong	errors	1
+ext4-val-4k-default	EXT4-VAL-TIME-002	wrong	atime,mtime	1
+ext4-val-4k-default	EXT4-VAL-TIME-006	wrong	atime,mtime	3
+ext4-val-4k-e2fsprogs-1-43	EXT4-VAL-SYMLINK-010	wrong	open	1
+ext4-val-4k-ea-inode	EXT4-VAL-SYMLINK-007	wrong	open	1
+ext4-val-4k-ea-inode	EXT4-VAL-XATTR-012	wrong	open	1
+ext4-val-4k-ea-inode-i128	EXT4-VAL-XATTR-011	wrong	open	1
+ext4-val-4k-ea-inode-i128	EXT4-VAL-XATTR-018	wrong	open	1
+ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-014	wrong	open	1
+ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-027	wrong	open	1
+ext4-val-4k-edit-inode	-	wrong	atime,mtime	1
+ext4-val-4k-encrypt	EXT4-VAL-CRYPT-004	wrong	errors,extra,loop,missing	251
+ext4-val-4k-encrypt	EXT4-VAL-CRYPT-017	wrong	errors,extra,missing	9
+ext4-val-4k-encrypt	EXT4-VAL-CRYPT-018	wrong	errors	1
+ext4-val-4k-encrypt	EXT4-VAL-NAME-007	wrong	errors	6
+ext4-val-4k-encrypt-unlocked	-	wrong	content,errors,extra,missing	32
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-003	wrong	missing	1
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-005	wrong	extra,missing	300
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-007	wrong	missing	1
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-008	wrong	missing	1
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-010	wrong	extra,missing	24
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-011	wrong	missing	2
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-016	wrong	errors,extra,loop,missing	72
+ext4-val-4k-encrypt-unlocked	EXT4-VAL-CRYPT-020	wrong	missing	1
+ext4-val-4k-ext3	EXT4-VAL-GROUP-001	wrong	errors	1
+ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-029	wrong	content,missing,mtime,size	2
+ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-030	wrong	missing	1
+ext4-val-4k-fast-commit-inode-shapes	EXT4-VAL-FASTCOMMIT-031	wrong	extra,missing	2
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-003	wrong	missing,mtime,nlink	24
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-012	wrong	missing	3
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-013	wrong	missing	10
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-014	wrong	missing	3
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-015	wrong	missing	9
+ext4-val-4k-fast-commit-replay	EXT4-VAL-FASTCOMMIT-017	wrong	missing	28
+ext4-val-4k-fc-default-area	-	wrong	mtime,nlink	1
+ext4-val-4k-fc-default-area	EXT4-VAL-FASTCOMMIT-039	wrong	missing	3
+ext4-val-4k-fc-default-area	EXT4-VAL-FASTCOMMIT-040	wrong	missing	2
+ext4-val-4k-fc-record-details	-	wrong	mode_octal	1
+ext4-val-4k-fc-record-details	EXT4-VAL-FASTCOMMIT-034	wrong	mode_octal	1
+ext4-val-4k-fc-record-details	EXT4-VAL-FASTCOMMIT-035	wrong	atime,content,mtime	1
+ext4-val-4k-hurd	-	wrong	errors	2
+ext4-val-4k-inline	EXT4-VAL-DIR-012	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-001	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-002	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-003	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-004	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-005	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-INLINE-006	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-SYMLINK-008	wrong	open	1
+ext4-val-4k-inline	EXT4-VAL-SYMLINK-012	wrong	open	1
+ext4-val-4k-inode128	EXT4-VAL-INODE-013	wrong	atime,mode_octal,mtime,object,size,type	1	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-val-4k-inode128	EXT4-VAL-TIME-001	wrong	atime,mtime	2
+ext4-val-4k-jcsum-v1-crash	EXT4-VAL-JOURNAL-008	wrong	missing,mtime	2
+ext4-val-4k-journal-checksum-v1	EXT4-VAL-JOURNAL-008	wrong	content	2
+ext4-val-4k-journal-checksum-v1	EXT4-VAL-JOURNAL-011	wrong	content	2
+ext4-val-4k-journal-debugfs-more	-	wrong	content	3
+ext4-val-4k-journal-debugfs-more	EXT4-VAL-JOURNAL-035	wrong	content	1
+ext4-val-4k-journal-revoke-counts	EXT4-VAL-JOURNAL-045	wrong	content	1
+ext4-val-4k-journal-v2-dirty	EXT4-VAL-JOURNAL-009	wrong	content	5
+ext4-val-4k-kernel-2-6-28	EXT4-VAL-TIME-007	wrong	atime,mtime	1
+ext4-val-4k-kernel-4-19	-	wrong	extra,missing	4
+ext4-val-4k-kernel-4-19	EXT4-VAL-CRYPT-021	wrong	missing	2
+ext4-val-4k-kernel-5-10	EXT4-VAL-INLINE-007	wrong	open	1
+ext4-val-4k-kernel-5-10	EXT4-VAL-XATTR-010	wrong	open	1
+ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-004	wrong	open	1
+ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-007	wrong	open	1
+ext4-val-4k-kernel-5-10-fast-commit	EXT4-VAL-FASTCOMMIT-011	wrong	open	1
+ext4-val-4k-odd-links-attributes	EXT4-VAL-SYMLINK-014	wrong	atime,errors,mode_octal,mtime,nlink,object,size,type	3	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-val-4k-odd-links-attributes	EXT4-VAL-SYMLINK-015	wrong	mode_octal,object,size,type	2
+ext4-val-4k-state-recovery-more	-	wrong	mtime	1
+ext4-val-4k-symlink-absolute	EXT4-VAL-SYMLINK-015	wrong	errors,mode_octal,nlink,object,type	2
+ext4-val-4k-symlink-absolute	EXT4-VAL-SYMLINK-016	wrong	atime,mode_octal,mtime,object,size,type	1	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-val-blockmap-009	EXT4-VAL-BLOCKMAP-009	wrong	errors	1
+ext4-val-crypt-001	-	wrong	errors	1
+ext4-val-crypt-001	EXT4-VAL-CRYPT-001	wrong	errors	1
+ext4-val-crypt-002	EXT4-VAL-CRYPT-002	wrong	missing	1	the link in the folder is one that makes the reader hang (known-hangs.tsv), and is not touched
+ext4-val-crypt-002-unlocked	EXT4-VAL-CRYPT-002	wrong	content,missing	2
+ext4-val-crypt-014	EXT4-VAL-CRYPT-014	wrong	errors	2
+ext4-val-crypt-014-unlocked	-	wrong	extra	2
+ext4-val-crypt-014-unlocked	EXT4-VAL-CRYPT-014	wrong	missing	2
+ext4-val-crypt-015	EXT4-VAL-CRYPT-015	wrong	errors	1
+ext4-val-crypt-015-unlocked	EXT4-VAL-CRYPT-015	wrong	extra,missing	2
+ext4-val-crypt-019	-	wrong	errors	1
+ext4-val-crypt-019	EXT4-VAL-CRYPT-019	wrong	errors	1
+ext4-val-crypt-022	EXT4-VAL-CRYPT-022	wrong	errors	1
+ext4-val-crypt-022-unlocked	-	wrong	extra	1
+ext4-val-crypt-022-unlocked	EXT4-VAL-CRYPT-022	wrong	missing	1
+ext4-val-crypt-023-unlocked	EXT4-VAL-CRYPT-023	wrong	extra,missing	2
+ext4-val-crypt-025	EXT4-VAL-CRYPT-025	wrong	errors	8
+ext4-val-crypt-025-unlocked	-	wrong	errors	2
+ext4-val-crypt-025-unlocked	EXT4-VAL-CRYPT-025	wrong	extra,missing	12
+ext4-val-csum-003	EXT4-VAL-CSUM-003	wrong	open	1
+ext4-val-csum-016	EXT4-VAL-CSUM-016	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-val-dir-003	EXT4-VAL-DIR-003	wrong	errors	2
+ext4-val-dir-009	EXT4-VAL-DIR-009	wrong	errors	1
+ext4-val-dir-014-unlocked	EXT4-VAL-DIR-014	wrong	extra,missing	6
+ext4-val-dir-025	EXT4-VAL-DIR-025	wrong	errors	1
+ext4-val-extent-017	EXT4-VAL-EXTENT-017	wrong	content	2
+ext4-val-extent-037	EXT4-VAL-EXTENT-037	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-val-fastcommit-001	-	wrong	mtime,nlink	1
+ext4-val-fastcommit-001	EXT4-VAL-FASTCOMMIT-001	wrong	missing	3
+ext4-val-fastcommit-006	-	wrong	content,missing,mode_octal,mtime,size	3
+ext4-val-fastcommit-006	EXT4-VAL-FASTCOMMIT-006	wrong	missing	10
+ext4-val-fastcommit-008	-	wrong	mtime,nlink	1
+ext4-val-fastcommit-008	EXT4-VAL-FASTCOMMIT-008	wrong	missing	3
+ext4-val-fastcommit-010	-	wrong	mtime,nlink	1
+ext4-val-fastcommit-010	EXT4-VAL-FASTCOMMIT-010	wrong	missing	3
+ext4-val-fastcommit-016	-	wrong	mtime,nlink	1
+ext4-val-fastcommit-016	EXT4-VAL-FASTCOMMIT-016	wrong	missing	3
+ext4-val-fastcommit-019	-	wrong	mtime,nlink	1
+ext4-val-fastcommit-019	EXT4-VAL-FASTCOMMIT-019	wrong	missing	3
+ext4-val-fastcommit-021	-	wrong	mtime,size	1
+ext4-val-fastcommit-021	EXT4-VAL-FASTCOMMIT-021	wrong	missing	1
+ext4-val-fastcommit-023	EXT4-VAL-FASTCOMMIT-023	wrong	missing	12
+ext4-val-fastcommit-026	EXT4-VAL-FASTCOMMIT-026	wrong	missing	2
+ext4-val-fastcommit-027	EXT4-VAL-FASTCOMMIT-027	wrong	atime,content,mtime	8
+ext4-val-fastcommit-032	EXT4-VAL-FASTCOMMIT-032	wrong	content,mtime,size	1
+ext4-val-fastcommit-033	EXT4-VAL-FASTCOMMIT-033	wrong	open	1
+ext4-val-fastcommit-048	-	wrong	mode_octal	1
+ext4-val-fastcommit-049	EXT4-VAL-FASTCOMMIT-049	wrong	extra,missing,nlink	3
+ext4-val-fastcommit-051	EXT4-VAL-FASTCOMMIT-051	wrong	content	1
+ext4-val-group-005	EXT4-VAL-GROUP-005	wrong	open	1
+ext4-val-group-006	EXT4-VAL-GROUP-006	wrong	open	1
+ext4-val-group-007	EXT4-VAL-GROUP-007	wrong	open	1
+ext4-val-group-008	EXT4-VAL-GROUP-008	wrong	open	1
+ext4-val-group-010	EXT4-VAL-GROUP-010	wrong	open	1	meta_bg is not among the supported features, so the volume is refused
+ext4-val-group-013	EXT4-VAL-GROUP-013	wrong	open	1
+ext4-val-group-014	EXT4-VAL-GROUP-014	wrong	open	1
+ext4-val-group-029	EXT4-VAL-GROUP-029	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-val-group-034	EXT4-VAL-GROUP-034	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-val-group-044	EXT4-VAL-GROUP-044	wrong	open	1
+ext4-val-htree-007	EXT4-VAL-HTREE-007	wrong	open	1
+ext4-val-htree-008	EXT4-VAL-HTREE-008	wrong	open	1
+ext4-val-inline-009	EXT4-VAL-INLINE-009	wrong	open	1
+ext4-val-inline-010	EXT4-VAL-INLINE-010	wrong	open	1
+ext4-val-inline-011	EXT4-VAL-INLINE-011	wrong	open	1
+ext4-val-inline-012	-	wrong	errors,extra	18
+ext4-val-inline-012	EXT4-VAL-INLINE-012	wrong	errors	1
+ext4-val-inode-008	EXT4-VAL-INODE-008	wrong	content	1
+ext4-val-inode-012	-	wrong	errors	2
+ext4-val-inode-030	-	wrong	atime,content,errors,extra,missing,mode_octal,mtime,name,object,size,type	23	the faults of the other ext4 disks, all on this one: links are followed, times outside of 1970-2038 are wrong, some sparse files throw or have data in their holes
+ext4-val-inode-030	EXT4-VAL-INODE-030	wrong	errors	1
+ext4-val-journal-001	EXT4-VAL-JOURNAL-001	wrong	content	1
+ext4-val-journal-020	EXT4-VAL-JOURNAL-020	wrong	content	1
+ext4-val-journal-027	EXT4-VAL-JOURNAL-027	wrong	content	1
+ext4-val-journal-032	EXT4-VAL-JOURNAL-032	wrong	content	1
+ext4-val-journal-041	EXT4-VAL-JOURNAL-041	wrong	content	1
+ext4-val-journal-042	EXT4-VAL-JOURNAL-042	wrong	content,extra,missing,mtime,nlink,size	9
+ext4-val-journal-043	EXT4-VAL-JOURNAL-043	wrong	open	1
+ext4-val-journal-044	-	wrong	missing,mtime,nlink	2
+ext4-val-journal-044	EXT4-VAL-JOURNAL-044	wrong	missing	4
+ext4-val-journal-047	EXT4-VAL-JOURNAL-047	wrong	content	1	the journal is not replayed: the old content comes back
+ext4-val-journal-048	EXT4-VAL-JOURNAL-048	wrong	content	1
+ext4-val-journal-051	EXT4-VAL-JOURNAL-051	wrong	extra,missing,mtime	4
+ext4-val-journal-052	EXT4-VAL-JOURNAL-052	wrong	content	5
+ext4-val-journal-071	EXT4-VAL-JOURNAL-071	wrong	content	3
+ext4-val-journal-072	EXT4-VAL-JOURNAL-072	wrong	content	3
+ext4-val-journal-073	EXT4-VAL-JOURNAL-073	wrong	content	1
+ext4-val-journal-075	EXT4-VAL-JOURNAL-075	wrong	content	1
+ext4-val-journal-076	EXT4-VAL-JOURNAL-076	wrong	content	1
+ext4-val-journal-077	EXT4-VAL-JOURNAL-077	wrong	content	1
+ext4-val-journal-078	EXT4-VAL-JOURNAL-078	wrong	content	1
+ext4-val-journal-084	EXT4-VAL-JOURNAL-084	wrong	content	3
+ext4-val-link-002	EXT4-VAL-LINK-002	wrong	open	1
+ext4-val-super-003	EXT4-VAL-SUPER-003	wrong	open	1
+ext4-val-super-004	EXT4-VAL-SUPER-004	wrong	open	1
+ext4-val-super-007	-	wrong	errors	2
+ext4-val-super-013	EXT4-VAL-SUPER-013	wrong	open	1
+ext4-val-super-017	EXT4-VAL-SUPER-017	wrong	open	1
+ext4-val-super-018	EXT4-VAL-SUPER-018	wrong	open	1
+ext4-val-symlink-019	EXT4-VAL-SYMLINK-019	wrong	errors	1
+ext4-val-symlink-021	EXT4-VAL-SYMLINK-021	wrong	errors	1
+ext4-val-verity-011	EXT4-VAL-VERITY-011	wrong	errors	1
+ext4-val-verity-011-unlocked	-	wrong	extra,missing	17
+ext4-val-verity-011-unlocked	EXT4-VAL-VERITY-011	wrong	missing	1
+ext4-val-verity-014	EXT4-VAL-VERITY-014	wrong	content	1
+ext4-val-xattr-013	EXT4-VAL-XATTR-013	wrong	open	1
+ext4-val-xattr-024	EXT4-VAL-XATTR-024	wrong	open	1

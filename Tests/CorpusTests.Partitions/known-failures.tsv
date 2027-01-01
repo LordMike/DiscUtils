@@ -1,16 +1,16 @@
-# fixture	case	verdict	kinds
-partitions-chk-mbr-037	PARTITIONS-CHK-MBR-037	wrong	content,extra,partitions:start,size
-partitions-dmg-mbr-034	PARTITIONS-DMG-MBR-034	wrong	size
-partitions-val-apm-003	-	wrong	missing
-partitions-val-apm-010	-	wrong	size
-partitions-val-apm-010	PARTITIONS-VAL-APM-010	wrong	size
-partitions-val-apm-block-2048	PARTITIONS-VAL-APM-007	wrong	open
-partitions-val-apm-block-4096	PARTITIONS-VAL-APM-007	wrong	open
-partitions-val-apm-slots-unused	PARTITIONS-VAL-APM-002	wrong	extra
-partitions-val-gpt-023	PARTITIONS-VAL-GPT-023	wrong	partitions:name
-partitions-val-mbr-010	PARTITIONS-VAL-MBR-010	wrong	open
-partitions-val-mbr-013	PARTITIONS-VAL-MBR-013	wrong	content,partitions:start,partitions:type,size
-partitions-val-mbr-022	PARTITIONS-VAL-MBR-022	wrong	size
-partitions-val-mbr-042	PARTITIONS-VAL-MBR-042	wrong	content,missing,partitions:start,partitions:type,size
-partitions-val-mbr-043	PARTITIONS-VAL-MBR-043	wrong	open
-partitions-val-mixed-hybrid-ee-last	PARTITIONS-VAL-GPT-028	wrong	open
+# fixture	case	verdict	kinds	objects	reason
+partitions-chk-mbr-037	PARTITIONS-CHK-MBR-037	wrong	content,extra,partitions:start,size	3
+partitions-dmg-mbr-034	PARTITIONS-DMG-MBR-034	wrong	size	1
+partitions-val-apm-003	-	wrong	missing	1
+partitions-val-apm-010	-	wrong	size	2	start and length in bytes are cut to 32 bits
+partitions-val-apm-010	PARTITIONS-VAL-APM-010	wrong	size	1	start and length in bytes are cut to 32 bits
+partitions-val-apm-block-2048	PARTITIONS-VAL-APM-007	wrong	open	1
+partitions-val-apm-block-4096	PARTITIONS-VAL-APM-007	wrong	open	1	the map is looked for in blocks of 512 bytes only
+partitions-val-apm-slots-unused	PARTITIONS-VAL-APM-002	wrong	extra	2
+partitions-val-gpt-023	PARTITIONS-VAL-GPT-023	wrong	partitions:name	1
+partitions-val-mbr-010	PARTITIONS-VAL-MBR-010	wrong	open	1
+partitions-val-mbr-013	PARTITIONS-VAL-MBR-013	wrong	content,partitions:start,partitions:type,size	1
+partitions-val-mbr-022	PARTITIONS-VAL-MBR-022	wrong	size	1
+partitions-val-mbr-042	PARTITIONS-VAL-MBR-042	wrong	content,missing,partitions:start,partitions:type,size	2
+partitions-val-mbr-043	PARTITIONS-VAL-MBR-043	wrong	open	1
+partitions-val-mixed-hybrid-ee-last	PARTITIONS-VAL-GPT-028	wrong	open	1

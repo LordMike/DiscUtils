@@ -24,26 +24,16 @@ public sealed class PartitionsOtherOrdersTest(OtherOrdersRun<PartitionsFormat> r
 /// <summary>Checks the set and the lists of known failures.</summary>
 public sealed class PartitionsSetTest : SetTest<PartitionsFormat>
 {
+    private const string DetectionFile = "known-detection-failures.tsv";
+
     [CorpusFact("partitions")]
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("partitions")]
-    public void KnownFailuresAreCurrent() => CheckLists();
+    public void KnownFailuresAreCurrent() => CheckLists(DetectionFile);
 
     [CorpusFact("partitions")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
-
-    // The known failures of detection. It takes partitions that overlap for no table, and else the class of the table fails too.
-    private static readonly string[] Undetected =
-    [
-        "partitions-val-apm-block-2048",
-        "partitions-val-apm-block-4096",
-        "partitions-val-mbr-010",
-        "partitions-val-mbr-038",
-        "partitions-val-mbr-039",
-        "partitions-val-mbr-043",
-        "partitions-val-mixed-hybrid-ee-last",
-    ];
 
     /// <summary>Without being told the kind of table, the library finds the one that Linux finds on a disk that has no fault.</summary>
     [CorpusFact("partitions")]
@@ -59,10 +49,8 @@ public sealed class PartitionsSetTest : SetTest<PartitionsFormat>
                 return (fixture.Name, Problem: problem);
             })
             .Where(f => f.Problem is not null)
-            .ToDictionary(f => f.Name, f => f.Problem);
-        var changed = missed.Where(m => !Undetected.Contains(m.Key)).Select(m => $"{m.Key}: {m.Value}")
-            .Concat(Undetected.Intersect(set.Fixtures).Where(name => !missed.ContainsKey(name)).Select(name => $"{name}: is detected now"));
-        Assert.True(!changed.Any(), string.Join('\n', changed));
+            .ToDictionary(f => f.Name, f => f.Problem!);
+        CheckOwnList(DetectionFile, missed);
     }
 
     private static string? Detect(Fixture fixture, FixtureDisks disks)

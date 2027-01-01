@@ -1,127 +1,127 @@
-# fixture	case	verdict	kinds
-udf-chk-anchor-014	UDF-CHK-ANCHOR-014	wrong	open
-udf-chk-ea-018	UDF-CHK-EA-018	wrong	btime,type
-udf-chk-icb-015	UDF-CHK-ICB-015	wrong	errors
-udf-chk-icb-021	UDF-CHK-ICB-021	wrong	errors
-udf-chk-metapart-012	UDF-CHK-METAPART-012	wrong	extra,missing
-udf-chk-symlink-011	UDF-CHK-SYMLINK-011	wrong	type
-udf-chk-tag-004	UDF-CHK-TAG-004	wrong	open
-udf-dmg-anchor-002	UDF-DMG-ANCHOR-002	wrong	open
-udf-dmg-extent-008	UDF-DMG-EXTENT-008	wrong	content,errors
-udf-dmg-extent-016	UDF-DMG-EXTENT-016	wrong	errors
-udf-dmg-extent-021	UDF-DMG-EXTENT-021	wrong	content,errors
-udf-dmg-space-004	UDF-DMG-SPACE-004	wrong	content
-udf-dmg-symlink-016	UDF-DMG-SYMLINK-016	wrong	errors
-udf-dmg-vat-017	UDF-DMG-VAT-017	wrong	open
-udf-dmg-vds-076	UDF-DMG-VDS-076	wrong	open
-udf-grd-name-005	-	wrong	count
-udf-grd-name-005	UDF-GRD-NAME-005	wrong	missing
-udf-grd-name-007	UDF-GRD-NAME-007	wrong	open
-udf-grd-symlink-006	UDF-GRD-SYMLINK-006	wrong	type
-udf-grd-symlink-015	UDF-GRD-SYMLINK-015	wrong	errors
-udf-val-2k-adshort	UDF-VAL-EA-004	wrong	errors
-udf-val-2k-adshort	UDF-VAL-EA-016	wrong	errors
-udf-val-2k-adshort	UDF-VAL-EXTENT-013	wrong	errors
-udf-val-2k-adshort	UDF-VAL-SYMLINK-014	wrong	type
-udf-val-2k-adshort	UDF-VAL-VDS-022	wrong	content,errors
-udf-val-2k-adshort-objects-edit	-	wrong	content,errors
-udf-val-2k-adshort-objects-edit	UDF-VAL-DIR-005	wrong	errors
-udf-val-2k-adshort-objects-edit	UDF-VAL-EA-010	wrong	errors
-udf-val-2k-adshort-objects-edit	UDF-VAL-EXTENT-012	wrong	errors
-udf-val-2k-adshort-objects-edit	UDF-VAL-NAME-002	wrong	errors
-udf-val-2k-adshort-objects-edit	UDF-VAL-SYMLINK-008	wrong	type
-udf-val-2k-cdr-read-only-only	UDF-VAL-ANCHOR-001	wrong	open
-udf-val-2k-cdr-read-only-only	UDF-VAL-VAT-001	wrong	open
-udf-val-2k-cdrw-spartable-1	UDF-VAL-SPARING-002	wrong	open
-udf-val-2k-cdrw-spartable-4	UDF-VAL-SPARING-002	wrong	open
-udf-val-2k-default	UDF-VAL-BLOCK-003	wrong	errors
-udf-val-2k-default	UDF-VAL-DIR-001	wrong	errors
-udf-val-2k-default	UDF-VAL-DIR-012	wrong	errors,type
-udf-val-2k-default	UDF-VAL-DIR-013	wrong	errors
-udf-val-2k-default	UDF-VAL-EA-011	wrong	errors
-udf-val-2k-default	UDF-VAL-EXTENT-006	wrong	errors
-udf-val-2k-default	UDF-VAL-EXTENT-007	wrong	errors
-udf-val-2k-default	UDF-VAL-EXTENT-011	wrong	content
-udf-val-2k-default	UDF-VAL-EXTENT-030	wrong	errors
-udf-val-2k-default	UDF-VAL-FSD-001	wrong	errors
-udf-val-2k-default	UDF-VAL-ICB-002	wrong	errors
-udf-val-2k-default	UDF-VAL-ICB-004	wrong	errors
-udf-val-2k-default	UDF-VAL-ICB-005	wrong	type
-udf-val-2k-default	UDF-VAL-ICB-006	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-001	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-002	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-003	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-004	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-005	wrong	type
-udf-val-2k-default	UDF-VAL-SYMLINK-007	wrong	type
-udf-val-2k-objects-edit-5	-	wrong	extra,missing
-udf-val-2k-objects-edit-5	UDF-VAL-DIR-017	wrong	errors
-udf-val-2k-objects-edit-5	UDF-VAL-SYMLINK-013	wrong	type
-udf-val-2k-objects-edit-open	-	wrong	content
-udf-val-2k-objects-edit-open	UDF-VAL-EXTENT-040	wrong	errors
-udf-val-2k-r150-objects-edit	-	wrong	content
-udf-val-2k-r150-objects-edit	UDF-VAL-EA-002	wrong	type
-udf-val-2k-r150-objects-edit	UDF-VAL-EA-005	wrong	errors
-udf-val-2k-r150-objects-edit	UDF-VAL-EA-006	wrong	type
-udf-val-2k-r150-objects-edit	UDF-VAL-EA-007	wrong	errors,type
-udf-val-2k-r150-objects-edit	UDF-VAL-EA-016	wrong	errors
-udf-val-2k-r150-objects-edit-2	UDF-VAL-EXTENT-019	wrong	errors
-udf-val-2k-r150-times	UDF-VAL-TIME-002	wrong	mtime
-udf-val-2k-r150-times	UDF-VAL-TIME-004	wrong	atime,mtime
-udf-val-2k-strat4096-objects-edit	UDF-VAL-ICB-008	wrong	content,size
-udf-val-512-bitmap-moved	UDF-VAL-EXTENT-027	wrong	errors
-udf-val-512-bitmap-moved	UDF-VAL-EXTENT-028	wrong	errors
-udf-val-anchor-004	UDF-VAL-ANCHOR-004	wrong	open
-udf-val-anchor-010	UDF-VAL-ANCHOR-010	wrong	open
-udf-val-anchor-012	-	wrong	extra,label,missing
-udf-val-anchor-012	UDF-VAL-ANCHOR-012	wrong	missing
-udf-val-anchor-013	UDF-VAL-ANCHOR-013	wrong	open
-udf-val-block-004	UDF-VAL-BLOCK-004	wrong	open
-udf-val-block-009	UDF-VAL-BLOCK-009	wrong	open
-udf-val-dir-018	UDF-VAL-DIR-018	wrong	errors
-udf-val-ea-022	UDF-VAL-EA-022	wrong	errors
-udf-val-ea-031	UDF-VAL-EA-031	wrong	open
-udf-val-extent-014	UDF-VAL-EXTENT-014	wrong	open
-udf-val-extent-017	UDF-VAL-EXTENT-017	wrong	errors
-udf-val-extent-018	UDF-VAL-EXTENT-018	wrong	errors
-udf-val-extent-022	-	wrong	errors
-udf-val-extent-022	UDF-VAL-EXTENT-022	wrong	errors
-udf-val-extent-023	UDF-VAL-EXTENT-023	wrong	errors
-udf-val-extent-040	UDF-VAL-EXTENT-040	wrong	errors
-udf-val-fsd-005	UDF-VAL-FSD-005	wrong	missing
-udf-val-icb-008	UDF-VAL-ICB-008	wrong	atime,btime,content,mtime,size
-udf-val-metapart-004	UDF-VAL-METAPART-004	wrong	open
-udf-val-metapart-005	UDF-VAL-METAPART-005	wrong	open
-udf-val-metapart-006	UDF-VAL-METAPART-006	wrong	content
-udf-val-metapart-007	UDF-VAL-METAPART-007	wrong	open
-udf-val-name-013	UDF-VAL-NAME-013	wrong	errors
-udf-val-name-019	UDF-VAL-NAME-019	wrong	label
-udf-val-pmap-002	UDF-VAL-PMAP-002	wrong	open
-udf-val-pmap-006	UDF-VAL-PMAP-006	wrong	open
-udf-val-revision-001	UDF-VAL-REVISION-001	wrong	open
-udf-val-revision-004	UDF-VAL-REVISION-004	wrong	open
-udf-val-revision-006	UDF-VAL-REVISION-006	wrong	open
-udf-val-space-005	UDF-VAL-SPACE-005	wrong	open
-udf-val-sparing-001	UDF-VAL-SPARING-001	wrong	open
-udf-val-sparing-004	UDF-VAL-SPARING-004	wrong	open
-udf-val-sparing-007	UDF-VAL-SPARING-007	wrong	open
-udf-val-sparing-009	UDF-VAL-SPARING-009	wrong	open
-udf-val-sparing-011	UDF-VAL-SPARING-011	wrong	open
-udf-val-sparing-012	UDF-VAL-SPARING-012	wrong	open
-udf-val-stream-002	-	wrong	content,type
-udf-val-vat-002	UDF-VAL-VAT-002	wrong	open
-udf-val-vat-003	UDF-VAL-VAT-003	wrong	open
-udf-val-vat-004	UDF-VAL-VAT-004	wrong	open
-udf-val-vat-005	UDF-VAL-VAT-005	wrong	open
-udf-val-vat-006	UDF-VAL-VAT-006	wrong	open
-udf-val-vat-007	UDF-VAL-VAT-007	wrong	open
-udf-val-vat-009	UDF-VAL-VAT-009	wrong	open
-udf-val-vat-010	UDF-VAL-VAT-010	wrong	open
-udf-val-vat-011	UDF-VAL-VAT-011	wrong	open
-udf-val-vat-014	UDF-VAL-VAT-014	wrong	open
-udf-val-vat-016	UDF-VAL-VAT-016	wrong	open
-udf-val-vds-004	UDF-VAL-VDS-004	wrong	open
-udf-val-vds-019	UDF-VAL-VDS-019	wrong	open
-udf-val-vrs-007	UDF-VAL-VRS-007	wrong	open
-udf-val-vrs-010	UDF-VAL-VRS-010	wrong	open
-udf-val-vrs-011	UDF-VAL-VRS-011	wrong	open
+# fixture	case	verdict	kinds	objects	reason
+udf-chk-anchor-014	UDF-CHK-ANCHOR-014	wrong	open	1
+udf-chk-ea-018	UDF-CHK-EA-018	wrong	btime,type	1
+udf-chk-icb-015	UDF-CHK-ICB-015	wrong	errors	1
+udf-chk-icb-021	UDF-CHK-ICB-021	wrong	errors	1
+udf-chk-metapart-012	UDF-CHK-METAPART-012	wrong	extra,missing	2
+udf-chk-symlink-011	UDF-CHK-SYMLINK-011	wrong	type	1
+udf-chk-tag-004	UDF-CHK-TAG-004	wrong	open	1
+udf-dmg-anchor-002	UDF-DMG-ANCHOR-002	wrong	open	1
+udf-dmg-extent-008	UDF-DMG-EXTENT-008	wrong	content,errors	1
+udf-dmg-extent-016	UDF-DMG-EXTENT-016	wrong	errors	1
+udf-dmg-extent-021	UDF-DMG-EXTENT-021	wrong	content,errors	1
+udf-dmg-space-004	UDF-DMG-SPACE-004	wrong	content	1
+udf-dmg-symlink-016	UDF-DMG-SYMLINK-016	wrong	errors	1
+udf-dmg-vat-017	UDF-DMG-VAT-017	wrong	open	1
+udf-dmg-vds-076	UDF-DMG-VDS-076	wrong	open	1
+udf-grd-name-005	-	wrong	count	1
+udf-grd-name-005	UDF-GRD-NAME-005	wrong	missing	1
+udf-grd-name-007	UDF-GRD-NAME-007	wrong	open	1
+udf-grd-symlink-006	UDF-GRD-SYMLINK-006	wrong	type	1
+udf-grd-symlink-015	UDF-GRD-SYMLINK-015	wrong	errors	1
+udf-val-2k-adshort	UDF-VAL-EA-004	wrong	errors	1
+udf-val-2k-adshort	UDF-VAL-EA-016	wrong	errors	1
+udf-val-2k-adshort	UDF-VAL-EXTENT-013	wrong	errors	1
+udf-val-2k-adshort	UDF-VAL-SYMLINK-014	wrong	type	2
+udf-val-2k-adshort	UDF-VAL-VDS-022	wrong	content,errors	2
+udf-val-2k-adshort-objects-edit	-	wrong	content,errors	4
+udf-val-2k-adshort-objects-edit	UDF-VAL-DIR-005	wrong	errors	1
+udf-val-2k-adshort-objects-edit	UDF-VAL-EA-010	wrong	errors	1
+udf-val-2k-adshort-objects-edit	UDF-VAL-EXTENT-012	wrong	errors	1
+udf-val-2k-adshort-objects-edit	UDF-VAL-NAME-002	wrong	errors	1
+udf-val-2k-adshort-objects-edit	UDF-VAL-SYMLINK-008	wrong	type	1
+udf-val-2k-cdr-read-only-only	UDF-VAL-ANCHOR-001	wrong	open	1
+udf-val-2k-cdr-read-only-only	UDF-VAL-VAT-001	wrong	open	1
+udf-val-2k-cdrw-spartable-1	UDF-VAL-SPARING-002	wrong	open	1
+udf-val-2k-cdrw-spartable-4	UDF-VAL-SPARING-002	wrong	open	1
+udf-val-2k-default	UDF-VAL-BLOCK-003	wrong	errors	2
+udf-val-2k-default	UDF-VAL-DIR-001	wrong	errors	2
+udf-val-2k-default	UDF-VAL-DIR-012	wrong	errors,type	4
+udf-val-2k-default	UDF-VAL-DIR-013	wrong	errors	2
+udf-val-2k-default	UDF-VAL-EA-011	wrong	errors	1
+udf-val-2k-default	UDF-VAL-EXTENT-006	wrong	errors	2
+udf-val-2k-default	UDF-VAL-EXTENT-007	wrong	errors	1
+udf-val-2k-default	UDF-VAL-EXTENT-011	wrong	content	1
+udf-val-2k-default	UDF-VAL-EXTENT-030	wrong	errors	2	extents that are allocated and not recorded are not implemented
+udf-val-2k-default	UDF-VAL-FSD-001	wrong	errors	2
+udf-val-2k-default	UDF-VAL-ICB-002	wrong	errors	2
+udf-val-2k-default	UDF-VAL-ICB-004	wrong	errors	1
+udf-val-2k-default	UDF-VAL-ICB-005	wrong	type	2
+udf-val-2k-default	UDF-VAL-ICB-006	wrong	type	1
+udf-val-2k-default	UDF-VAL-SYMLINK-001	wrong	type	1
+udf-val-2k-default	UDF-VAL-SYMLINK-002	wrong	type	1
+udf-val-2k-default	UDF-VAL-SYMLINK-003	wrong	type	1
+udf-val-2k-default	UDF-VAL-SYMLINK-004	wrong	type	1
+udf-val-2k-default	UDF-VAL-SYMLINK-005	wrong	type	2
+udf-val-2k-default	UDF-VAL-SYMLINK-007	wrong	type	1
+udf-val-2k-objects-edit-5	-	wrong	extra,missing	4
+udf-val-2k-objects-edit-5	UDF-VAL-DIR-017	wrong	errors	1
+udf-val-2k-objects-edit-5	UDF-VAL-SYMLINK-013	wrong	type	2
+udf-val-2k-objects-edit-open	-	wrong	content	1
+udf-val-2k-objects-edit-open	UDF-VAL-EXTENT-040	wrong	errors	1
+udf-val-2k-r150-objects-edit	-	wrong	content	1
+udf-val-2k-r150-objects-edit	UDF-VAL-EA-002	wrong	type	1
+udf-val-2k-r150-objects-edit	UDF-VAL-EA-005	wrong	errors	1
+udf-val-2k-r150-objects-edit	UDF-VAL-EA-006	wrong	type	1
+udf-val-2k-r150-objects-edit	UDF-VAL-EA-007	wrong	errors,type	2
+udf-val-2k-r150-objects-edit	UDF-VAL-EA-016	wrong	errors	1
+udf-val-2k-r150-objects-edit-2	UDF-VAL-EXTENT-019	wrong	errors	1
+udf-val-2k-r150-times	UDF-VAL-TIME-002	wrong	mtime	1
+udf-val-2k-r150-times	UDF-VAL-TIME-004	wrong	atime,mtime	4
+udf-val-2k-strat4096-objects-edit	UDF-VAL-ICB-008	wrong	content,size	3
+udf-val-512-bitmap-moved	UDF-VAL-EXTENT-027	wrong	errors	1
+udf-val-512-bitmap-moved	UDF-VAL-EXTENT-028	wrong	errors	1
+udf-val-anchor-004	UDF-VAL-ANCHOR-004	wrong	open	1
+udf-val-anchor-010	UDF-VAL-ANCHOR-010	wrong	open	1
+udf-val-anchor-012	-	wrong	extra,label,missing	3
+udf-val-anchor-012	UDF-VAL-ANCHOR-012	wrong	missing	2
+udf-val-anchor-013	UDF-VAL-ANCHOR-013	wrong	open	1
+udf-val-block-004	UDF-VAL-BLOCK-004	wrong	open	1
+udf-val-block-009	UDF-VAL-BLOCK-009	wrong	open	1
+udf-val-dir-018	UDF-VAL-DIR-018	wrong	errors	1
+udf-val-ea-022	UDF-VAL-EA-022	wrong	errors	1
+udf-val-ea-031	UDF-VAL-EA-031	wrong	open	1
+udf-val-extent-014	UDF-VAL-EXTENT-014	wrong	open	1
+udf-val-extent-017	UDF-VAL-EXTENT-017	wrong	errors	1
+udf-val-extent-018	UDF-VAL-EXTENT-018	wrong	errors	1
+udf-val-extent-022	-	wrong	errors	1
+udf-val-extent-022	UDF-VAL-EXTENT-022	wrong	errors	1
+udf-val-extent-023	UDF-VAL-EXTENT-023	wrong	errors	1
+udf-val-extent-040	UDF-VAL-EXTENT-040	wrong	errors	1
+udf-val-fsd-005	UDF-VAL-FSD-005	wrong	missing	1
+udf-val-icb-008	UDF-VAL-ICB-008	wrong	atime,btime,content,mtime,size	2
+udf-val-metapart-004	UDF-VAL-METAPART-004	wrong	open	1
+udf-val-metapart-005	UDF-VAL-METAPART-005	wrong	open	1
+udf-val-metapart-006	UDF-VAL-METAPART-006	wrong	content	1
+udf-val-metapart-007	UDF-VAL-METAPART-007	wrong	open	1
+udf-val-name-013	UDF-VAL-NAME-013	wrong	errors	1
+udf-val-name-019	UDF-VAL-NAME-019	wrong	label	1
+udf-val-pmap-002	UDF-VAL-PMAP-002	wrong	open	1
+udf-val-pmap-006	UDF-VAL-PMAP-006	wrong	open	1
+udf-val-revision-001	UDF-VAL-REVISION-001	wrong	open	1
+udf-val-revision-004	UDF-VAL-REVISION-004	wrong	open	1
+udf-val-revision-006	UDF-VAL-REVISION-006	wrong	open	1
+udf-val-space-005	UDF-VAL-SPACE-005	wrong	open	1
+udf-val-sparing-001	UDF-VAL-SPARING-001	wrong	open	1
+udf-val-sparing-004	UDF-VAL-SPARING-004	wrong	open	1
+udf-val-sparing-007	UDF-VAL-SPARING-007	wrong	open	1
+udf-val-sparing-009	UDF-VAL-SPARING-009	wrong	open	1
+udf-val-sparing-011	UDF-VAL-SPARING-011	wrong	open	1
+udf-val-sparing-012	UDF-VAL-SPARING-012	wrong	open	1
+udf-val-stream-002	-	wrong	content,type	2
+udf-val-vat-002	UDF-VAL-VAT-002	wrong	open	1
+udf-val-vat-003	UDF-VAL-VAT-003	wrong	open	1
+udf-val-vat-004	UDF-VAL-VAT-004	wrong	open	1
+udf-val-vat-005	UDF-VAL-VAT-005	wrong	open	1
+udf-val-vat-006	UDF-VAL-VAT-006	wrong	open	1
+udf-val-vat-007	UDF-VAL-VAT-007	wrong	open	1
+udf-val-vat-009	UDF-VAL-VAT-009	wrong	open	1
+udf-val-vat-010	UDF-VAL-VAT-010	wrong	open	1
+udf-val-vat-011	UDF-VAL-VAT-011	wrong	open	1
+udf-val-vat-014	UDF-VAL-VAT-014	wrong	open	1
+udf-val-vat-016	UDF-VAL-VAT-016	wrong	open	1	virtual partitions are not supported
+udf-val-vds-004	UDF-VAL-VDS-004	wrong	open	1
+udf-val-vds-019	UDF-VAL-VDS-019	wrong	open	1
+udf-val-vrs-007	UDF-VAL-VRS-007	wrong	open	1
+udf-val-vrs-010	UDF-VAL-VRS-010	wrong	open	1
+udf-val-vrs-011	UDF-VAL-VRS-011	wrong	open	1

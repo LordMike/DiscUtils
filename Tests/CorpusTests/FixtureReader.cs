@@ -89,7 +89,7 @@ internal static class FixtureReader
                 Interlocked.Increment(ref _stuck);
                 var why = idle > limits.Idle ? string.Create(CultureInfo.InvariantCulture, $"it did not get on for {limits.Idle.TotalSeconds:0} s")
                     : string.Create(CultureInfo.InvariantCulture, $"it still read after {limits.Total.TotalSeconds:0} s");
-                throw new TookTooLongException(HalfPairs.Escape(
+                throw new TookTooLongException(HalfSurrogates.Escape(
                     $"{fixture.Name} took too long in {into.Place}: {why}. If DiscUtils hangs there, add a line to {KnownHangs.FileName}."));
             }
         }

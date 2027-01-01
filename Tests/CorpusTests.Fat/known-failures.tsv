@@ -1,50 +1,50 @@
-# fixture	case	verdict	kinds
-fat-chk-boot-033	FAT-CHK-BOOT-033	wrong	open
-fat-chk-boot-035	FAT-CHK-BOOT-035	wrong	label
-fat-dmg-boot-037	FAT-DMG-BOOT-037	wrong	memory
-fat-dmg-file-011	FAT-DMG-FILE-011	wrong	content,errors
-fat-dmg-lfn-013	FAT-DMG-LFN-013	wrong	errors
-fat-grd-boot-048	FAT-GRD-BOOT-048	wrong	open
-fat-grd-boot-049	FAT-GRD-BOOT-049	wrong	open
-fat-grd-boot-052	FAT-GRD-BOOT-052	wrong	open
-fat-grd-boot-055	FAT-GRD-BOOT-055	wrong	extra,label,missing
-fat-grd-chain-026	FAT-GRD-CHAIN-026	wrong	errors
-fat-grd-dir-023	FAT-GRD-DIR-023	wrong	errors
-fat-grd-dir-024	FAT-GRD-DIR-024	wrong	extra
-fat-grd-file-010	FAT-GRD-FILE-010	wrong	errors
-fat-grd-file-012	FAT-GRD-FILE-012	wrong	content,errors,size
-fat-grd-file-013	FAT-GRD-FILE-013	wrong	extra,loop
-fat-grd-sfn-021	FAT-GRD-SFN-021	wrong	extra,missing
-fat-val-12-label-11-long	FAT-VAL-LABEL-004	wrong	label
-fat-val-12-long-names	FAT-VAL-LFN-005	wrong	fat:short_name
-fat-val-12-long-names	FAT-VAL-LFN-006	wrong	extra,missing
-fat-val-12-long-names	FAT-VAL-LFN-015	wrong	extra,missing
-fat-val-16-names-cp932	FAT-VAL-SFN-001	wrong	open
-fat-val-16-names-cp932	FAT-VAL-SFN-009	wrong	open
-fat-val-16-names-cp932	FAT-VAL-SFN-010	wrong	open
-fat-val-16-names-cp932	FAT-VAL-SFN-014	wrong	open
-fat-val-16-names-cp932	FAT-VAL-SFN-016	wrong	open
-fat-val-16-short-names	FAT-VAL-SFN-001	wrong	fat:short_name
-fat-val-16-short-names	FAT-VAL-SFN-005	wrong	extra,missing
-fat-val-16-short-names	FAT-VAL-SFN-007	wrong	extra
-fat-val-16-short-names	FAT-VAL-SFN-008	wrong	fat:short_name
-fat-val-16-short-names	FAT-VAL-SFN-013	wrong	fat:short_name
-fat-val-16-short-names	FAT-VAL-SFN-017	wrong	fat:short_name
-fat-val-32-times	FAT-VAL-TIME-002	wrong	errors,mtime
-fat-val-32-times	FAT-VAL-TIME-004	wrong	errors
-fat-val-32-times	FAT-VAL-TIME-005	wrong	errors
-fat-val-32-times	FAT-VAL-TIME-007	wrong	errors
-fat-val-32-times	FAT-VAL-TIME-010	wrong	errors
-fat-val-32-times	FAT-VAL-TIME-011	wrong	errors
-fat-val-boot-007	FAT-VAL-BOOT-007	wrong	label
-fat-val-boot-026	FAT-VAL-BOOT-026	wrong	fat:volume_id,missing,uuid
-fat-val-dir-019	FAT-VAL-DIR-019	wrong	label
-fat-val-file-007	FAT-VAL-FILE-007	wrong	content,size
-fat-val-label-008	FAT-VAL-LABEL-008	wrong	label
-fat-val-label-012	FAT-VAL-LABEL-012	wrong	label
-fat-val-label-016	FAT-VAL-LABEL-016	wrong	label
-fat-val-label-018	FAT-VAL-LABEL-018	wrong	label
-fat-val-label-020	FAT-VAL-LABEL-020	wrong	label
-fat-val-lfn-017	FAT-VAL-LFN-017	wrong	errors
-fat-val-sfn-018	FAT-VAL-SFN-018	wrong	open
-fat-val-sfn-025	FAT-VAL-SFN-025	wrong	errors
+# fixture	case	verdict	kinds	objects	reason
+fat-chk-boot-033	FAT-CHK-BOOT-033	wrong	open	1
+fat-chk-boot-035	FAT-CHK-BOOT-035	wrong	label	1
+fat-dmg-boot-037	FAT-DMG-BOOT-037	wrong	memory	1
+fat-dmg-file-011	FAT-DMG-FILE-011	wrong	content,errors	1
+fat-dmg-lfn-013	FAT-DMG-LFN-013	wrong	errors	1
+fat-grd-boot-048	FAT-GRD-BOOT-048	wrong	open	1
+fat-grd-boot-049	FAT-GRD-BOOT-049	wrong	open	1
+fat-grd-boot-052	FAT-GRD-BOOT-052	wrong	open	1
+fat-grd-boot-055	FAT-GRD-BOOT-055	wrong	extra,label,missing	13
+fat-grd-chain-026	FAT-GRD-CHAIN-026	wrong	errors	1
+fat-grd-dir-023	FAT-GRD-DIR-023	wrong	errors	1
+fat-grd-dir-024	FAT-GRD-DIR-024	wrong	extra	1
+fat-grd-file-010	FAT-GRD-FILE-010	wrong	errors	1
+fat-grd-file-012	FAT-GRD-FILE-012	wrong	content,errors,size	1
+fat-grd-file-013	FAT-GRD-FILE-013	wrong	extra,loop	118
+fat-grd-sfn-021	FAT-GRD-SFN-021	wrong	extra,missing	2
+fat-val-12-label-11-long	FAT-VAL-LABEL-004	wrong	label	1
+fat-val-12-long-names	FAT-VAL-LFN-005	wrong	fat:short_name	1
+fat-val-12-long-names	FAT-VAL-LFN-006	wrong	extra,missing	6
+fat-val-12-long-names	FAT-VAL-LFN-015	wrong	extra,missing	2
+fat-val-16-names-cp932	FAT-VAL-SFN-001	wrong	open	1	code pages with two bytes for a character are refused
+fat-val-16-names-cp932	FAT-VAL-SFN-009	wrong	open	1	code pages with two bytes for a character are refused
+fat-val-16-names-cp932	FAT-VAL-SFN-010	wrong	open	1	code pages with two bytes for a character are refused
+fat-val-16-names-cp932	FAT-VAL-SFN-014	wrong	open	1	code pages with two bytes for a character are refused
+fat-val-16-names-cp932	FAT-VAL-SFN-016	wrong	open	1	code pages with two bytes for a character are refused
+fat-val-16-short-names	FAT-VAL-SFN-001	wrong	fat:short_name	1
+fat-val-16-short-names	FAT-VAL-SFN-005	wrong	extra,missing	4
+fat-val-16-short-names	FAT-VAL-SFN-007	wrong	extra	2
+fat-val-16-short-names	FAT-VAL-SFN-008	wrong	fat:short_name	2
+fat-val-16-short-names	FAT-VAL-SFN-013	wrong	fat:short_name	1
+fat-val-16-short-names	FAT-VAL-SFN-017	wrong	fat:short_name	1
+fat-val-32-times	FAT-VAL-TIME-002	wrong	errors,mtime	3
+fat-val-32-times	FAT-VAL-TIME-004	wrong	errors	1
+fat-val-32-times	FAT-VAL-TIME-005	wrong	errors	1
+fat-val-32-times	FAT-VAL-TIME-007	wrong	errors	1
+fat-val-32-times	FAT-VAL-TIME-010	wrong	errors	3
+fat-val-32-times	FAT-VAL-TIME-011	wrong	errors	4
+fat-val-boot-007	FAT-VAL-BOOT-007	wrong	label	1
+fat-val-boot-026	FAT-VAL-BOOT-026	wrong	fat:volume_id,missing,uuid	12
+fat-val-dir-019	FAT-VAL-DIR-019	wrong	label	1	takes the label of the boot sector, where NO NAME stands for none
+fat-val-file-007	FAT-VAL-FILE-007	wrong	content,size	1
+fat-val-label-008	FAT-VAL-LABEL-008	wrong	label	1
+fat-val-label-012	FAT-VAL-LABEL-012	wrong	label	1
+fat-val-label-016	FAT-VAL-LABEL-016	wrong	label	1
+fat-val-label-018	FAT-VAL-LABEL-018	wrong	label	1	the label is put together as a file name of eight and three: it gets a dot after the eighth character
+fat-val-label-020	FAT-VAL-LABEL-020	wrong	label	1
+fat-val-lfn-017	FAT-VAL-LFN-017	wrong	errors	1	two entries with one long name: the names are put into a dictionary, and the folder throws
+fat-val-sfn-018	FAT-VAL-SFN-018	wrong	open	1
+fat-val-sfn-025	FAT-VAL-SFN-025	wrong	errors	1

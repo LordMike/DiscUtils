@@ -36,7 +36,8 @@ public enum Verdict
 /// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, limit, loop, memory.</param>
 /// <param name="Answer">"strict" or "lenient", where the case has both answers: the one that the reader was held to.</param>
 /// <param name="Differences">Where the reader differs from the right answer.</param>
-public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<string> Kinds, string? Answer, IReadOnlyList<Guide.Wrong> Differences)
+/// <param name="Objects">How many objects differ, the volume being one. A new fault of a kind that is there already shows in it.</param>
+public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<string> Kinds, string? Answer, IReadOnlyList<Guide.Wrong> Differences, int Objects)
 {
     /// <summary>Whether it is nothing to list as a known failure.</summary>
     public bool IsFine => Verdict is Verdict.Right or Verdict.NotTested;
@@ -107,7 +108,7 @@ public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenErr
             text.Append($"{happened.Kind} in {happened.Operation} {happened.Path}: {happened.What}\n");
         }
 
-        return HalfPairs.Escape(text.Append($"readme: {Fixture.ReadmePath}\n").ToString());
+        return HalfSurrogates.Escape(text.Append($"readme: {Fixture.ReadmePath}\n").ToString());
     }
 }
 
@@ -156,13 +157,13 @@ internal static partial class Judge
 
         if (answer.LeftOut.Contains(Observation.VolumePath) || !format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind == "memory"))
         {
-            return Result(fixture.Cases.Select(c => new CaseVerdict(c.Id, Verdict.NotTested, [], null, [])));
+            return Result(fixture.Cases.Select(c => new CaseVerdict(c.Id, Verdict.NotTested, [], null, [], 0)));
         }
 
         // A reader that runs out of memory while it opens the volume has no answer at all. That is never the refusal that is asked for.
         if (answer.Events.FirstOrDefault(e => e.Operation == Observation.Mount) is { } end)
         {
-            return Result(fixture.Cases.Select(c => c.Id).DefaultIfEmpty(NoCase).Select(id => new CaseVerdict(id, VerdictOf([end], []), [end.Kind], null, [])));
+            return Result(fixture.Cases.Select(c => c.Id).DefaultIfEmpty(NoCase).Select(id => new CaseVerdict(id, VerdictOf([end], []), [end.Kind], null, [], ObjectsOf([end], []))));
         }
 
         IReadOnlyList<JsonObject> mine = answer.Lines.Count > 0
@@ -221,14 +222,14 @@ internal static partial class Judge
             }
 
             var held = !known.HasLenient || known.IsBootFault || verdict == Verdict.NotTested ? null : check.Lenient.Contains(known.Id) ? "lenient" : "strict";
-            verdicts.Add(new(known.Id, verdict, KindsOf(happened, own), held, own));
+            verdicts.Add(new(known.Id, verdict, KindsOf(happened, own), held, own, ObjectsOf(happened, own)));
         }
 
         var others = differences.Where(w => w.Cases.Count == 0).ToList();
         var othersHappened = events.Where(e => e.Owners.Count == 0).Select(e => e.Event).ToList();
         if (others.Count + othersHappened.Count > 0 || fixture.Cases.Count == 0)
         {
-            verdicts.Add(new(NoCase, VerdictOf(othersHappened, others), KindsOf(othersHappened, others), null, others));
+            verdicts.Add(new(NoCase, VerdictOf(othersHappened, others), KindsOf(othersHappened, others), null, others, ObjectsOf(othersHappened, others)));
         }
 
         return Result(verdicts);
@@ -242,13 +243,13 @@ internal static partial class Judge
 
         if (answer.LeftOut.Contains(Observation.VolumePath))
         {
-            return Result(id => new(id, Verdict.NotTested, [], null, []));
+            return Result(id => new(id, Verdict.NotTested, [], null, [], 0));
         }
 
         // A reader that runs out of memory while it opens the disk has not refused it.
         if (answer.Events.FirstOrDefault(e => e.Operation == Observation.Mount) is { } end)
         {
-            return Result(id => new(id, VerdictOf([end], []), [end.Kind], null, []));
+            return Result(id => new(id, VerdictOf([end], []), [end.Kind], null, [], ObjectsOf([end], [])));
         }
 
         List<JsonObject>? mine = null;
@@ -278,7 +279,8 @@ internal static partial class Judge
             verdict == Verdict.Right && (answer.LeftOut.Count > 0 || mayRefuse is not null && fixture.Cases.First(c => c.Id == id).MayRefuse is null) ? Verdict.NotTested : verdict,
             KindsOf(answer.Events, differences),
             fixture.Cases.FirstOrDefault(c => c.Id == id) is { HasLenient: true } ? check.Lenient.Contains(id) ? "lenient" : "strict" : null,
-            differences));
+            differences,
+            ObjectsOf(answer.Events, differences)));
     }
 
     private static JsonObject RangeOf(JsonObject line)
@@ -506,6 +508,9 @@ internal static partial class Judge
 
     private static List<string> KindsOf(IEnumerable<ReadEvent> events, IEnumerable<Guide.Wrong> differences) =>
         [.. events.Select(e => e.Kind).Concat(differences.Select(KindOf)).Distinct().Order(StringComparer.Ordinal)];
+
+    private static int ObjectsOf(IEnumerable<ReadEvent> events, IEnumerable<Guide.Wrong> differences) =>
+        events.Select(e => e.Path).Concat(differences.Select(wrong => wrong.Path)).Distinct(StringComparer.Ordinal).Count();
 
     private static string KindOf(Guide.Wrong wrong) =>
         wrong.Field is { } field ? field

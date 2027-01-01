@@ -217,7 +217,7 @@ public sealed class JudgeTests : IDisposable
         Baseline.Empty.With([result], new HashSet<string>()).Write(file);
         var baseline = Baseline.Load(file);
 
-        Assert.Equal(["# fixture\tcase\tverdict\tkinds", "a\tA\twrong\tsize"], System.IO.File.ReadAllLines(file));
+        Assert.Equal(["# fixture\tcase\tverdict\tkinds\tobjects", "a\tA\twrong\tsize\t1"], System.IO.File.ReadAllLines(file));
         Assert.Empty(baseline.Compare(result));
         result.AssertMatchesBaseline(baseline);
         Assert.Equal(["a"], baseline.Fixtures);
@@ -229,26 +229,43 @@ public sealed class JudgeTests : IDisposable
     public void TheBaselineTellsEachChange()
     {
         var file = System.IO.Path.Combine(_made.Folder, "known-failures.tsv");
-        System.IO.File.WriteAllLines(file, ["a\tA\twrong\tsize", "a\tGone\twrong\tsize", "a\t-\twrong\textra"]);
+        System.IO.File.WriteAllLines(file, ["a\tA\twrong\tsize\t1", "a\tGone\twrong\tsize\t1", "a\t-\twrong\textra\t2"]);
         var baseline = Baseline.Load(file);
 
         IEnumerable<string> Changes(string a, string b) => baseline
             .Compare(Result($"'ok','cases':[{CaseA},{CaseB}]", [A, B], Gave([a, b])))
             .Select(c => $"{c.Case}: {c.Before} -> {c.Now}{(c.IsFixed ? " fixed" : "")}");
 
-        const string gone = "Gone: wrong [size] -> no such case";
-        const string none = "-: wrong [extra] -> right fixed";
-        Assert.Equal(["A: wrong [size] -> right fixed", gone, none], Changes(A, B));
-        Assert.Equal(["A: wrong [size] -> wrong [type]", "B: right -> wrong [size]", gone, none],
+        const string gone = "Gone: wrong [size] 1 -> no such case";
+        const string none = "-: wrong [extra] 2 -> right fixed";
+        Assert.Equal(["A: wrong [size] 1 -> right fixed", gone, none], Changes(A, B));
+        Assert.Equal(["A: wrong [size] 1 -> wrong [type] 1", "B: right -> wrong [size] 1", gone, none],
             Changes("{'path':'/a','type':'dir','size':3}", "{'path':'/b','type':'file','size':9}"));
+    }
+
+    /// <summary>A further object that differs in the same way is told, and one that no longer does.</summary>
+    [Fact]
+    public void TheBaselineTellsHowManyObjectsDiffer()
+    {
+        var file = System.IO.Path.Combine(_made.Folder, "known-failures.tsv");
+        System.IO.File.WriteAllLines(file, ["a\t-\twrong\tsize\t2"]);
+        IEnumerable<string> Changes(params string[] given) => Baseline.Load(file)
+            .Compare(Result("'ok','cases':[]", [A, B, "{'path':'/c','type':'file','size':3}"], Gave(given)))
+            .Select(c => $"{c.Case}: {c.Before} -> {c.Now}");
+
+        const string wrongA = "{'path':'/a','type':'file','size':9}";
+        const string wrongB = "{'path':'/b','type':'file','size':9}";
+        Assert.Empty(Changes(wrongA, wrongB, "{'path':'/c','type':'file','size':3}"));
+        Assert.Equal(["-: wrong [size] 2 -> wrong [size] 3"], Changes(wrongA, wrongB, "{'path':'/c','type':'file','size':9}"));
+        Assert.Equal(["-: wrong [size] 2 -> wrong [size] 1"], Changes(wrongA, B, "{'path':'/c','type':'file','size':3}"));
     }
 
     [Fact]
     public void HalfASurrogatePairComesIntoAListAndAMessage()
     {
         const string half = "/\udc00 'x'\ud83d\ude00";
-        Assert.Equal(half, HalfPairs.FromJson<string>(HalfPairs.ToJson(half)));
-        Assert.Equal("/\\udc00 'x'\ud83d\ude00", HalfPairs.Escape(half));
+        Assert.Equal(half, HalfSurrogates.FromJson<string>(HalfSurrogates.ToJson(half)));
+        Assert.Equal("/\\udc00 'x'\ud83d\ude00", HalfSurrogates.Escape(half));
     }
 
     [Theory]

@@ -89,9 +89,9 @@ public sealed class OrderResultTests : IDisposable
         Known("a\t\"/a\"\tend\tof another kind", "b\t\"/b\"\torder\tit seeks wrongly", "b\t\"/c\"\torder").With([("a", Orders(new(["/a"], [Fault])))], kept).Write(file);
         Assert.Equal(["# fixture\tpath\tkinds\treason", "a\t\"/a\"\torder\tof another kind [before: end]", "b\t\"/b\"\torder\tit seeks wrongly", "b\t\"/c\"\torder"], File.ReadLines(file));
 
-        File.WriteAllLines(file, ["a\tCASE-1\twrong\tsize\tit cuts", "a\tCASE-2\twrong\tsize"]);
+        File.WriteAllLines(file, ["a\tCASE-1\twrong\tsize\t1\tit cuts", "a\tCASE-2\twrong\tsize\t1"]);
         Baseline.Load(file).With([], kept).Write(file);
-        Assert.Equal(["a\tCASE-1\twrong\tsize\tit cuts", "a\tCASE-2\twrong\tsize"], File.ReadLines(file).Skip(1));
+        Assert.Equal(["a\tCASE-1\twrong\tsize\t1\tit cuts", "a\tCASE-2\twrong\tsize\t1"], File.ReadLines(file).Skip(1));
     }
 
     [Fact]

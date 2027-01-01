@@ -35,7 +35,7 @@ public sealed record PathResult(
         if (changes.Count > 0)
         {
             var paths = changes.Select(c => c.Path).ToHashSet(StringComparer.Ordinal);
-            Xunit.Assert.Fail(HalfPairs.Escape(string.Join('\n', changes.Select(c => $"{c.Path}  {c.Now}   {known.FileName}: {c.Before}")
+            Xunit.Assert.Fail(HalfSurrogates.Escape(string.Join('\n', changes.Select(c => $"{c.Path}  {c.Now}   {known.FileName}: {c.Before}")
                 .Prepend($"{fixture}: {Title}")
                 .Concat(Events.Where(e => paths.Contains(e.Path)).Take(EventsShown).Select(e => $"  {e.Kind} {e.Path}: {e.What}")))));
         }
@@ -106,7 +106,7 @@ internal sealed class PathBaseline
         })
         .GroupBy(columns => columns[0], StringComparer.Ordinal)
         .ToDictionary(g => g.Key,
-            g => (IReadOnlyDictionary<string, string>)g.ToDictionary(c => HalfPairs.FromJson<string>(c[1]), c => c[2], StringComparer.Ordinal), StringComparer.Ordinal);
+            g => (IReadOnlyDictionary<string, string>)g.ToDictionary(c => HalfSurrogates.FromJson<string>(c[1]), c => c[2], StringComparer.Ordinal), StringComparer.Ordinal);
 
     /// <summary>
     /// The files that are not as the list says. Of a file that was not read in all orders only something new counts. One that is not read again any more, as it
@@ -146,7 +146,7 @@ internal sealed class PathBaseline
     /// <summary>Writes the list, sorted. There is no file for an empty one.</summary>
     public void Write(string file)
     {
-        var lines = _faults.SelectMany(f => f.Value.Select(p => (Fixture: f.Key, Path: HalfPairs.ToJson(p.Key), Kinds: p.Value)))
+        var lines = _faults.SelectMany(f => f.Value.Select(p => (Fixture: f.Key, Path: HalfSurrogates.ToJson(p.Key), Kinds: p.Value)))
             .OrderBy(l => l.Fixture, StringComparer.Ordinal).ThenBy(l => l.Path, StringComparer.Ordinal)
             .Select(l => $"{l.Fixture}\t{l.Path}\t{l.Kinds}").ToList();
         if (lines.Count > 0)

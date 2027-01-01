@@ -32,7 +32,7 @@ internal static class CorpusReport
         Directory.CreateDirectory(differences);
         File.WriteAllLines(Path.Combine(folder, "results.tsv"), results
             .SelectMany(result => result.Cases.Select(verdict => Row(result, verdict, before)))
-            .Prepend("# fixture\tcase\texpected\tverdict\tkinds\tanswer\tproven\tknown"));
+            .Prepend("# fixture\tcase\texpected\tverdict\tkinds\tanswer\tproven\tknown\tobjects"));
         foreach (var result in results.Where(r => r.Cases.Any(c => c.Differences.Count > 0)))
         {
             File.WriteAllLines(Path.Combine(differences, result.Fixture.Name + ".tsv"), result.Cases
@@ -62,7 +62,7 @@ internal static class CorpusReport
     {
         var known = result.Fixture.Cases.FirstOrDefault(c => c.Id == verdict.Case);
         return string.Join('\t', result.Fixture.Name, verdict.Case, known?.ResultText, verdict.VerdictText, verdict.KindsText, verdict.Answer,
-            known is null ? "" : known.Proven ? "proven" : "unproven", before.Has(result.Fixture.Name, verdict.Case) ? "known" : "");
+            known is null ? "" : known.Proven ? "proven" : "unproven", before.Has(result.Fixture.Name, verdict.Case) ? "known" : "", verdict.Objects);
     }
 
     private static IEnumerable<string> Summary(ICorpusFormat format, IReadOnlyList<FixtureResult> results, Baseline before)
@@ -127,5 +127,5 @@ internal static class CorpusReport
     }
 
     private static string Escape(string text) =>
-        HalfPairs.Escape(text.Replace("\\", "\\\\").Replace("\t", "\\t").Replace("\n", "\\n").Replace("\r", "\\r"));
+        HalfSurrogates.Escape(text.Replace("\\", "\\\\").Replace("\t", "\\t").Replace("\n", "\\n").Replace("\r", "\\r"));
 }

@@ -9,7 +9,7 @@ namespace CorpusTests;
 /// <summary>
 /// Names on a disk can hold half of a surrogate pair, which has no form in UTF-8. Here it stays the <c>\udc00</c> that the listings have.
 /// </summary>
-internal static class HalfPairs
+internal static class HalfSurrogates
 {
     private static readonly JsonSerializerOptions Options = new() { Converters = { new Converter() } };
 

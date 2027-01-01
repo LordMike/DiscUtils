@@ -40,7 +40,7 @@ internal sealed class KnownHangs
     public static KnownHangs Load(string? file) => new((File.Exists(file) ? File.ReadLines(file) : [])
         .Where(line => line.Length > 0 && line[0] != '#')
         .Select(line => line.Split('\t') is [var fixture, var path, var kind and ("hang" or "crash"), { Length: > 0 } reason]
-            ? (fixture, new KnownHang(HalfPairs.FromJson<string>(path), kind, reason))
+            ? (fixture, new KnownHang(HalfSurrogates.FromJson<string>(path), kind, reason))
             : throw new InvalidDataException($"{file}: '{line}' is not a disk, a path as JSON, hang or crash, and a reason, with tabs between them.")));
 
     /// <summary>The entries of a fixture.</summary>

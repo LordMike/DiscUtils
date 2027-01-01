@@ -1,354 +1,354 @@
-# fixture	case	verdict	kinds
-lvm-chk-label-006	LVM-CHK-LABEL-006	wrong	open
-lvm-chk-mda-023	LVM-CHK-MDA-023	wrong	open
-lvm-chk-mirror-018	LVM-CHK-MIRROR-018	wrong	errors
-lvm-chk-snapshot-020	-	wrong	extra
-lvm-chk-snapshot-020	LVM-CHK-SNAPSHOT-020	wrong	missing
-lvm-chk-snapshot-021	-	wrong	extra
-lvm-chk-snapshot-021	LVM-CHK-SNAPSHOT-021	wrong	missing
-lvm-chk-text-011	LVM-CHK-TEXT-011	wrong	open
-lvm-chk-text-012	LVM-CHK-TEXT-012	wrong	errors
-lvm-chk-thin-044	-	wrong	errors
-lvm-dmg-integrity-009	-	wrong	errors
-lvm-dmg-integrity-020	LVM-DMG-INTEGRITY-020	wrong	errors
-lvm-dmg-integrity-021	LVM-DMG-INTEGRITY-021	wrong	errors
-lvm-dmg-mda-018	-	wrong	errors,missing
-lvm-dmg-raid-038	LVM-DMG-RAID-038	wrong	errors
-lvm-dmg-raid-040	-	wrong	errors
-lvm-dmg-raid-040	LVM-DMG-RAID-040	wrong	errors
-lvm-dmg-raid-048	-	wrong	errors
-lvm-dmg-raid-048	LVM-DMG-RAID-048	wrong	errors
-lvm-dmg-raid-054	LVM-DMG-RAID-054	wrong	errors,missing
-lvm-dmg-raid-058	-	wrong	extra
-lvm-dmg-raid-063	LVM-DMG-RAID-063	wrong	size
-lvm-dmg-raid-066	-	wrong	errors
-lvm-dmg-raid-066	LVM-DMG-RAID-066	wrong	errors
-lvm-dmg-vg-023	LVM-DMG-VG-023	wrong	missing
-lvm-dmg-writecache-014	-	wrong	extra,missing
-lvm-grd-lv-025	-	wrong	extra
-lvm-grd-lv-025	LVM-GRD-LV-025	wrong	missing
-lvm-grd-snapshot-022	-	wrong	extra
-lvm-grd-snapshot-022	LVM-GRD-SNAPSHOT-022	wrong	missing
-lvm-val-base-three-pvs	-	wrong	extra
-lvm-val-base-three-pvs	LVM-VAL-CACHE-020	wrong	errors
-lvm-val-base-three-pvs	LVM-VAL-SNAPSHOT-009	wrong	missing
-lvm-val-base-three-pvs	LVM-VAL-THIN-010	wrong	errors
-lvm-val-cache-005	-	wrong	errors
-lvm-val-cache-005	LVM-VAL-CACHE-005	wrong	errors
-lvm-val-cache-012	LVM-VAL-CACHE-012	wrong	errors
-lvm-val-cache-022	-	wrong	errors
-lvm-val-cache-023	-	wrong	errors
-lvm-val-cache-chunks	-	wrong	errors
-lvm-val-cache-chunks	LVM-VAL-CACHE-007	wrong	errors
-lvm-val-cache-chunks	LVM-VAL-CACHE-019	wrong	errors
-lvm-val-cache-chunks	LVM-VAL-CACHE-029	wrong	errors
-lvm-val-cache-edited	-	wrong	errors
-lvm-val-cache-edited	LVM-VAL-CACHE-006	wrong	errors
-lvm-val-cache-edited	LVM-VAL-CACHE-020	wrong	errors
-lvm-val-cache-forms	-	wrong	errors
-lvm-val-cache-forms	LVM-VAL-CACHE-025	wrong	errors
-lvm-val-cache-meta	-	wrong	errors
-lvm-val-cache-meta	LVM-VAL-CACHE-001	wrong	errors
-lvm-val-cache-meta	LVM-VAL-CACHE-004	wrong	errors
-lvm-val-cache-written-1	-	wrong	errors
-lvm-val-cache-written-1	LVM-VAL-CACHE-002	wrong	errors
-lvm-val-cache-written-1	LVM-VAL-CACHE-007	wrong	errors
-lvm-val-cache-written-1	LVM-VAL-CACHE-008	wrong	errors
-lvm-val-cache-written-1	LVM-VAL-CACHE-020	wrong	errors
-lvm-val-cache-written-2	LVM-VAL-CACHE-010	wrong	open
-lvm-val-cache-written-2	LVM-VAL-CACHE-011	wrong	open
-lvm-val-cache-written-2	LVM-VAL-CACHE-014	wrong	open
-lvm-val-cache-written-2	LVM-VAL-CACHE-018	wrong	open
-lvm-val-cache-written-2	LVM-VAL-CACHE-020	wrong	open
-lvm-val-headers-added	LVM-VAL-VG-019	wrong	errors,missing
-lvm-val-headers-edited-4	LVM-VAL-PVHEADER-003	wrong	open
-lvm-val-headers-edited-4	LVM-VAL-PVHEADER-004	wrong	open
-lvm-val-headers-edited-4	LVM-VAL-PVHEADER-005	wrong	open
-lvm-val-headers-edited-6	LVM-VAL-MDA-012	wrong	open
-lvm-val-headers-edited-6	LVM-VAL-PVHEADER-018	wrong	open
-lvm-val-headers-edited-6	LVM-VAL-PVHEADER-020	wrong	open
-lvm-val-headers-slots-2	-	wrong	errors
-lvm-val-headers-written-2	LVM-VAL-MDA-001	wrong	open
-lvm-val-headers-written-2	LVM-VAL-MDA-002	wrong	open
-lvm-val-headers-written-2	LVM-VAL-MDA-004	wrong	open
-lvm-val-headers-written-2	LVM-VAL-MDA-005	wrong	open
-lvm-val-headers-written-4	LVM-VAL-MDA-003	wrong	open
-lvm-val-headers-written-4	LVM-VAL-MDA-009	wrong	open
-lvm-val-headers-written-4	LVM-VAL-MDA-013	wrong	open
-lvm-val-headers-written-4	LVM-VAL-MDA-014	wrong	open
-lvm-val-headers-written-4	LVM-VAL-PVHEADER-002	wrong	open
-lvm-val-headers-written-4	LVM-VAL-PVHEADER-006	wrong	open
-lvm-val-headers-written-5	-	wrong	errors
-lvm-val-integrity-010	-	wrong	errors
-lvm-val-integrity-011	-	wrong	errors
-lvm-val-integrity-016	-	wrong	errors
-lvm-val-integrity-029	-	wrong	errors
-lvm-val-integrity-discarded	LVM-VAL-INTEGRITY-028	wrong	errors
-lvm-val-integrity-edited-2	-	wrong	errors
-lvm-val-integrity-journal	LVM-VAL-INTEGRITY-023	wrong	errors
-lvm-val-integrity-journal	LVM-VAL-INTEGRITY-024	wrong	errors
-lvm-val-integrity-journal	LVM-VAL-INTEGRITY-025	wrong	errors
-lvm-val-integrity-kernel-sb	-	wrong	errors
-lvm-val-integrity-keys	-	wrong	errors
-lvm-val-label-004	-	wrong	missing
-lvm-val-layered-targets	-	wrong	errors,extra
-lvm-val-layered-targets	LVM-VAL-CACHE-016	wrong	errors
-lvm-val-layered-targets	LVM-VAL-MIRROR-001	wrong	errors
-lvm-val-layered-targets	LVM-VAL-MIRROR-002	wrong	errors
-lvm-val-layered-targets	LVM-VAL-SNAPSHOT-010	wrong	missing
-lvm-val-layered-targets	LVM-VAL-THIN-024	wrong	errors
-lvm-val-layered-targets	LVM-VAL-THIN-025	wrong	errors
-lvm-val-layered-targets	LVM-VAL-WRITECACHE-003	wrong	errors
-lvm-val-layers-edited-1	-	wrong	errors,extra,missing
-lvm-val-layers-edited-1	LVM-VAL-MIRROR-007	wrong	errors
-lvm-val-layers-edited-1	LVM-VAL-MIRROR-008	wrong	errors
-lvm-val-layers-edited-1	LVM-VAL-MIRROR-009	wrong	errors
-lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-005	wrong	missing
-lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-008	wrong	missing
-lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-016	wrong	missing
-lvm-val-layers-edited-1	LVM-VAL-WRITECACHE-010	wrong	errors
-lvm-val-layouts-added	LVM-VAL-MIRROR-004	wrong	open
-lvm-val-layouts-added	LVM-VAL-RAID-043	wrong	open
-lvm-val-lv-011	LVM-VAL-LV-011	wrong	errors
-lvm-val-lv-017	LVM-VAL-LV-017	wrong	errors
-lvm-val-mda-006	LVM-VAL-MDA-006	wrong	open
-lvm-val-mda-010	LVM-VAL-MDA-010	wrong	open
-lvm-val-mda-015	-	wrong	extra,missing
-lvm-val-mda-029	LVM-VAL-MDA-029	wrong	open
-lvm-val-mirror-015	-	wrong	errors
-lvm-val-mirror-015	LVM-VAL-MIRROR-015	wrong	errors
-lvm-val-mirror-016	LVM-VAL-MIRROR-016	wrong	open
-lvm-val-mirror-016	LVM-VAL-RAID-024	wrong	open
-lvm-val-mirror-edited	-	wrong	errors,missing
-lvm-val-mirror-edited	LVM-VAL-MIRROR-002	wrong	errors
-lvm-val-mirror-edited	LVM-VAL-MIRROR-006	wrong	errors
-lvm-val-mirror-edited	LVM-VAL-MIRROR-010	wrong	errors
-lvm-val-mirror-edited	LVM-VAL-MIRROR-011	wrong	errors
-lvm-val-mirror-edited	LVM-VAL-MIRROR-013	wrong	errors
-lvm-val-mirror-written	LVM-VAL-MIRROR-003	wrong	errors
-lvm-val-mirror-written	LVM-VAL-MIRROR-006	wrong	errors,extra,missing
-lvm-val-missing-replaced	LVM-VAL-RAID-057	wrong	errors
-lvm-val-pv-014	LVM-VAL-PV-014	wrong	errors
-lvm-val-pvmove-running	-	wrong	errors
-lvm-val-pvmove-running	LVM-VAL-MIRROR-005	wrong	errors
-lvm-val-pvmove-running	LVM-VAL-MIRROR-014	wrong	errors
-lvm-val-raid-024	LVM-VAL-RAID-024	wrong	errors,size
-lvm-val-raid-028	LVM-VAL-RAID-028	wrong	errors,size
-lvm-val-raid-045	LVM-VAL-RAID-045	wrong	errors
-lvm-val-raid-049	LVM-VAL-RAID-049	wrong	errors
-lvm-val-raid-050	-	wrong	errors
-lvm-val-raid-050	LVM-VAL-RAID-050	wrong	errors,size
-lvm-val-raid-070	LVM-VAL-RAID-070	wrong	errors
-lvm-val-raid-added	-	wrong	errors
-lvm-val-raid-added	LVM-VAL-RAID-027	wrong	errors
-lvm-val-raid-added	LVM-VAL-RAID-042	wrong	errors
-lvm-val-raid-added	LVM-VAL-RAID-064	wrong	errors
-lvm-val-raid-edited-2	-	wrong	errors,missing
-lvm-val-raid-edited-2	LVM-VAL-RAID-035	wrong	errors
-lvm-val-raid-edited-2	LVM-VAL-RAID-036	wrong	errors
-lvm-val-raid-edited-2	LVM-VAL-RAID-072	wrong	errors
-lvm-val-raid-edited-2	LVM-VAL-RAID-073	wrong	errors
-lvm-val-raid-edited-3	-	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-026	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-027	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-033	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-034	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-052	wrong	errors
-lvm-val-raid-edited-3	LVM-VAL-RAID-055	wrong	errors
-lvm-val-raid-far	-	wrong	errors
-lvm-val-raid-far	LVM-VAL-RAID-034	wrong	errors
-lvm-val-raid-far	LVM-VAL-RAID-039	wrong	errors
-lvm-val-raid-far	LVM-VAL-RAID-041	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-003	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-004	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-006	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-007	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-008	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-009	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-010	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-012	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-013	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-014	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-015	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-016	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-017	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-018	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-019	wrong	errors
-lvm-val-raid-layouts	LVM-VAL-RAID-020	wrong	errors
-lvm-val-raid-reshape	LVM-VAL-RAID-029	wrong	errors,size
-lvm-val-raid-reshape	LVM-VAL-RAID-030	wrong	errors,size
-lvm-val-raid-reshape	LVM-VAL-RAID-031	wrong	errors,size
-lvm-val-raid-reshape	LVM-VAL-RAID-047	wrong	errors,size
-lvm-val-raid-reshape-raid10	LVM-VAL-RAID-047	wrong	errors,size
-lvm-val-raid-reshape-stripes	LVM-VAL-RAID-030	wrong	errors,size
-lvm-val-raid-takeover	-	wrong	errors,size
-lvm-val-raid-takeover	LVM-VAL-RAID-051	wrong	errors
-lvm-val-raid-takeover	LVM-VAL-RAID-056	wrong	errors
-lvm-val-raid-takeover	LVM-VAL-RAID-062	wrong	size
-lvm-val-raid-takeover	LVM-VAL-RAID-065	wrong	errors,size
-lvm-val-raid-written-1	-	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-005	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-011	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-021	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-022	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-025	wrong	errors,size
-lvm-val-raid-written-1	LVM-VAL-RAID-032	wrong	errors
-lvm-val-raid-written-1	LVM-VAL-RAID-037	wrong	errors
-lvm-val-raid-written-3	-	wrong	extra
-lvm-val-raid-written-3	LVM-VAL-RAID-044	wrong	errors
-lvm-val-raid-written-3	LVM-VAL-RAID-053	wrong	errors
-lvm-val-raid-written-3	LVM-VAL-RAID-059	wrong	errors
-lvm-val-refused-groups	LVM-VAL-PV-005	wrong	open
-lvm-val-refused-groups	LVM-VAL-PVHEADER-013	wrong	open
-lvm-val-refused-groups	LVM-VAL-VG-013	wrong	open
-lvm-val-refused-groups	LVM-VAL-VG-015	wrong	open
-lvm-val-refused-groups	LVM-VAL-VG-024	wrong	open
-lvm-val-refused-groups-2	LVM-VAL-PVHEADER-011	wrong	open
-lvm-val-refused-groups-2	LVM-VAL-VG-021	wrong	open
-lvm-val-refused-reshape	-	wrong	size
-lvm-val-refused-reshape	LVM-VAL-RAID-062	wrong	size
-lvm-val-refused-segments	LVM-VAL-WRITECACHE-002	wrong	open
-lvm-val-seg-edited	-	wrong	errors
-lvm-val-seg-edited	LVM-VAL-SEGMENT-002	wrong	errors
-lvm-val-seg-edited	LVM-VAL-SEGMENT-008	wrong	errors
-lvm-val-seg-written	-	wrong	errors,extra,missing
-lvm-val-seg-written	LVM-VAL-CACHE-021	wrong	errors
-lvm-val-seg-written	LVM-VAL-LV-022	wrong	errors
-lvm-val-seg-written	LVM-VAL-SNAPSHOT-012	wrong	missing
-lvm-val-segments-striped	-	wrong	errors,extra,missing
-lvm-val-segments-striped	LVM-VAL-SEGMENT-004	wrong	errors
-lvm-val-segments-striped	LVM-VAL-SNAPSHOT-003	wrong	content
-lvm-val-snap-invalid	-	wrong	extra,missing
-lvm-val-snap-invalid	LVM-VAL-SNAPSHOT-007	wrong	missing
-lvm-val-snap-sizes	-	wrong	extra,missing
-lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-013	wrong	missing
-lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-014	wrong	missing
-lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-015	wrong	missing
-lvm-val-snap-written	-	wrong	extra,missing
-lvm-val-snap-written	LVM-VAL-SNAPSHOT-001	wrong	missing
-lvm-val-snap-written	LVM-VAL-SNAPSHOT-002	wrong	missing
-lvm-val-snap-written	LVM-VAL-SNAPSHOT-011	wrong	missing
-lvm-val-snapshot-006	-	wrong	extra
-lvm-val-snapshot-006	LVM-VAL-SNAPSHOT-006	wrong	missing
-lvm-val-snapshot-023	LVM-VAL-SNAPSHOT-023	wrong	extra,missing
-lvm-val-snapshot-024	LVM-VAL-SNAPSHOT-024	wrong	extra,missing
-lvm-val-snapshot-026	-	wrong	extra,missing
-lvm-val-snapshot-026	LVM-VAL-SNAPSHOT-026	wrong	missing
-lvm-val-text-002	LVM-VAL-TEXT-002	wrong	open
-lvm-val-text-013	LVM-VAL-TEXT-013	wrong	errors
-lvm-val-text-016	LVM-VAL-TEXT-016	wrong	errors
-lvm-val-text-019	LVM-VAL-TEXT-019	wrong	open
-lvm-val-text-020	LVM-VAL-TEXT-020	wrong	open
-lvm-val-text-022	LVM-VAL-TEXT-022	wrong	open
-lvm-val-text-028	LVM-VAL-TEXT-028	wrong	errors
-lvm-val-text-added	LVM-VAL-LV-020	wrong	open
-lvm-val-text-added	LVM-VAL-PV-011	wrong	open
-lvm-val-text-added	LVM-VAL-SEGMENT-014	wrong	open
-lvm-val-text-added	LVM-VAL-TEXT-030	wrong	open
-lvm-val-text-added	LVM-VAL-VG-020	wrong	open
-lvm-val-text-edited-1	LVM-VAL-LV-013	wrong	open
-lvm-val-text-edited-1	LVM-VAL-LV-015	wrong	open
-lvm-val-text-edited-1	LVM-VAL-LV-019	wrong	open
-lvm-val-text-edited-1	LVM-VAL-LV-021	wrong	open
-lvm-val-text-edited-2	LVM-VAL-TEXT-001	wrong	open
-lvm-val-text-edited-2	LVM-VAL-TEXT-004	wrong	open
-lvm-val-text-edited-2	LVM-VAL-TEXT-005	wrong	open
-lvm-val-text-edited-2	LVM-VAL-TEXT-006	wrong	open
-lvm-val-text-edited-3	LVM-VAL-TEXT-007	wrong	open
-lvm-val-text-edited-3	LVM-VAL-TEXT-009	wrong	open
-lvm-val-text-edited-5	LVM-VAL-PV-004	wrong	open
-lvm-val-text-edited-5	LVM-VAL-PV-009	wrong	open
-lvm-val-text-edited-5	LVM-VAL-PV-010	wrong	open
-lvm-val-text-group-written-3	LVM-VAL-TEXT-008	wrong	open
-lvm-val-text-group-written-3	LVM-VAL-VG-001	wrong	open
-lvm-val-text-group-written-3	LVM-VAL-VG-002	wrong	open
-lvm-val-text-group-written-3	LVM-VAL-VG-004	wrong	open
-lvm-val-text-group-written-4	LVM-VAL-VG-011	wrong	open
-lvm-val-text-group-written-4	LVM-VAL-VG-012	wrong	open
-lvm-val-text-lenient	LVM-VAL-TEXT-031	wrong	open
-lvm-val-text-lenient	LVM-VAL-TEXT-032	wrong	open
-lvm-val-text-lenient	LVM-VAL-TEXT-033	wrong	open
-lvm-val-text-written	LVM-VAL-LV-001	wrong	open
-lvm-val-text-written	LVM-VAL-LV-004	wrong	open
-lvm-val-text-written	LVM-VAL-LV-007	wrong	open
-lvm-val-text-written	LVM-VAL-LV-009	wrong	open
-lvm-val-text-written	LVM-VAL-LV-012	wrong	open
-lvm-val-text-written	LVM-VAL-LV-014	wrong	open
-lvm-val-text-written	LVM-VAL-LV-016	wrong	open
-lvm-val-text-written-2	LVM-VAL-LV-005	wrong	open
-lvm-val-text-written-2	LVM-VAL-LV-006	wrong	open
-lvm-val-text-written-2	LVM-VAL-LV-010	wrong	open
-lvm-val-text-written-2	LVM-VAL-TEXT-003	wrong	open
-lvm-val-text-written-2	LVM-VAL-VG-009	wrong	open
-lvm-val-text-written-2	LVM-VAL-VG-014	wrong	open
-lvm-val-thin-026	-	wrong	missing
-lvm-val-thin-026	LVM-VAL-THIN-026	wrong	errors
-lvm-val-thin-edited	-	wrong	errors
-lvm-val-thin-edited-2	LVM-VAL-THIN-021	wrong	open
-lvm-val-thin-flagged	-	wrong	errors
-lvm-val-thin-shapes	-	wrong	errors
-lvm-val-thin-shapes	LVM-VAL-THIN-032	wrong	errors
-lvm-val-thin-shapes	LVM-VAL-THIN-033	wrong	errors
-lvm-val-thin-shapes	LVM-VAL-THIN-036	wrong	errors
-lvm-val-thin-shapes	LVM-VAL-THIN-037	wrong	errors
-lvm-val-thin-written-1	-	wrong	errors
-lvm-val-thin-written-1	LVM-VAL-THIN-009	wrong	errors
-lvm-val-thin-written-1	LVM-VAL-THIN-011	wrong	errors
-lvm-val-thin-written-1	LVM-VAL-THIN-012	wrong	errors
-lvm-val-thin-written-2	LVM-VAL-THIN-019	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-006	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-013	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-023	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-030	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-035	wrong	errors
-lvm-val-thin-written-4	LVM-VAL-THIN-038	wrong	errors
-lvm-val-vdo-004	LVM-VAL-VDO-004	wrong	errors
-lvm-val-vdo-005	LVM-VAL-VDO-005	wrong	errors
-lvm-val-vdo-008	-	wrong	errors
-lvm-val-vdo-012	-	wrong	errors
-lvm-val-vdo-031	-	wrong	errors
-lvm-val-vdo-031	LVM-VAL-VDO-031	wrong	errors
-lvm-val-vdo-035	LVM-VAL-VDO-035	wrong	errors
-lvm-val-vdo-043	-	wrong	errors
-lvm-val-vdo-066	LVM-VAL-VDO-066	wrong	errors
-lvm-val-vdo-068	LVM-VAL-VDO-068	wrong	errors
-lvm-val-vdo-069	LVM-VAL-VDO-069	wrong	errors
-lvm-val-vdo-added	-	wrong	errors
-lvm-val-vdo-added	LVM-VAL-VDO-045	wrong	errors
-lvm-val-vdo-base	LVM-VAL-VDO-021	wrong	errors
-lvm-val-vdo-blockmap	-	wrong	errors
-lvm-val-vdo-blockmap	LVM-VAL-VDO-020	wrong	errors
-lvm-val-vdo-crashed	-	wrong	errors
-lvm-val-vdo-edited-2	-	wrong	errors
-lvm-val-vdo-grown	-	wrong	errors
-lvm-val-vdo-high	-	wrong	errors
-lvm-val-vdo-journal-edited	-	wrong	errors
-lvm-val-vdo-journal-edited	LVM-VAL-VDO-032	wrong	errors
-lvm-val-vdo-journal-edited	LVM-VAL-VDO-041	wrong	errors
-lvm-val-vdo-layout	-	wrong	errors
-lvm-val-vdo-new	-	wrong	errors
-lvm-val-vdo-superblock	-	wrong	errors
-lvm-val-vdo-thin	LVM-VAL-THIN-031	wrong	errors
-lvm-val-vdo-thin	LVM-VAL-VDO-034	wrong	errors
-lvm-val-vdo-written-1	-	wrong	errors
-lvm-val-vdo-written-2	-	wrong	errors
-lvm-val-vdo-written-3	-	wrong	errors
-lvm-val-vdo-written-3	LVM-VAL-VDO-003	wrong	errors
-lvm-val-vg-003	LVM-VAL-VG-003	wrong	open
-lvm-val-vg-010	LVM-VAL-VG-010	wrong	open
-lvm-val-vg-018	LVM-VAL-VG-018	wrong	open
-lvm-val-vg-022	-	wrong	errors
-lvm-val-vg-025	LVM-VAL-VG-025	wrong	open
-lvm-val-vg-027	LVM-VAL-VG-027	wrong	errors,missing
-lvm-val-writecache-020	LVM-VAL-WRITECACHE-020	wrong	errors
-lvm-val-writecache-edited	-	wrong	missing
-lvm-val-writecache-edited	LVM-VAL-WRITECACHE-004	wrong	errors
-lvm-val-writecache-edited	LVM-VAL-WRITECACHE-013	wrong	errors
-lvm-val-writecache-start	LVM-VAL-WRITECACHE-004	wrong	errors
-lvm-val-writecache-start	LVM-VAL-WRITECACHE-006	wrong	errors
-lvm-val-writecache-start	LVM-VAL-WRITECACHE-011	wrong	errors
-lvm-val-writecache-written	-	wrong	errors
-lvm-val-writecache-written	LVM-VAL-WRITECACHE-001	wrong	errors
-lvm-val-writecache-written	LVM-VAL-WRITECACHE-002	wrong	errors
-lvm-val-writecache-written	LVM-VAL-WRITECACHE-003	wrong	errors
-lvm-val-writecache-written	LVM-VAL-WRITECACHE-009	wrong	errors
+# fixture	case	verdict	kinds	objects	reason
+lvm-chk-label-006	LVM-CHK-LABEL-006	wrong	open	1
+lvm-chk-mda-023	LVM-CHK-MDA-023	wrong	open	1
+lvm-chk-mirror-018	LVM-CHK-MIRROR-018	wrong	errors	1
+lvm-chk-snapshot-020	-	wrong	extra	1
+lvm-chk-snapshot-020	LVM-CHK-SNAPSHOT-020	wrong	missing	1
+lvm-chk-snapshot-021	-	wrong	extra	1
+lvm-chk-snapshot-021	LVM-CHK-SNAPSHOT-021	wrong	missing	1
+lvm-chk-text-011	LVM-CHK-TEXT-011	wrong	open	1
+lvm-chk-text-012	LVM-CHK-TEXT-012	wrong	errors	5
+lvm-chk-thin-044	-	wrong	errors	2
+lvm-dmg-integrity-009	-	wrong	errors	7
+lvm-dmg-integrity-020	LVM-DMG-INTEGRITY-020	wrong	errors	1
+lvm-dmg-integrity-021	LVM-DMG-INTEGRITY-021	wrong	errors	1
+lvm-dmg-mda-018	-	wrong	errors,missing	2
+lvm-dmg-raid-038	LVM-DMG-RAID-038	wrong	errors	1
+lvm-dmg-raid-040	-	wrong	errors	1
+lvm-dmg-raid-040	LVM-DMG-RAID-040	wrong	errors	1
+lvm-dmg-raid-048	-	wrong	errors	3
+lvm-dmg-raid-048	LVM-DMG-RAID-048	wrong	errors	1
+lvm-dmg-raid-054	LVM-DMG-RAID-054	wrong	errors,missing	4
+lvm-dmg-raid-058	-	wrong	extra	2
+lvm-dmg-raid-063	LVM-DMG-RAID-063	wrong	size	1
+lvm-dmg-raid-066	-	wrong	errors	4
+lvm-dmg-raid-066	LVM-DMG-RAID-066	wrong	errors	1
+lvm-dmg-vg-023	LVM-DMG-VG-023	wrong	missing	1
+lvm-dmg-writecache-014	-	wrong	extra,missing	2
+lvm-grd-lv-025	-	wrong	extra	1
+lvm-grd-lv-025	LVM-GRD-LV-025	wrong	missing	1
+lvm-grd-snapshot-022	-	wrong	extra	1
+lvm-grd-snapshot-022	LVM-GRD-SNAPSHOT-022	wrong	missing	1
+lvm-val-base-three-pvs	-	wrong	extra	1
+lvm-val-base-three-pvs	LVM-VAL-CACHE-020	wrong	errors	1
+lvm-val-base-three-pvs	LVM-VAL-SNAPSHOT-009	wrong	missing	1
+lvm-val-base-three-pvs	LVM-VAL-THIN-010	wrong	errors	1
+lvm-val-cache-005	-	wrong	errors	3
+lvm-val-cache-005	LVM-VAL-CACHE-005	wrong	errors	1
+lvm-val-cache-012	LVM-VAL-CACHE-012	wrong	errors	1
+lvm-val-cache-022	-	wrong	errors	2
+lvm-val-cache-023	-	wrong	errors	1
+lvm-val-cache-chunks	-	wrong	errors	3
+lvm-val-cache-chunks	LVM-VAL-CACHE-007	wrong	errors	1
+lvm-val-cache-chunks	LVM-VAL-CACHE-019	wrong	errors	1
+lvm-val-cache-chunks	LVM-VAL-CACHE-029	wrong	errors	1
+lvm-val-cache-edited	-	wrong	errors	5	cache volumes are not supported
+lvm-val-cache-edited	LVM-VAL-CACHE-006	wrong	errors	1	cache volumes are not supported
+lvm-val-cache-edited	LVM-VAL-CACHE-020	wrong	errors	1	cache volumes are not supported
+lvm-val-cache-forms	-	wrong	errors	5
+lvm-val-cache-forms	LVM-VAL-CACHE-025	wrong	errors	1
+lvm-val-cache-meta	-	wrong	errors	5
+lvm-val-cache-meta	LVM-VAL-CACHE-001	wrong	errors	1
+lvm-val-cache-meta	LVM-VAL-CACHE-004	wrong	errors	1
+lvm-val-cache-written-1	-	wrong	errors	10
+lvm-val-cache-written-1	LVM-VAL-CACHE-002	wrong	errors	1
+lvm-val-cache-written-1	LVM-VAL-CACHE-007	wrong	errors	1
+lvm-val-cache-written-1	LVM-VAL-CACHE-008	wrong	errors	1
+lvm-val-cache-written-1	LVM-VAL-CACHE-020	wrong	errors	2
+lvm-val-cache-written-2	LVM-VAL-CACHE-010	wrong	open	1
+lvm-val-cache-written-2	LVM-VAL-CACHE-011	wrong	open	1
+lvm-val-cache-written-2	LVM-VAL-CACHE-014	wrong	open	1
+lvm-val-cache-written-2	LVM-VAL-CACHE-018	wrong	open	1
+lvm-val-cache-written-2	LVM-VAL-CACHE-020	wrong	open	1
+lvm-val-headers-added	LVM-VAL-VG-019	wrong	errors,missing	4
+lvm-val-headers-edited-4	LVM-VAL-PVHEADER-003	wrong	open	1
+lvm-val-headers-edited-4	LVM-VAL-PVHEADER-004	wrong	open	1
+lvm-val-headers-edited-4	LVM-VAL-PVHEADER-005	wrong	open	1
+lvm-val-headers-edited-6	LVM-VAL-MDA-012	wrong	open	1
+lvm-val-headers-edited-6	LVM-VAL-PVHEADER-018	wrong	open	1
+lvm-val-headers-edited-6	LVM-VAL-PVHEADER-020	wrong	open	1
+lvm-val-headers-slots-2	-	wrong	errors	1
+lvm-val-headers-written-2	LVM-VAL-MDA-001	wrong	open	1
+lvm-val-headers-written-2	LVM-VAL-MDA-002	wrong	open	1
+lvm-val-headers-written-2	LVM-VAL-MDA-004	wrong	open	1
+lvm-val-headers-written-2	LVM-VAL-MDA-005	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-MDA-003	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-MDA-009	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-MDA-013	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-MDA-014	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-PVHEADER-002	wrong	open	1
+lvm-val-headers-written-4	LVM-VAL-PVHEADER-006	wrong	open	1
+lvm-val-headers-written-5	-	wrong	errors	1
+lvm-val-integrity-010	-	wrong	errors	1
+lvm-val-integrity-011	-	wrong	errors	6
+lvm-val-integrity-016	-	wrong	errors	5
+lvm-val-integrity-029	-	wrong	errors	3
+lvm-val-integrity-discarded	LVM-VAL-INTEGRITY-028	wrong	errors	1
+lvm-val-integrity-edited-2	-	wrong	errors	23
+lvm-val-integrity-journal	LVM-VAL-INTEGRITY-023	wrong	errors	5
+lvm-val-integrity-journal	LVM-VAL-INTEGRITY-024	wrong	errors	1
+lvm-val-integrity-journal	LVM-VAL-INTEGRITY-025	wrong	errors	5
+lvm-val-integrity-kernel-sb	-	wrong	errors	4
+lvm-val-integrity-keys	-	wrong	errors	3
+lvm-val-label-004	-	wrong	missing	1
+lvm-val-layered-targets	-	wrong	errors,extra	5
+lvm-val-layered-targets	LVM-VAL-CACHE-016	wrong	errors	1
+lvm-val-layered-targets	LVM-VAL-MIRROR-001	wrong	errors	1
+lvm-val-layered-targets	LVM-VAL-MIRROR-002	wrong	errors	1
+lvm-val-layered-targets	LVM-VAL-SNAPSHOT-010	wrong	missing	1
+lvm-val-layered-targets	LVM-VAL-THIN-024	wrong	errors	1
+lvm-val-layered-targets	LVM-VAL-THIN-025	wrong	errors	1
+lvm-val-layered-targets	LVM-VAL-WRITECACHE-003	wrong	errors	1
+lvm-val-layers-edited-1	-	wrong	errors,extra,missing	15
+lvm-val-layers-edited-1	LVM-VAL-MIRROR-007	wrong	errors	1
+lvm-val-layers-edited-1	LVM-VAL-MIRROR-008	wrong	errors	1
+lvm-val-layers-edited-1	LVM-VAL-MIRROR-009	wrong	errors	1
+lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-005	wrong	missing	1
+lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-008	wrong	missing	1
+lvm-val-layers-edited-1	LVM-VAL-SNAPSHOT-016	wrong	missing	1
+lvm-val-layers-edited-1	LVM-VAL-WRITECACHE-010	wrong	errors	1
+lvm-val-layouts-added	LVM-VAL-MIRROR-004	wrong	open	1
+lvm-val-layouts-added	LVM-VAL-RAID-043	wrong	open	1
+lvm-val-lv-011	LVM-VAL-LV-011	wrong	errors	2
+lvm-val-lv-017	LVM-VAL-LV-017	wrong	errors	1
+lvm-val-mda-006	LVM-VAL-MDA-006	wrong	open	1
+lvm-val-mda-010	LVM-VAL-MDA-010	wrong	open	1
+lvm-val-mda-015	-	wrong	extra,missing	2
+lvm-val-mda-029	LVM-VAL-MDA-029	wrong	open	1
+lvm-val-mirror-015	-	wrong	errors	3
+lvm-val-mirror-015	LVM-VAL-MIRROR-015	wrong	errors	1
+lvm-val-mirror-016	LVM-VAL-MIRROR-016	wrong	open	1
+lvm-val-mirror-016	LVM-VAL-RAID-024	wrong	open	1
+lvm-val-mirror-edited	-	wrong	errors,missing	5
+lvm-val-mirror-edited	LVM-VAL-MIRROR-002	wrong	errors	1
+lvm-val-mirror-edited	LVM-VAL-MIRROR-006	wrong	errors	1
+lvm-val-mirror-edited	LVM-VAL-MIRROR-010	wrong	errors	1
+lvm-val-mirror-edited	LVM-VAL-MIRROR-011	wrong	errors	3
+lvm-val-mirror-edited	LVM-VAL-MIRROR-013	wrong	errors	1
+lvm-val-mirror-written	LVM-VAL-MIRROR-003	wrong	errors	1
+lvm-val-mirror-written	LVM-VAL-MIRROR-006	wrong	errors,extra,missing	12
+lvm-val-missing-replaced	LVM-VAL-RAID-057	wrong	errors	2
+lvm-val-pv-014	LVM-VAL-PV-014	wrong	errors	1
+lvm-val-pvmove-running	-	wrong	errors	1
+lvm-val-pvmove-running	LVM-VAL-MIRROR-005	wrong	errors	1
+lvm-val-pvmove-running	LVM-VAL-MIRROR-014	wrong	errors	1
+lvm-val-raid-024	LVM-VAL-RAID-024	wrong	errors,size	1
+lvm-val-raid-028	LVM-VAL-RAID-028	wrong	errors,size	1
+lvm-val-raid-045	LVM-VAL-RAID-045	wrong	errors	1
+lvm-val-raid-049	LVM-VAL-RAID-049	wrong	errors	1
+lvm-val-raid-050	-	wrong	errors	1
+lvm-val-raid-050	LVM-VAL-RAID-050	wrong	errors,size	1
+lvm-val-raid-070	LVM-VAL-RAID-070	wrong	errors	1
+lvm-val-raid-added	-	wrong	errors	3
+lvm-val-raid-added	LVM-VAL-RAID-027	wrong	errors	1
+lvm-val-raid-added	LVM-VAL-RAID-042	wrong	errors	1
+lvm-val-raid-added	LVM-VAL-RAID-064	wrong	errors	1
+lvm-val-raid-edited-2	-	wrong	errors,missing	12
+lvm-val-raid-edited-2	LVM-VAL-RAID-035	wrong	errors	1
+lvm-val-raid-edited-2	LVM-VAL-RAID-036	wrong	errors	1
+lvm-val-raid-edited-2	LVM-VAL-RAID-072	wrong	errors	2
+lvm-val-raid-edited-2	LVM-VAL-RAID-073	wrong	errors	1
+lvm-val-raid-edited-3	-	wrong	errors	5
+lvm-val-raid-edited-3	LVM-VAL-RAID-026	wrong	errors	1
+lvm-val-raid-edited-3	LVM-VAL-RAID-027	wrong	errors	1
+lvm-val-raid-edited-3	LVM-VAL-RAID-033	wrong	errors	1
+lvm-val-raid-edited-3	LVM-VAL-RAID-034	wrong	errors	1
+lvm-val-raid-edited-3	LVM-VAL-RAID-052	wrong	errors	1
+lvm-val-raid-edited-3	LVM-VAL-RAID-055	wrong	errors	1
+lvm-val-raid-far	-	wrong	errors	1
+lvm-val-raid-far	LVM-VAL-RAID-034	wrong	errors	1
+lvm-val-raid-far	LVM-VAL-RAID-039	wrong	errors	1
+lvm-val-raid-far	LVM-VAL-RAID-041	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-003	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-004	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-006	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-007	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-008	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-009	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-010	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-012	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-013	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-014	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-015	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-016	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-017	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-018	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-019	wrong	errors	1
+lvm-val-raid-layouts	LVM-VAL-RAID-020	wrong	errors	1
+lvm-val-raid-reshape	LVM-VAL-RAID-029	wrong	errors,size	1
+lvm-val-raid-reshape	LVM-VAL-RAID-030	wrong	errors,size	1
+lvm-val-raid-reshape	LVM-VAL-RAID-031	wrong	errors,size	1
+lvm-val-raid-reshape	LVM-VAL-RAID-047	wrong	errors,size	1
+lvm-val-raid-reshape-raid10	LVM-VAL-RAID-047	wrong	errors,size	1
+lvm-val-raid-reshape-stripes	LVM-VAL-RAID-030	wrong	errors,size	1
+lvm-val-raid-takeover	-	wrong	errors,size	1
+lvm-val-raid-takeover	LVM-VAL-RAID-051	wrong	errors	1
+lvm-val-raid-takeover	LVM-VAL-RAID-056	wrong	errors	1
+lvm-val-raid-takeover	LVM-VAL-RAID-062	wrong	size	1
+lvm-val-raid-takeover	LVM-VAL-RAID-065	wrong	errors,size	1
+lvm-val-raid-written-1	-	wrong	errors	4
+lvm-val-raid-written-1	LVM-VAL-RAID-005	wrong	errors	1
+lvm-val-raid-written-1	LVM-VAL-RAID-011	wrong	errors	1
+lvm-val-raid-written-1	LVM-VAL-RAID-021	wrong	errors	1
+lvm-val-raid-written-1	LVM-VAL-RAID-022	wrong	errors	1
+lvm-val-raid-written-1	LVM-VAL-RAID-025	wrong	errors,size	1
+lvm-val-raid-written-1	LVM-VAL-RAID-032	wrong	errors	1
+lvm-val-raid-written-1	LVM-VAL-RAID-037	wrong	errors	1
+lvm-val-raid-written-3	-	wrong	extra	1
+lvm-val-raid-written-3	LVM-VAL-RAID-044	wrong	errors	1
+lvm-val-raid-written-3	LVM-VAL-RAID-053	wrong	errors	1
+lvm-val-raid-written-3	LVM-VAL-RAID-059	wrong	errors	1
+lvm-val-refused-groups	LVM-VAL-PV-005	wrong	open	1
+lvm-val-refused-groups	LVM-VAL-PVHEADER-013	wrong	open	1
+lvm-val-refused-groups	LVM-VAL-VG-013	wrong	open	1
+lvm-val-refused-groups	LVM-VAL-VG-015	wrong	open	1
+lvm-val-refused-groups	LVM-VAL-VG-024	wrong	open	1
+lvm-val-refused-groups-2	LVM-VAL-PVHEADER-011	wrong	open	1
+lvm-val-refused-groups-2	LVM-VAL-VG-021	wrong	open	1
+lvm-val-refused-reshape	-	wrong	size	1
+lvm-val-refused-reshape	LVM-VAL-RAID-062	wrong	size	1
+lvm-val-refused-segments	LVM-VAL-WRITECACHE-002	wrong	open	1
+lvm-val-seg-edited	-	wrong	errors	6
+lvm-val-seg-edited	LVM-VAL-SEGMENT-002	wrong	errors	1
+lvm-val-seg-edited	LVM-VAL-SEGMENT-008	wrong	errors	1
+lvm-val-seg-written	-	wrong	errors,extra,missing	7
+lvm-val-seg-written	LVM-VAL-CACHE-021	wrong	errors	1
+lvm-val-seg-written	LVM-VAL-LV-022	wrong	errors	1
+lvm-val-seg-written	LVM-VAL-SNAPSHOT-012	wrong	missing	1
+lvm-val-segments-striped	-	wrong	errors,extra,missing	4
+lvm-val-segments-striped	LVM-VAL-SEGMENT-004	wrong	errors	1
+lvm-val-segments-striped	LVM-VAL-SNAPSHOT-003	wrong	content	1
+lvm-val-snap-invalid	-	wrong	extra,missing	6
+lvm-val-snap-invalid	LVM-VAL-SNAPSHOT-007	wrong	missing	1
+lvm-val-snap-sizes	-	wrong	extra,missing	5
+lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-013	wrong	missing	1
+lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-014	wrong	missing	1
+lvm-val-snap-sizes	LVM-VAL-SNAPSHOT-015	wrong	missing	1
+lvm-val-snap-written	-	wrong	extra,missing	17
+lvm-val-snap-written	LVM-VAL-SNAPSHOT-001	wrong	missing	1
+lvm-val-snap-written	LVM-VAL-SNAPSHOT-002	wrong	missing	1
+lvm-val-snap-written	LVM-VAL-SNAPSHOT-011	wrong	missing	1
+lvm-val-snapshot-006	-	wrong	extra	1
+lvm-val-snapshot-006	LVM-VAL-SNAPSHOT-006	wrong	missing	1
+lvm-val-snapshot-023	LVM-VAL-SNAPSHOT-023	wrong	extra,missing	2
+lvm-val-snapshot-024	LVM-VAL-SNAPSHOT-024	wrong	extra,missing	2
+lvm-val-snapshot-026	-	wrong	extra,missing	3
+lvm-val-snapshot-026	LVM-VAL-SNAPSHOT-026	wrong	missing	1
+lvm-val-text-002	LVM-VAL-TEXT-002	wrong	open	1
+lvm-val-text-013	LVM-VAL-TEXT-013	wrong	errors	1
+lvm-val-text-016	LVM-VAL-TEXT-016	wrong	errors	1
+lvm-val-text-019	LVM-VAL-TEXT-019	wrong	open	1
+lvm-val-text-020	LVM-VAL-TEXT-020	wrong	open	1
+lvm-val-text-022	LVM-VAL-TEXT-022	wrong	open	1
+lvm-val-text-028	LVM-VAL-TEXT-028	wrong	errors	1
+lvm-val-text-added	LVM-VAL-LV-020	wrong	open	1
+lvm-val-text-added	LVM-VAL-PV-011	wrong	open	1
+lvm-val-text-added	LVM-VAL-SEGMENT-014	wrong	open	1
+lvm-val-text-added	LVM-VAL-TEXT-030	wrong	open	1
+lvm-val-text-added	LVM-VAL-VG-020	wrong	open	1
+lvm-val-text-edited-1	LVM-VAL-LV-013	wrong	open	1
+lvm-val-text-edited-1	LVM-VAL-LV-015	wrong	open	1
+lvm-val-text-edited-1	LVM-VAL-LV-019	wrong	open	1
+lvm-val-text-edited-1	LVM-VAL-LV-021	wrong	open	1
+lvm-val-text-edited-2	LVM-VAL-TEXT-001	wrong	open	1
+lvm-val-text-edited-2	LVM-VAL-TEXT-004	wrong	open	1
+lvm-val-text-edited-2	LVM-VAL-TEXT-005	wrong	open	1
+lvm-val-text-edited-2	LVM-VAL-TEXT-006	wrong	open	1
+lvm-val-text-edited-3	LVM-VAL-TEXT-007	wrong	open	1
+lvm-val-text-edited-3	LVM-VAL-TEXT-009	wrong	open	1
+lvm-val-text-edited-5	LVM-VAL-PV-004	wrong	open	1
+lvm-val-text-edited-5	LVM-VAL-PV-009	wrong	open	1
+lvm-val-text-edited-5	LVM-VAL-PV-010	wrong	open	1
+lvm-val-text-group-written-3	LVM-VAL-TEXT-008	wrong	open	1
+lvm-val-text-group-written-3	LVM-VAL-VG-001	wrong	open	1
+lvm-val-text-group-written-3	LVM-VAL-VG-002	wrong	open	1
+lvm-val-text-group-written-3	LVM-VAL-VG-004	wrong	open	1
+lvm-val-text-group-written-4	LVM-VAL-VG-011	wrong	open	1
+lvm-val-text-group-written-4	LVM-VAL-VG-012	wrong	open	1
+lvm-val-text-lenient	LVM-VAL-TEXT-031	wrong	open	1
+lvm-val-text-lenient	LVM-VAL-TEXT-032	wrong	open	1
+lvm-val-text-lenient	LVM-VAL-TEXT-033	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-001	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-004	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-007	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-009	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-012	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-014	wrong	open	1
+lvm-val-text-written	LVM-VAL-LV-016	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-LV-005	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-LV-006	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-LV-010	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-TEXT-003	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-VG-009	wrong	open	1
+lvm-val-text-written-2	LVM-VAL-VG-014	wrong	open	1
+lvm-val-thin-026	-	wrong	missing	1
+lvm-val-thin-026	LVM-VAL-THIN-026	wrong	errors	1
+lvm-val-thin-edited	-	wrong	errors	7
+lvm-val-thin-edited-2	LVM-VAL-THIN-021	wrong	open	1
+lvm-val-thin-flagged	-	wrong	errors	4
+lvm-val-thin-shapes	-	wrong	errors	3
+lvm-val-thin-shapes	LVM-VAL-THIN-032	wrong	errors	1
+lvm-val-thin-shapes	LVM-VAL-THIN-033	wrong	errors	1
+lvm-val-thin-shapes	LVM-VAL-THIN-036	wrong	errors	1
+lvm-val-thin-shapes	LVM-VAL-THIN-037	wrong	errors	1
+lvm-val-thin-written-1	-	wrong	errors	7
+lvm-val-thin-written-1	LVM-VAL-THIN-009	wrong	errors	1
+lvm-val-thin-written-1	LVM-VAL-THIN-011	wrong	errors	1
+lvm-val-thin-written-1	LVM-VAL-THIN-012	wrong	errors	1
+lvm-val-thin-written-2	LVM-VAL-THIN-019	wrong	errors	10
+lvm-val-thin-written-4	LVM-VAL-THIN-006	wrong	errors	8
+lvm-val-thin-written-4	LVM-VAL-THIN-013	wrong	errors	8
+lvm-val-thin-written-4	LVM-VAL-THIN-023	wrong	errors	1
+lvm-val-thin-written-4	LVM-VAL-THIN-030	wrong	errors	1
+lvm-val-thin-written-4	LVM-VAL-THIN-035	wrong	errors	1
+lvm-val-thin-written-4	LVM-VAL-THIN-038	wrong	errors	1
+lvm-val-vdo-004	LVM-VAL-VDO-004	wrong	errors	2
+lvm-val-vdo-005	LVM-VAL-VDO-005	wrong	errors	4
+lvm-val-vdo-008	-	wrong	errors	1
+lvm-val-vdo-012	-	wrong	errors	1
+lvm-val-vdo-031	-	wrong	errors	1
+lvm-val-vdo-031	LVM-VAL-VDO-031	wrong	errors	1
+lvm-val-vdo-035	LVM-VAL-VDO-035	wrong	errors	4
+lvm-val-vdo-043	-	wrong	errors	3
+lvm-val-vdo-066	LVM-VAL-VDO-066	wrong	errors	1
+lvm-val-vdo-068	LVM-VAL-VDO-068	wrong	errors	1
+lvm-val-vdo-069	LVM-VAL-VDO-069	wrong	errors	1
+lvm-val-vdo-added	-	wrong	errors	1
+lvm-val-vdo-added	LVM-VAL-VDO-045	wrong	errors	1
+lvm-val-vdo-base	LVM-VAL-VDO-021	wrong	errors	1
+lvm-val-vdo-blockmap	-	wrong	errors	1
+lvm-val-vdo-blockmap	LVM-VAL-VDO-020	wrong	errors	1
+lvm-val-vdo-crashed	-	wrong	errors	5
+lvm-val-vdo-edited-2	-	wrong	errors	3
+lvm-val-vdo-grown	-	wrong	errors	1
+lvm-val-vdo-high	-	wrong	errors	1
+lvm-val-vdo-journal-edited	-	wrong	errors	2
+lvm-val-vdo-journal-edited	LVM-VAL-VDO-032	wrong	errors	1
+lvm-val-vdo-journal-edited	LVM-VAL-VDO-041	wrong	errors	1
+lvm-val-vdo-layout	-	wrong	errors	3
+lvm-val-vdo-new	-	wrong	errors	3
+lvm-val-vdo-superblock	-	wrong	errors	2
+lvm-val-vdo-thin	LVM-VAL-THIN-031	wrong	errors	1
+lvm-val-vdo-thin	LVM-VAL-VDO-034	wrong	errors	1
+lvm-val-vdo-written-1	-	wrong	errors	3
+lvm-val-vdo-written-2	-	wrong	errors	3
+lvm-val-vdo-written-3	-	wrong	errors	2
+lvm-val-vdo-written-3	LVM-VAL-VDO-003	wrong	errors	1
+lvm-val-vg-003	LVM-VAL-VG-003	wrong	open	1
+lvm-val-vg-010	LVM-VAL-VG-010	wrong	open	1
+lvm-val-vg-018	LVM-VAL-VG-018	wrong	open	1
+lvm-val-vg-022	-	wrong	errors	2
+lvm-val-vg-025	LVM-VAL-VG-025	wrong	open	1
+lvm-val-vg-027	LVM-VAL-VG-027	wrong	errors,missing	2	two groups with one id are taken for two versions of one, and refused as conflicting
+lvm-val-writecache-020	LVM-VAL-WRITECACHE-020	wrong	errors	1
+lvm-val-writecache-edited	-	wrong	missing	1
+lvm-val-writecache-edited	LVM-VAL-WRITECACHE-004	wrong	errors	1
+lvm-val-writecache-edited	LVM-VAL-WRITECACHE-013	wrong	errors	1
+lvm-val-writecache-start	LVM-VAL-WRITECACHE-004	wrong	errors	1
+lvm-val-writecache-start	LVM-VAL-WRITECACHE-006	wrong	errors	2
+lvm-val-writecache-start	LVM-VAL-WRITECACHE-011	wrong	errors	1
+lvm-val-writecache-written	-	wrong	errors	9
+lvm-val-writecache-written	LVM-VAL-WRITECACHE-001	wrong	errors	1
+lvm-val-writecache-written	LVM-VAL-WRITECACHE-002	wrong	errors	1
+lvm-val-writecache-written	LVM-VAL-WRITECACHE-003	wrong	errors	1
+lvm-val-writecache-written	LVM-VAL-WRITECACHE-009	wrong	errors	2

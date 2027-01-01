@@ -4,14 +4,14 @@ using System.Threading;
 namespace CorpusTests;
 
 /// <summary>Has only one large fixture worked on at a time: a listing in memory is several times its file.</summary>
-internal static class Room
+internal static class LargeFixtures
 {
     private const long LargeBytes = 32 << 20;
 
     private static readonly SemaphoreSlim Large = new(1);
 
-    /// <summary>Waits until there is room for a fixture. It is given back by disposing the result.</summary>
-    public static IDisposable? For(Fixture fixture)
+    /// <summary>Waits for the turn of a large fixture. A small one has none to wait for. Disposing the result ends it.</summary>
+    public static IDisposable? Wait(Fixture fixture)
     {
         if (fixture.ListingBytes < LargeBytes)
         {
@@ -19,10 +19,10 @@ internal static class Room
         }
 
         Large.Wait();
-        return new Place();
+        return new Turn();
     }
 
-    private sealed class Place : IDisposable
+    private sealed class Turn : IDisposable
     {
         public void Dispose()
         {

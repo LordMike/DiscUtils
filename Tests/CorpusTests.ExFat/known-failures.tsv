@@ -1,48 +1,48 @@
-# fixture	case	verdict	kinds
-exfat-chk-boot-026	EXFAT-CHK-BOOT-026	wrong	open
-exfat-chk-upcase-008	EXFAT-CHK-UPCASE-008	wrong	errors
-exfat-dmg-bitmap-008	EXFAT-DMG-BITMAP-008	wrong	free
-exfat-dmg-chain-011	EXFAT-DMG-CHAIN-011	wrong	errors
-exfat-dmg-chain-016	EXFAT-DMG-CHAIN-016	wrong	errors
-exfat-dmg-dir-017	EXFAT-DMG-DIR-017	wrong	extra
-exfat-dmg-entry-010	EXFAT-DMG-ENTRY-010	wrong	extra,missing
-exfat-dmg-name-015	EXFAT-DMG-NAME-015	wrong	btime,content,mtime,size
-exfat-grd-bitmap-007	EXFAT-GRD-BITMAP-007	wrong	open
-exfat-grd-chain-013	EXFAT-GRD-CHAIN-013	wrong	memory,open
-exfat-grd-chain-015	EXFAT-GRD-CHAIN-015	wrong	open
-exfat-grd-dir-014	EXFAT-GRD-DIR-014	wrong	extra,loop
-exfat-grd-entry-009	EXFAT-GRD-ENTRY-009	wrong	extra
-exfat-grd-name-014	EXFAT-GRD-NAME-014	wrong	extra,loop
-exfat-grd-upcase-012	EXFAT-GRD-UPCASE-012	wrong	errors
-exfat-grd-upcase-013	EXFAT-GRD-UPCASE-013	wrong	errors
-exfat-grd-upcase-015	EXFAT-GRD-UPCASE-015	wrong	errors
-exfat-val-bitmap-002	EXFAT-VAL-BITMAP-002	wrong	free
-exfat-val-bitmap-004	EXFAT-VAL-BITMAP-004	wrong	free
-exfat-val-bitmap-005	EXFAT-VAL-BITMAP-005	wrong	free
-exfat-val-bitmap-006	EXFAT-VAL-BITMAP-006	wrong	free
-exfat-val-boot-001	EXFAT-VAL-BOOT-001	wrong	content
-exfat-val-boot-015	EXFAT-VAL-BOOT-015	wrong	content
-exfat-val-dir-020	EXFAT-VAL-DIR-020	wrong	extra,loop,missing
-exfat-val-driver-files	EXFAT-VAL-BITMAP-001	wrong	free
-exfat-val-driver-files	EXFAT-VAL-FILE-001	wrong	content
-exfat-val-driver-files	EXFAT-VAL-FILE-002	wrong	content
-exfat-val-full-chain	EXFAT-VAL-BOOT-005	wrong	content
-exfat-val-full-run	EXFAT-VAL-LABEL-005	wrong	content,label
-exfat-val-heap-unaligned	EXFAT-VAL-LABEL-009	wrong	label
-exfat-val-label-008	EXFAT-VAL-LABEL-008	wrong	label
-exfat-val-label-012	EXFAT-VAL-LABEL-012	wrong	label
-exfat-val-label-full	EXFAT-VAL-LABEL-003	wrong	label
-exfat-val-name-008	EXFAT-VAL-NAME-008	wrong	extra,missing
-exfat-val-partition-offset	EXFAT-VAL-LABEL-010	wrong	label
-exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-006	wrong	errors
-exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-007	wrong	atime,btime,mtime
-exfat-val-sets-edited-repaired	-	wrong	extra
-exfat-val-shared	EXFAT-VAL-TIME-009	wrong	errors
-exfat-val-shared-2	EXFAT-VAL-TIME-009	wrong	errors
-exfat-val-small-clusters	EXFAT-VAL-BITMAP-003	wrong	free
-exfat-val-smallest-volume	EXFAT-VAL-LABEL-004	wrong	label
-exfat-val-time-010	EXFAT-VAL-TIME-010	wrong	atime,btime,mtime
-exfat-val-upcase-009	EXFAT-VAL-UPCASE-009	wrong	errors
-exfat-val-windows	EXFAT-VAL-LABEL-003	wrong	label
-exfat-val-windows-pulled	EXFAT-VAL-FILE-001	wrong	content
-exfat-val-windows-pulled	EXFAT-VAL-FILE-002	wrong	content
+# fixture	case	verdict	kinds	objects	reason
+exfat-chk-boot-026	EXFAT-CHK-BOOT-026	wrong	open	1
+exfat-chk-upcase-008	EXFAT-CHK-UPCASE-008	wrong	errors	1
+exfat-dmg-bitmap-008	EXFAT-DMG-BITMAP-008	wrong	free	1
+exfat-dmg-chain-011	EXFAT-DMG-CHAIN-011	wrong	errors	1
+exfat-dmg-chain-016	EXFAT-DMG-CHAIN-016	wrong	errors	1	the damage is not noticed: the file reads without an error
+exfat-dmg-dir-017	EXFAT-DMG-DIR-017	wrong	extra	1
+exfat-dmg-entry-010	EXFAT-DMG-ENTRY-010	wrong	extra,missing	2
+exfat-dmg-name-015	EXFAT-DMG-NAME-015	wrong	btime,content,mtime,size	1
+exfat-grd-bitmap-007	EXFAT-GRD-BITMAP-007	wrong	open	1
+exfat-grd-chain-013	EXFAT-GRD-CHAIN-013	wrong	memory,open	2
+exfat-grd-chain-015	EXFAT-GRD-CHAIN-015	wrong	open	1
+exfat-grd-dir-014	EXFAT-GRD-DIR-014	wrong	extra,loop	91
+exfat-grd-entry-009	EXFAT-GRD-ENTRY-009	wrong	extra	1
+exfat-grd-name-014	EXFAT-GRD-NAME-014	wrong	extra,loop	1
+exfat-grd-upcase-012	EXFAT-GRD-UPCASE-012	wrong	errors	2
+exfat-grd-upcase-013	EXFAT-GRD-UPCASE-013	wrong	errors	2
+exfat-grd-upcase-015	EXFAT-GRD-UPCASE-015	wrong	errors	2
+exfat-val-bitmap-002	EXFAT-VAL-BITMAP-002	wrong	free	1	only whole bytes of the bitmap are counted
+exfat-val-bitmap-004	EXFAT-VAL-BITMAP-004	wrong	free	1
+exfat-val-bitmap-005	EXFAT-VAL-BITMAP-005	wrong	free	1
+exfat-val-bitmap-006	EXFAT-VAL-BITMAP-006	wrong	free	1
+exfat-val-boot-001	EXFAT-VAL-BOOT-001	wrong	content	1
+exfat-val-boot-015	EXFAT-VAL-BOOT-015	wrong	content	1
+exfat-val-dir-020	EXFAT-VAL-DIR-020	wrong	extra,loop,missing	46
+exfat-val-driver-files	EXFAT-VAL-BITMAP-001	wrong	free	1
+exfat-val-driver-files	EXFAT-VAL-FILE-001	wrong	content	1
+exfat-val-driver-files	EXFAT-VAL-FILE-002	wrong	content	1
+exfat-val-full-chain	EXFAT-VAL-BOOT-005	wrong	content	1
+exfat-val-full-run	EXFAT-VAL-LABEL-005	wrong	content,label	2
+exfat-val-heap-unaligned	EXFAT-VAL-LABEL-009	wrong	label	1
+exfat-val-label-008	EXFAT-VAL-LABEL-008	wrong	label	1	the label entry is not read
+exfat-val-label-012	EXFAT-VAL-LABEL-012	wrong	label	1
+exfat-val-label-full	EXFAT-VAL-LABEL-003	wrong	label	1
+exfat-val-name-008	EXFAT-VAL-NAME-008	wrong	extra,missing	2
+exfat-val-partition-offset	EXFAT-VAL-LABEL-010	wrong	label	1
+exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-006	wrong	errors	2
+exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-007	wrong	atime,btime,mtime	1
+exfat-val-sets-edited-repaired	-	wrong	extra	1
+exfat-val-shared	EXFAT-VAL-TIME-009	wrong	errors	1
+exfat-val-shared-2	EXFAT-VAL-TIME-009	wrong	errors	1
+exfat-val-small-clusters	EXFAT-VAL-BITMAP-003	wrong	free	1
+exfat-val-smallest-volume	EXFAT-VAL-LABEL-004	wrong	label	1
+exfat-val-time-010	EXFAT-VAL-TIME-010	wrong	atime,btime,mtime	1
+exfat-val-upcase-009	EXFAT-VAL-UPCASE-009	wrong	errors	1
+exfat-val-windows	EXFAT-VAL-LABEL-003	wrong	label	1
+exfat-val-windows-pulled	EXFAT-VAL-FILE-001	wrong	content	1
+exfat-val-windows-pulled	EXFAT-VAL-FILE-002	wrong	content	1

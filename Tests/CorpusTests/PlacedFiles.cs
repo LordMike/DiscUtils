@@ -73,7 +73,7 @@ public sealed class PlacedFiles : IDisposable
         {
             Directory.Delete(_folder, true);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Another program looks at the new files. They are empty, and that is no fault of the reader.
         }

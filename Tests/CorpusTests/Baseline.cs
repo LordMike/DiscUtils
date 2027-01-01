@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -8,13 +9,13 @@ namespace CorpusTests;
 
 /// <summary>
 /// The known failures of a format's reader: known-failures.tsv in its test project, with the fixture, case, verdict and kinds of each case that
-/// is not right, and in some lists the reason. A case that is not in it has to be right, or not tested. A missing file has none.
+/// is not right, how many objects differ, and in some lists the reason. A case that is not in it has to be right, or not tested. A missing file has none.
 /// </summary>
 public sealed class Baseline
 {
     internal const string FileName = "known-failures.tsv";
 
-    private const string Header = "# fixture\tcase\tverdict\tkinds";
+    private const string Header = "# fixture\tcase\tverdict\tkinds\tobjects";
 
     private readonly Dictionary<string, Dictionary<string, string>> _failures;
 
@@ -22,7 +23,7 @@ public sealed class Baseline
 
     private Baseline(Dictionary<string, Dictionary<string, string>> failures, KnownReasons reasons) => (_failures, _reasons) = (failures, reasons);
 
-    /// <summary>A case that is not as the list says. A verdict is followed by its kinds in brackets.</summary>
+    /// <summary>A case that is not as the list says. A verdict is followed by its kinds in brackets and the number of objects that differ.</summary>
     /// <param name="Case">The case's ID.</param>
     /// <param name="Before">What the list says.</param>
     /// <param name="Now">What the reader did.</param>
@@ -87,8 +88,8 @@ public sealed class Baseline
             if (line.Length > 0 && line[0] != '#')
             {
                 var columns = line.Split('\t');
-                Cases(failures, columns[0]).Add(columns[1], Text(columns[2], columns[3]));
-                reasons.Take(columns, 4);
+                Cases(failures, columns[0]).Add(columns[1], Text(columns[2], columns[3], columns[4]));
+                reasons.Take(columns, 5);
             }
         }
 
@@ -116,7 +117,7 @@ public sealed class Baseline
     {
         var lines = _failures.SelectMany(f => f.Value.Select(c => (Fixture: f.Key, Case: c.Key, Failure: c.Value)))
             .OrderBy(l => l.Fixture, StringComparer.Ordinal).ThenBy(l => l.Case, StringComparer.Ordinal)
-            .Select(l => $"{l.Fixture}\t{l.Case}\t{l.Failure[..^1].Replace(" [", "\t")}");
+            .Select(l => $"{l.Fixture}\t{l.Case}\t{l.Failure.Replace(" [", "\t").Replace("] ", "\t")}");
         File.WriteAllText(file, _reasons.Text(Header, lines));
     }
 
@@ -154,7 +155,7 @@ public sealed class Baseline
         return cases;
     }
 
-    private static string Text(CaseVerdict verdict) => Text(verdict.VerdictText, verdict.KindsText);
+    private static string Text(CaseVerdict verdict) => Text(verdict.VerdictText, verdict.KindsText, verdict.Objects.ToString(CultureInfo.InvariantCulture));
 
-    private static string Text(string verdict, string kinds) => $"{verdict} [{kinds}]";
+    private static string Text(string verdict, string kinds, string objects) => $"{verdict} [{kinds}] {objects}";
 }

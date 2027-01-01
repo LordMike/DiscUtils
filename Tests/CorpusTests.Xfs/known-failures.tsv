@@ -1,274 +1,274 @@
-# fixture	case	verdict	kinds
-xfs-chk-acl-007	-	wrong	errors,missing
-xfs-chk-acl-007	XFS-CHK-ACL-007	wrong	content,errors
-xfs-chk-dir-036	-	wrong	errors,missing
-xfs-chk-dir-036	XFS-CHK-DIR-036	wrong	missing
-xfs-chk-dir-044	-	wrong	errors,missing
-xfs-chk-dir-044	XFS-CHK-DIR-044	wrong	content
-xfs-chk-extent-025	XFS-CHK-EXTENT-025	wrong	content,errors,missing
-xfs-chk-inode-016	-	wrong	errors,missing
-xfs-chk-inode-016	XFS-CHK-INODE-016	wrong	content
-xfs-chk-inode-021	-	wrong	errors,missing
-xfs-chk-inode-021	XFS-CHK-INODE-021	wrong	errors
-xfs-chk-inode-028	-	wrong	errors,missing
-xfs-chk-inode-029	-	wrong	errors,missing
-xfs-chk-inode-029	XFS-CHK-INODE-029	wrong	errors
-xfs-chk-log-070	XFS-CHK-LOG-070	wrong	content,extra,missing
-xfs-chk-super-030	XFS-CHK-SUPER-030	wrong	open
-xfs-chk-xattr-042	XFS-CHK-XATTR-042	wrong	content,errors,missing
-xfs-dmg-dir-033	XFS-DMG-DIR-033	wrong	errors
-xfs-dmg-dir-051	-	wrong	errors,missing
-xfs-dmg-dir-051	XFS-DMG-DIR-051	wrong	missing
-xfs-dmg-extent-018	-	wrong	errors,missing
-xfs-dmg-extent-018	XFS-DMG-EXTENT-018	wrong	errors
-xfs-dmg-log-084	XFS-DMG-LOG-084	wrong	content,extra,missing
-xfs-dmg-log-158	XFS-DMG-LOG-158	wrong	content
-xfs-dmg-realtime-010	XFS-DMG-REALTIME-010	wrong	errors
-xfs-dmg-super-007	XFS-DMG-SUPER-007	wrong	open
-xfs-dmg-super-020	XFS-DMG-SUPER-020	wrong	open
-xfs-dmg-super-033	XFS-DMG-SUPER-033	wrong	content
-xfs-dmg-symlink-008	-	wrong	errors,missing
-xfs-dmg-xattr-030	-	wrong	errors,missing
-xfs-dmg-xattr-030	XFS-DMG-XATTR-030	wrong	errors
-xfs-dmg-xattr-036	-	wrong	errors,missing
-xfs-dmg-xattr-036	XFS-DMG-XATTR-036	wrong	errors
-xfs-grd-dir-035	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-dir-035	XFS-GRD-DIR-035	wrong	missing
-xfs-grd-dir-039	-	wrong	errors,missing
-xfs-grd-dir-039	XFS-GRD-DIR-039	wrong	missing
-xfs-grd-dir-046	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-dir-046	XFS-GRD-DIR-046	wrong	extra
-xfs-grd-dir-048	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-extent-016	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-extent-016	XFS-GRD-EXTENT-016	wrong	errors
-xfs-grd-inode-024	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-inode-024	XFS-GRD-INODE-024	wrong	errors
-xfs-grd-xattr-033	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-grd-xattr-033	XFS-GRD-XATTR-033	wrong	errors
-xfs-val-1k-blocks	XFS-VAL-SUPER-010	wrong	content
-xfs-val-1k-blocks	XFS-VAL-SYMLINK-002	wrong	errors
-xfs-val-1k-blocks	XFS-VAL-SYMLINK-005	wrong	errors
-xfs-val-1k-huge	XFS-VAL-DIR-002	wrong	content,nlink
-xfs-val-1k-huge	XFS-VAL-DIR-003	wrong	content
-xfs-val-1k-huge	XFS-VAL-DIR-024	wrong	extra,loop,missing,nlink
-xfs-val-1k-huge	XFS-VAL-INODE-008	wrong	errors
-xfs-val-4k-attr-dir	-	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-010	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-011	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-015	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-017	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-019	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-DIR-027	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-XATTR-009	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-XATTR-018	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-XATTR-019	wrong	missing
-xfs-val-4k-attr-dir	XFS-VAL-XATTR-024	wrong	missing
-xfs-val-4k-ci	-	wrong	missing
-xfs-val-4k-ci	XFS-VAL-DIR-022	wrong	missing
-xfs-val-4k-ci	XFS-VAL-DIR-030	wrong	missing
-xfs-val-4k-default	XFS-VAL-ACL-001	wrong	missing
-xfs-val-4k-default	XFS-VAL-ACL-002	wrong	missing
-xfs-val-4k-default	XFS-VAL-ACL-005	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-004	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-006	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-008	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-009	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-014	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-016	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-021	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-023	wrong	missing
-xfs-val-4k-default	XFS-VAL-DIR-025	wrong	missing
-xfs-val-4k-default	XFS-VAL-EXTENT-001	wrong	missing
-xfs-val-4k-default	XFS-VAL-EXTENT-002	wrong	missing
-xfs-val-4k-default	XFS-VAL-EXTENT-006	wrong	missing
-xfs-val-4k-default	XFS-VAL-EXTENT-007	wrong	missing
-xfs-val-4k-default	XFS-VAL-EXTENT-008	wrong	missing
-xfs-val-4k-default	XFS-VAL-INOBT-001	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-002	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-004	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-006	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-007	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-008	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-010	wrong	missing
-xfs-val-4k-default	XFS-VAL-INODE-014	wrong	missing
-xfs-val-4k-default	XFS-VAL-LOG-006	wrong	missing
-xfs-val-4k-default	XFS-VAL-SPECIAL-001	wrong	missing
-xfs-val-4k-default	XFS-VAL-SPECIAL-002	wrong	missing
-xfs-val-4k-default	XFS-VAL-SPECIAL-003	wrong	missing
-xfs-val-4k-default	XFS-VAL-SUPER-004	wrong	missing
-xfs-val-4k-default	XFS-VAL-SYMLINK-004	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-002	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-003	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-006	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-007	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-009	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-012	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-015	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-016	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-019	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-021	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-022	wrong	missing
-xfs-val-4k-default	XFS-VAL-XATTR-028	wrong	missing
-xfs-val-4k-dirblk	XFS-VAL-DIR-012	wrong	content,missing
-xfs-val-4k-dirty	-	wrong	missing
-xfs-val-4k-dirty	XFS-VAL-LOG-008	wrong	missing
-xfs-val-4k-dirty	XFS-VAL-LOG-024	wrong	missing
-xfs-val-4k-dirty	XFS-VAL-LOG-025	wrong	missing
-xfs-val-4k-dirty	XFS-VAL-LOG-029	wrong	missing
-xfs-val-4k-dirty-256k	-	wrong	missing,nlink
-xfs-val-4k-dirty-256k	XFS-VAL-LOG-014	wrong	missing
-xfs-val-4k-dirty-32bit	XFS-VAL-LOG-034	wrong	content,mode_octal
-xfs-val-4k-dirty-32bit	XFS-VAL-LOG-045	wrong	content,mode_octal
-xfs-val-4k-dirty-many	-	wrong	missing
-xfs-val-4k-dirty-many	XFS-VAL-LOG-038	wrong	missing
-xfs-val-4k-dirty-many	XFS-VAL-LOG-044	wrong	missing
-xfs-val-4k-dirty-many	XFS-VAL-LOG-047	wrong	missing
-xfs-val-4k-dirty-small-fields	-	wrong	btime,mtime,nlink
-xfs-val-4k-dirty-small-fields	XFS-VAL-LOG-023	wrong	missing
-xfs-val-4k-dirty-small-fields	XFS-VAL-LOG-027	wrong	missing
-xfs-val-4k-dirty-v4-log1	-	wrong	mtime,nlink
-xfs-val-4k-dirty-v4-log1	XFS-VAL-LOG-053	wrong	missing
-xfs-val-4k-dirty-v4-log1	XFS-VAL-LOG-063	wrong	missing
-xfs-val-4k-dirty-wrapped	XFS-VAL-LOG-009	wrong	content,extra,missing,nlink
-xfs-val-4k-dirty-wrapped	XFS-VAL-LOG-040	wrong	content,missing,nlink
-xfs-val-4k-edit-attr	-	wrong	content
-xfs-val-4k-edit-attr	XFS-VAL-ACL-008	wrong	content
-xfs-val-4k-edit-attr	XFS-VAL-XATTR-044	wrong	content
-xfs-val-4k-edit-attr-fixed	-	wrong	content
-xfs-val-4k-edit-attr-fixed	XFS-VAL-ACL-004	wrong	content
-xfs-val-4k-edit-inode	XFS-VAL-INODE-002	wrong	content
-xfs-val-4k-edit-inode	XFS-VAL-INODE-006	wrong	content
-xfs-val-4k-edit-inode	XFS-VAL-INODE-009	wrong	content
-xfs-val-4k-edit-inode	XFS-VAL-SPECIAL-003	wrong	errors
-xfs-val-4k-label12	-	wrong	label
-xfs-val-4k-label12	XFS-VAL-SUPER-014	wrong	content
-xfs-val-4k-label12	XFS-VAL-SUPER-019	wrong	content
-xfs-val-4k-leftovers	XFS-VAL-DIR-032	wrong	content
-xfs-val-4k-leftovers	XFS-VAL-EXTENT-002	wrong	content
-xfs-val-4k-leftovers	XFS-VAL-EXTENT-014	wrong	content
-xfs-val-4k-leftovers	XFS-VAL-EXTENT-028	wrong	content
-xfs-val-4k-leftovers	XFS-VAL-SYMLINK-007	wrong	errors
-xfs-val-4k-leftovers	XFS-VAL-XATTR-045	wrong	content
-xfs-val-4k-log-append	-	wrong	content
-xfs-val-4k-log-append	XFS-VAL-LOG-018	wrong	content
-xfs-val-4k-log-append	XFS-VAL-LOG-019	wrong	content
-xfs-val-4k-log-append	XFS-VAL-LOG-042	wrong	content
-xfs-val-4k-log-append	XFS-VAL-LOG-156	wrong	content
-xfs-val-4k-log-append-done	-	wrong	content
-xfs-val-4k-log-append-done	XFS-VAL-LOG-051	wrong	content
-xfs-val-4k-log-append-maps	-	wrong	missing
-xfs-val-4k-log-append-maps	XFS-VAL-LOG-035	wrong	missing
-xfs-val-4k-log-append-reuse	XFS-VAL-LOG-067	wrong	content
-xfs-val-4k-log-append-rt	-	wrong	content
-xfs-val-4k-log-append-rt	XFS-VAL-LOG-049	wrong	content,mode_octal
-xfs-val-4k-log-append-rt	XFS-VAL-LOG-054	wrong	content
-xfs-val-4k-log-append-xattrs	-	wrong	content
-xfs-val-4k-log-append-xattrs	XFS-VAL-LOG-036	wrong	content,mode_octal
-xfs-val-4k-many-links	-	wrong	content
-xfs-val-4k-many-links	XFS-VAL-INODE-003	wrong	content
-xfs-val-4k-no-parent	-	wrong	content,errors
-xfs-val-4k-no-parent	XFS-VAL-EXTENT-004	wrong	content
-xfs-val-4k-no-parent	XFS-VAL-SYMLINK-001	wrong	errors
-xfs-val-4k-no-parent	XFS-VAL-SYMLINK-006	wrong	errors
-xfs-val-4k-plain-forms	-	wrong	content,errors
-xfs-val-4k-plain-forms	XFS-VAL-DIR-020	wrong	content,missing
-xfs-val-4k-quota	XFS-VAL-SUPER-002	wrong	missing
-xfs-val-4k-rtgroups-odd	XFS-VAL-REALTIME-009	wrong	content
-xfs-val-4k-rtgroups-odd	XFS-VAL-XATTR-026	wrong	content
-xfs-val-4k-stripe	XFS-VAL-INOBT-004	wrong	content
-xfs-val-4k-upgraded	XFS-VAL-INODE-011	wrong	content
-xfs-val-4k-upgraded	XFS-VAL-INODE-012	wrong	content
-xfs-val-4k-v4	-	wrong	atime,errors,mode_octal,mtime,size,type
-xfs-val-4k-v4-rt	-	wrong	errors
-xfs-val-4k-v4-rt	XFS-VAL-EXTENT-015	wrong	content
-xfs-val-4k-v4-rt	XFS-VAL-SYMLINK-007	wrong	errors
-xfs-val-4k-zoned-internal	XFS-VAL-ZONED-003	wrong	content
-xfs-val-4k-zoned-internal	XFS-VAL-ZONED-004	wrong	content
-xfs-val-512-v4	XFS-VAL-SYMLINK-003	wrong	errors
-xfs-val-ag-001	XFS-VAL-AG-001	wrong	content
-xfs-val-ag-003	-	wrong	missing
-xfs-val-ag-003	XFS-VAL-AG-003	wrong	content
-xfs-val-ag-005	XFS-VAL-AG-005	wrong	content
-xfs-val-ag-006	XFS-VAL-AG-006	wrong	content
-xfs-val-ag-009	-	wrong	missing
-xfs-val-ag-009	XFS-VAL-AG-009	wrong	missing
-xfs-val-dir-018	XFS-VAL-DIR-018	wrong	content
-xfs-val-dir-026	XFS-VAL-DIR-026	wrong	content,missing
-xfs-val-dir-028	XFS-VAL-DIR-028	wrong	missing
-xfs-val-dir-031	XFS-VAL-DIR-031	wrong	content
-xfs-val-dir-052	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-val-dir-053	XFS-VAL-DIR-053	wrong	missing
-xfs-val-dir-054	XFS-VAL-DIR-054	wrong	content,missing
-xfs-val-extent-003	XFS-VAL-EXTENT-003	wrong	content
-xfs-val-inobt-003	XFS-VAL-INOBT-005	wrong	missing
-xfs-val-inode-001	XFS-VAL-INODE-001	wrong	errors
-xfs-val-inode-005	-	wrong	btime
-xfs-val-inode-005	XFS-VAL-INODE-005	wrong	btime,content,mtime
-xfs-val-inode-015	XFS-VAL-INODE-015	wrong	nlink
-xfs-val-inode-019	-	wrong	errors,missing
-xfs-val-inode-019	XFS-VAL-INODE-019	wrong	content,nlink
-xfs-val-inode-020	-	wrong	btime,errors,missing
-xfs-val-inode-020	XFS-VAL-INODE-020	wrong	btime,content
-xfs-val-inode-027	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-val-inode-030	-	wrong	errors,missing
-xfs-val-inode-030	XFS-VAL-INODE-030	wrong	missing
-xfs-val-inode-031	XFS-VAL-INODE-031	wrong	open
-xfs-val-log-001	XFS-VAL-LOG-001	wrong	content
-xfs-val-log-002	XFS-VAL-LOG-002	wrong	content
-xfs-val-log-003	XFS-VAL-LOG-003	wrong	content
-xfs-val-log-005	XFS-VAL-LOG-005	wrong	content
-xfs-val-log-007	XFS-VAL-LOG-007	wrong	content
-xfs-val-log-010	XFS-VAL-LOG-010	wrong	content,missing,mode_octal,nlink
-xfs-val-log-011	XFS-VAL-LOG-011	wrong	content
-xfs-val-log-012	-	wrong	nlink
-xfs-val-log-012	XFS-VAL-LOG-012	wrong	missing
-xfs-val-log-016	XFS-VAL-LOG-016	wrong	content
-xfs-val-log-017	XFS-VAL-LOG-017	wrong	content
-xfs-val-log-020	XFS-VAL-LOG-020	wrong	content,missing,nlink
-xfs-val-log-022	-	wrong	content,mode_octal
-xfs-val-log-022	XFS-VAL-LOG-022	wrong	content,errors
-xfs-val-log-028	XFS-VAL-LOG-028	wrong	atime,mode_octal,mtime,owner
-xfs-val-log-032	-	wrong	mtime,nlink
-xfs-val-log-032	XFS-VAL-LOG-032	wrong	missing
-xfs-val-log-037	XFS-VAL-LOG-037	wrong	content
-xfs-val-log-039	XFS-VAL-LOG-039	wrong	content
-xfs-val-log-041	-	wrong	nlink
-xfs-val-log-041	XFS-VAL-LOG-041	wrong	missing
-xfs-val-log-055	-	wrong	extra,missing
-xfs-val-log-055	XFS-VAL-LOG-055	wrong	extra,missing
-xfs-val-log-056	-	wrong	label
-xfs-val-log-056	XFS-VAL-LOG-056	wrong	missing
-xfs-val-log-057	XFS-VAL-LOG-057	wrong	content
-xfs-val-log-058	XFS-VAL-LOG-058	wrong	content
-xfs-val-log-059	XFS-VAL-LOG-059	wrong	content
-xfs-val-log-060	-	wrong	nlink
-xfs-val-log-060	XFS-VAL-LOG-060	wrong	missing
-xfs-val-log-061	XFS-VAL-LOG-061	wrong	missing
-xfs-val-log-062	-	wrong	nlink
-xfs-val-log-062	XFS-VAL-LOG-062	wrong	missing
-xfs-val-log-065	-	wrong	nlink
-xfs-val-log-065	XFS-VAL-LOG-065	wrong	missing
-xfs-val-log-066	XFS-VAL-LOG-066	wrong	content
-xfs-val-log-088	XFS-VAL-LOG-088	wrong	content
-xfs-val-log-157	XFS-VAL-LOG-157	wrong	content
-xfs-val-realtime-001	-	wrong	content
-xfs-val-realtime-001	XFS-VAL-REALTIME-001	wrong	content
-xfs-val-realtime-002	XFS-VAL-REALTIME-002	wrong	content
-xfs-val-realtime-003	XFS-VAL-REALTIME-003	wrong	content
-xfs-val-realtime-004	XFS-VAL-REALTIME-004	wrong	content
-xfs-val-realtime-007	-	wrong	nlink
-xfs-val-realtime-007	XFS-VAL-REALTIME-007	wrong	missing
-xfs-val-realtime-008	XFS-VAL-REALTIME-008	wrong	content
-xfs-val-special-004	XFS-VAL-SPECIAL-004	wrong	errors
-xfs-val-super-006	XFS-VAL-SUPER-006	wrong	atime,mode_octal,mtime,size,type
-xfs-val-super-008	XFS-VAL-SUPER-008	wrong	content
-xfs-val-super-011	XFS-VAL-SUPER-011	wrong	content,missing
-xfs-val-super-012	XFS-VAL-SUPER-012	wrong	content
-xfs-val-super-018	XFS-VAL-SUPER-018	wrong	content
-xfs-val-super-022	XFS-VAL-SUPER-022	wrong	open
-xfs-val-super-023	XFS-VAL-SUPER-023	wrong	open
-xfs-val-super-025	XFS-VAL-SUPER-025	wrong	content,missing
-xfs-val-super-032	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type
-xfs-val-xattr-023	-	wrong	missing
-xfs-val-zoned-001	XFS-VAL-ZONED-001	wrong	content
-xfs-val-zoned-002	XFS-VAL-ZONED-002	wrong	content
+# fixture	case	verdict	kinds	objects	reason
+xfs-chk-acl-007	-	wrong	errors,missing	264
+xfs-chk-acl-007	XFS-CHK-ACL-007	wrong	content,errors	1
+xfs-chk-dir-036	-	wrong	errors,missing	264
+xfs-chk-dir-036	XFS-CHK-DIR-036	wrong	missing	21	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-chk-dir-044	-	wrong	errors,missing	264
+xfs-chk-dir-044	XFS-CHK-DIR-044	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-chk-extent-025	XFS-CHK-EXTENT-025	wrong	content,errors,missing	265
+xfs-chk-inode-016	-	wrong	errors,missing	264
+xfs-chk-inode-016	XFS-CHK-INODE-016	wrong	content	1
+xfs-chk-inode-021	-	wrong	errors,missing	264
+xfs-chk-inode-021	XFS-CHK-INODE-021	wrong	errors	1
+xfs-chk-inode-028	-	wrong	errors,missing	264
+xfs-chk-inode-029	-	wrong	errors,missing	264
+xfs-chk-inode-029	XFS-CHK-INODE-029	wrong	errors	1
+xfs-chk-log-070	XFS-CHK-LOG-070	wrong	content,extra,missing	26
+xfs-chk-super-030	XFS-CHK-SUPER-030	wrong	open	1
+xfs-chk-xattr-042	XFS-CHK-XATTR-042	wrong	content,errors,missing	265
+xfs-dmg-dir-033	XFS-DMG-DIR-033	wrong	errors	1
+xfs-dmg-dir-051	-	wrong	errors,missing	784
+xfs-dmg-dir-051	XFS-DMG-DIR-051	wrong	missing	520	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-dmg-extent-018	-	wrong	errors,missing	264
+xfs-dmg-extent-018	XFS-DMG-EXTENT-018	wrong	errors	1
+xfs-dmg-log-084	XFS-DMG-LOG-084	wrong	content,extra,missing	27
+xfs-dmg-log-158	XFS-DMG-LOG-158	wrong	content	3
+xfs-dmg-realtime-010	XFS-DMG-REALTIME-010	wrong	errors	8
+xfs-dmg-super-007	XFS-DMG-SUPER-007	wrong	open	1
+xfs-dmg-super-020	XFS-DMG-SUPER-020	wrong	open	1
+xfs-dmg-super-033	XFS-DMG-SUPER-033	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-dmg-symlink-008	-	wrong	errors,missing	265
+xfs-dmg-xattr-030	-	wrong	errors,missing	264
+xfs-dmg-xattr-030	XFS-DMG-XATTR-030	wrong	errors	1
+xfs-dmg-xattr-036	-	wrong	errors,missing	264
+xfs-dmg-xattr-036	XFS-DMG-XATTR-036	wrong	errors	1
+xfs-grd-dir-035	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-dir-035	XFS-GRD-DIR-035	wrong	missing	21
+xfs-grd-dir-039	-	wrong	errors,missing	264
+xfs-grd-dir-039	XFS-GRD-DIR-039	wrong	missing	20	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-grd-dir-046	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-dir-046	XFS-GRD-DIR-046	wrong	extra	1
+xfs-grd-dir-048	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-extent-016	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-extent-016	XFS-GRD-EXTENT-016	wrong	errors	1
+xfs-grd-inode-024	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-inode-024	XFS-GRD-INODE-024	wrong	errors	1
+xfs-grd-xattr-033	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-grd-xattr-033	XFS-GRD-XATTR-033	wrong	errors	1
+xfs-val-1k-blocks	XFS-VAL-SUPER-010	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-1k-blocks	XFS-VAL-SYMLINK-002	wrong	errors	2
+xfs-val-1k-blocks	XFS-VAL-SYMLINK-005	wrong	errors	1
+xfs-val-1k-huge	XFS-VAL-DIR-002	wrong	content,nlink	2
+xfs-val-1k-huge	XFS-VAL-DIR-003	wrong	content	1
+xfs-val-1k-huge	XFS-VAL-DIR-024	wrong	extra,loop,missing,nlink	463
+xfs-val-1k-huge	XFS-VAL-INODE-008	wrong	errors	1
+xfs-val-4k-attr-dir	-	wrong	missing	65	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-010	wrong	missing	127	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-011	wrong	missing	165	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-015	wrong	missing	34	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-017	wrong	missing	504	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-019	wrong	missing	603	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-DIR-027	wrong	missing	503	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-XATTR-009	wrong	missing	3	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-XATTR-018	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-XATTR-019	wrong	missing	4	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-attr-dir	XFS-VAL-XATTR-024	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-ci	-	wrong	missing	21	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-ci	XFS-VAL-DIR-022	wrong	missing	741	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-ci	XFS-VAL-DIR-030	wrong	missing	202	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-ACL-001	wrong	missing	6	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-ACL-002	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-ACL-005	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-004	wrong	missing	10	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-006	wrong	missing	39
+xfs-val-4k-default	XFS-VAL-DIR-008	wrong	missing	126	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-009	wrong	missing	1400	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-014	wrong	missing	1305	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-016	wrong	missing	3204	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-021	wrong	missing	8	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-DIR-023	wrong	missing	7
+xfs-val-4k-default	XFS-VAL-DIR-025	wrong	missing	4	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-EXTENT-001	wrong	missing	10	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-EXTENT-002	wrong	missing	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-EXTENT-006	wrong	missing	10	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-EXTENT-007	wrong	missing	8
+xfs-val-4k-default	XFS-VAL-EXTENT-008	wrong	missing	3	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INOBT-001	wrong	missing	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-002	wrong	missing	3	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-004	wrong	missing	6	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-006	wrong	missing	7	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-007	wrong	missing	4	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-008	wrong	missing	18	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-010	wrong	missing	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-INODE-014	wrong	missing	2912
+xfs-val-4k-default	XFS-VAL-LOG-006	wrong	missing	2912
+xfs-val-4k-default	XFS-VAL-SPECIAL-001	wrong	missing	6
+xfs-val-4k-default	XFS-VAL-SPECIAL-002	wrong	missing	4
+xfs-val-4k-default	XFS-VAL-SPECIAL-003	wrong	missing	18
+xfs-val-4k-default	XFS-VAL-SUPER-004	wrong	missing	2912
+xfs-val-4k-default	XFS-VAL-SYMLINK-004	wrong	missing	13
+xfs-val-4k-default	XFS-VAL-XATTR-002	wrong	missing	56
+xfs-val-4k-default	XFS-VAL-XATTR-003	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-006	wrong	missing	10	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-007	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-009	wrong	missing	8	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-012	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-015	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-016	wrong	missing	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-019	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-021	wrong	missing	7	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-022	wrong	missing	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-default	XFS-VAL-XATTR-028	wrong	missing	66
+xfs-val-4k-dirblk	XFS-VAL-DIR-012	wrong	content,missing	1841
+xfs-val-4k-dirty	-	wrong	missing	368
+xfs-val-4k-dirty	XFS-VAL-LOG-008	wrong	missing	26
+xfs-val-4k-dirty	XFS-VAL-LOG-024	wrong	missing	2
+xfs-val-4k-dirty	XFS-VAL-LOG-025	wrong	missing	2
+xfs-val-4k-dirty	XFS-VAL-LOG-029	wrong	missing	202
+xfs-val-4k-dirty-256k	-	wrong	missing,nlink	303
+xfs-val-4k-dirty-256k	XFS-VAL-LOG-014	wrong	missing	302
+xfs-val-4k-dirty-32bit	XFS-VAL-LOG-034	wrong	content,mode_octal	2	the log is not replayed: content and modes are those before it
+xfs-val-4k-dirty-32bit	XFS-VAL-LOG-045	wrong	content,mode_octal	1	the log is not replayed: content and modes are those before it
+xfs-val-4k-dirty-many	-	wrong	missing	1282
+xfs-val-4k-dirty-many	XFS-VAL-LOG-038	wrong	missing	64
+xfs-val-4k-dirty-many	XFS-VAL-LOG-044	wrong	missing	5778
+xfs-val-4k-dirty-many	XFS-VAL-LOG-047	wrong	missing	305
+xfs-val-4k-dirty-small-fields	-	wrong	btime,mtime,nlink	2
+xfs-val-4k-dirty-small-fields	XFS-VAL-LOG-023	wrong	missing	5
+xfs-val-4k-dirty-small-fields	XFS-VAL-LOG-027	wrong	missing	2
+xfs-val-4k-dirty-v4-log1	-	wrong	mtime,nlink	1
+xfs-val-4k-dirty-v4-log1	XFS-VAL-LOG-053	wrong	missing	71
+xfs-val-4k-dirty-v4-log1	XFS-VAL-LOG-063	wrong	missing	2
+xfs-val-4k-dirty-wrapped	XFS-VAL-LOG-009	wrong	content,extra,missing,nlink	159
+xfs-val-4k-dirty-wrapped	XFS-VAL-LOG-040	wrong	content,missing,nlink	23
+xfs-val-4k-edit-attr	-	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-attr	XFS-VAL-ACL-008	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-attr	XFS-VAL-XATTR-044	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-attr-fixed	-	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-attr-fixed	XFS-VAL-ACL-004	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-inode	XFS-VAL-INODE-002	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-inode	XFS-VAL-INODE-006	wrong	content	3	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-inode	XFS-VAL-INODE-009	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-edit-inode	XFS-VAL-SPECIAL-003	wrong	errors	1
+xfs-val-4k-label12	-	wrong	label	1
+xfs-val-4k-label12	XFS-VAL-SUPER-014	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-label12	XFS-VAL-SUPER-019	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-leftovers	XFS-VAL-DIR-032	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-leftovers	XFS-VAL-EXTENT-002	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-leftovers	XFS-VAL-EXTENT-014	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-leftovers	XFS-VAL-EXTENT-028	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-leftovers	XFS-VAL-SYMLINK-007	wrong	errors	1
+xfs-val-4k-leftovers	XFS-VAL-XATTR-045	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append	-	wrong	content	5
+xfs-val-4k-log-append	XFS-VAL-LOG-018	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append	XFS-VAL-LOG-019	wrong	content	2
+xfs-val-4k-log-append	XFS-VAL-LOG-042	wrong	content	1
+xfs-val-4k-log-append	XFS-VAL-LOG-156	wrong	content	1
+xfs-val-4k-log-append-done	-	wrong	content	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append-done	XFS-VAL-LOG-051	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append-maps	-	wrong	missing	18
+xfs-val-4k-log-append-maps	XFS-VAL-LOG-035	wrong	missing	8	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append-reuse	XFS-VAL-LOG-067	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append-rt	-	wrong	content	2
+xfs-val-4k-log-append-rt	XFS-VAL-LOG-049	wrong	content,mode_octal	2
+xfs-val-4k-log-append-rt	XFS-VAL-LOG-054	wrong	content	1
+xfs-val-4k-log-append-xattrs	-	wrong	content	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-log-append-xattrs	XFS-VAL-LOG-036	wrong	content,mode_octal	4
+xfs-val-4k-many-links	-	wrong	content	3	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-many-links	XFS-VAL-INODE-003	wrong	content	65536	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-no-parent	-	wrong	content,errors	3
+xfs-val-4k-no-parent	XFS-VAL-EXTENT-004	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-no-parent	XFS-VAL-SYMLINK-001	wrong	errors	1
+xfs-val-4k-no-parent	XFS-VAL-SYMLINK-006	wrong	errors	1
+xfs-val-4k-plain-forms	-	wrong	content,errors	8
+xfs-val-4k-plain-forms	XFS-VAL-DIR-020	wrong	content,missing	1121	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-quota	XFS-VAL-SUPER-002	wrong	missing	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-rtgroups-odd	XFS-VAL-REALTIME-009	wrong	content	1
+xfs-val-4k-rtgroups-odd	XFS-VAL-XATTR-026	wrong	content	1
+xfs-val-4k-stripe	XFS-VAL-INOBT-004	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-upgraded	XFS-VAL-INODE-011	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-upgraded	XFS-VAL-INODE-012	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-4k-v4	-	wrong	atime,errors,mode_octal,mtime,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-val-4k-v4-rt	-	wrong	errors	1
+xfs-val-4k-v4-rt	XFS-VAL-EXTENT-015	wrong	content	1
+xfs-val-4k-v4-rt	XFS-VAL-SYMLINK-007	wrong	errors	1
+xfs-val-4k-zoned-internal	XFS-VAL-ZONED-003	wrong	content	3
+xfs-val-4k-zoned-internal	XFS-VAL-ZONED-004	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-512-v4	XFS-VAL-SYMLINK-003	wrong	errors	1
+xfs-val-ag-001	XFS-VAL-AG-001	wrong	content	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-003	-	wrong	missing	63	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-003	XFS-VAL-AG-003	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-005	XFS-VAL-AG-005	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-006	XFS-VAL-AG-006	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-009	-	wrong	missing	272	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-ag-009	XFS-VAL-AG-009	wrong	missing	5	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-dir-018	XFS-VAL-DIR-018	wrong	content	210003	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-dir-026	XFS-VAL-DIR-026	wrong	content,missing	233	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-dir-028	XFS-VAL-DIR-028	wrong	missing	120
+xfs-val-dir-031	XFS-VAL-DIR-031	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-dir-052	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-val-dir-053	XFS-VAL-DIR-053	wrong	missing	28
+xfs-val-dir-054	XFS-VAL-DIR-054	wrong	content,missing	63
+xfs-val-extent-003	XFS-VAL-EXTENT-003	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-inobt-003	XFS-VAL-INOBT-005	wrong	missing	100	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-inode-001	XFS-VAL-INODE-001	wrong	errors	1
+xfs-val-inode-005	-	wrong	btime	2
+xfs-val-inode-005	XFS-VAL-INODE-005	wrong	btime,content,mtime	8
+xfs-val-inode-015	XFS-VAL-INODE-015	wrong	nlink	1
+xfs-val-inode-019	-	wrong	errors,missing	264
+xfs-val-inode-019	XFS-VAL-INODE-019	wrong	content,nlink	1
+xfs-val-inode-020	-	wrong	btime,errors,missing	273
+xfs-val-inode-020	XFS-VAL-INODE-020	wrong	btime,content	2
+xfs-val-inode-027	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-val-inode-030	-	wrong	errors,missing	264
+xfs-val-inode-030	XFS-VAL-INODE-030	wrong	missing	16	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-inode-031	XFS-VAL-INODE-031	wrong	open	1
+xfs-val-log-001	XFS-VAL-LOG-001	wrong	content	3
+xfs-val-log-002	XFS-VAL-LOG-002	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-003	XFS-VAL-LOG-003	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-005	XFS-VAL-LOG-005	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-007	XFS-VAL-LOG-007	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-010	XFS-VAL-LOG-010	wrong	content,missing,mode_octal,nlink	118
+xfs-val-log-011	XFS-VAL-LOG-011	wrong	content	6
+xfs-val-log-012	-	wrong	nlink	1
+xfs-val-log-012	XFS-VAL-LOG-012	wrong	missing	43
+xfs-val-log-016	XFS-VAL-LOG-016	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-017	XFS-VAL-LOG-017	wrong	content	1
+xfs-val-log-020	XFS-VAL-LOG-020	wrong	content,missing,nlink	861
+xfs-val-log-022	-	wrong	content,mode_octal	2
+xfs-val-log-022	XFS-VAL-LOG-022	wrong	content,errors	4
+xfs-val-log-028	XFS-VAL-LOG-028	wrong	atime,mode_octal,mtime,owner	2
+xfs-val-log-032	-	wrong	mtime,nlink	1
+xfs-val-log-032	XFS-VAL-LOG-032	wrong	missing	2
+xfs-val-log-037	XFS-VAL-LOG-037	wrong	content	6
+xfs-val-log-039	XFS-VAL-LOG-039	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-041	-	wrong	nlink	1
+xfs-val-log-041	XFS-VAL-LOG-041	wrong	missing	1804
+xfs-val-log-055	-	wrong	extra,missing	2
+xfs-val-log-055	XFS-VAL-LOG-055	wrong	extra,missing	4
+xfs-val-log-056	-	wrong	label	1
+xfs-val-log-056	XFS-VAL-LOG-056	wrong	missing	8
+xfs-val-log-057	XFS-VAL-LOG-057	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-058	XFS-VAL-LOG-058	wrong	content	3
+xfs-val-log-059	XFS-VAL-LOG-059	wrong	content	10
+xfs-val-log-060	-	wrong	nlink	1
+xfs-val-log-060	XFS-VAL-LOG-060	wrong	missing	26
+xfs-val-log-061	XFS-VAL-LOG-061	wrong	missing	1
+xfs-val-log-062	-	wrong	nlink	1
+xfs-val-log-062	XFS-VAL-LOG-062	wrong	missing	3
+xfs-val-log-065	-	wrong	nlink	1
+xfs-val-log-065	XFS-VAL-LOG-065	wrong	missing	4
+xfs-val-log-066	XFS-VAL-LOG-066	wrong	content	2	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-log-088	XFS-VAL-LOG-088	wrong	content	2
+xfs-val-log-157	XFS-VAL-LOG-157	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-realtime-001	-	wrong	content	1
+xfs-val-realtime-001	XFS-VAL-REALTIME-001	wrong	content	3
+xfs-val-realtime-002	XFS-VAL-REALTIME-002	wrong	content	4
+xfs-val-realtime-003	XFS-VAL-REALTIME-003	wrong	content	1
+xfs-val-realtime-004	XFS-VAL-REALTIME-004	wrong	content	1
+xfs-val-realtime-007	-	wrong	nlink	1
+xfs-val-realtime-007	XFS-VAL-REALTIME-007	wrong	missing	4
+xfs-val-realtime-008	XFS-VAL-REALTIME-008	wrong	content	1
+xfs-val-special-004	XFS-VAL-SPECIAL-004	wrong	errors	1
+xfs-val-super-006	XFS-VAL-SUPER-006	wrong	atime,mode_octal,mtime,size,type	1
+xfs-val-super-008	XFS-VAL-SUPER-008	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-super-011	XFS-VAL-SUPER-011	wrong	content,missing	13	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-super-012	XFS-VAL-SUPER-012	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-super-018	XFS-VAL-SUPER-018	wrong	content	1	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-super-022	XFS-VAL-SUPER-022	wrong	open	1
+xfs-val-super-023	XFS-VAL-SUPER-023	wrong	open	1
+xfs-val-super-025	XFS-VAL-SUPER-025	wrong	content,missing	677	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-super-032	-	wrong	atime,errors,mode_octal,mtime,nlink,size,type	2	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+xfs-val-xattr-023	-	wrong	missing	40	64-bit extent counts (nrext64): the count is read from its old place, so files are zeros and folders are empty
+xfs-val-zoned-001	XFS-VAL-ZONED-001	wrong	content	8
+xfs-val-zoned-002	XFS-VAL-ZONED-002	wrong	content	2
