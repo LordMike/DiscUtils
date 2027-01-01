@@ -87,7 +87,8 @@ public static class Guide
             return Said([new(ids, disk, null, "opened, and has to be refused")]);
         }
 
-        var given = listing[0][disk]!.AsObject();
+        var given = listing[0][disk]!.DeepClone().AsObject();
+        given.TryAdd("parent_chain", new JsonArray());    // a listing without it says that the disk has no parent
         var wrong = mine[0][disk]!.AsObject().Where(p => given.ContainsKey(p.Key) && !JsonNode.DeepEquals(given[p.Key], p.Value))
             .Select(p => new Wrong(ids, disk, p.Key, $"{p.Key} is {Repr(p.Value)}, not {Repr(given[p.Key])}")).ToList();
         static (long At, long Length) RangeOf(JsonObject line) => (Number(line["range"]![0]!), Number(line["range"]![1]!));

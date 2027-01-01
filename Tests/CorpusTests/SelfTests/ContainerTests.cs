@@ -39,10 +39,11 @@ public sealed class ContainerTests : IDisposable
 
     /// <summary>The comparison finds each kind of difference.</summary>
     [Theory]
-    [InlineData(0, "{'disk':{'bytes':4194816,'sector_size':512}}", "bytes")]
-    [InlineData(0, "{'disk':{'bytes':4194304,'sector_size':4096}}", "sector_size")]
+    [InlineData(0, "{'disk':{'bytes':4194816,'sector_size':512,'parent_chain':['a-img1.vhdx']}}", "bytes")]
+    [InlineData(0, "{'disk':{'bytes':4194304,'sector_size':4096,'parent_chain':['a-img1.vhdx']}}", "sector_size")]
     [InlineData(0, "{'disk':{'bytes':4194304,'sector_size':512,'parent_chain':['other.vhdx']}}", "parent_chain")]
     [InlineData(0, "{'disk':{'bytes':4194304,'sector_size':512,'parent_chain':[]}}", "parent_chain")]
+    [InlineData(0, "{'disk':{'bytes':4194304,'sector_size':512}}", "parent_chain")]
     [InlineData(1, "{'range':[0,1048576],'sha256':'00'}", "content")]
     [InlineData(1, "{'range':[0,1048576],'zeros':true}", "content")]
     [InlineData(1, "{'range':[512,1048064],'sha256':'='}", "content")]

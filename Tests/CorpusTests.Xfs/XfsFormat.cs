@@ -13,6 +13,7 @@ namespace CorpusTests.Xfs;
 public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
 {
     private const string BigTime = "the reader does not know the bigtime form of times (volumes with that feature only)";
+    private const string NoCreationTime = "version 4 of the format has no creation time, and the reader gives the change time as one (volumes of that version only)";
 
     // Of the superblock.
     private const int VersionOffset = 100;
@@ -76,6 +77,7 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
         new("mtime", BigTime, Defect: true),
         new("atime", BigTime, Defect: true),
         new("btime", BigTime, Defect: true),
+        new("btime", NoCreationTime, Defect: true),
         new("object", "the reader leaves the inode number of the Unix file information at 0", Defect: true),
         new("ctime", "no API returns the change time"),
         new("target", "no public member returns the target of a link"),
@@ -83,7 +85,11 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
     ];
 
     /// <inheritdoc />
-    public override IReadOnlyList<Gap> GapsOf(Fixture fixture) => HasBigTime(fixture) ? Gaps : [.. Gaps.Where(gap => gap.Reason != BigTime)];
+    public override IReadOnlyList<Gap> GapsOf(Fixture fixture)
+    {
+        var (hasCreationTime, hasBigTime) = TimesOf(fixture);
+        return [.. Gaps.Where(gap => gap.Reason switch { BigTime => hasBigTime, NoCreationTime => !hasCreationTime, _ => true })];
+    }
 
     /// <inheritdoc />
     protected override Encoding LabelEncoding => Encoding.Latin1;
@@ -97,12 +103,12 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
     }
 
     // The disk tells it: the listing of a volume that Linux refuses does not.
-    private static bool HasBigTime(Fixture fixture)
+    private static (bool HasCreationTime, bool HasBigTime) TimesOf(Fixture fixture)
     {
         using var disks = FixtureDisks.Open(fixture);
         var superblock = new byte[IncompatibleFeaturesOffset + sizeof(uint)];
         disks.Image.Content.ReadExactly(superblock);
-        return (BinaryPrimitives.ReadUInt16BigEndian(superblock.AsSpan(VersionOffset)) & 0xf) == 5
-            && (BinaryPrimitives.ReadUInt32BigEndian(superblock.AsSpan(IncompatibleFeaturesOffset)) & BigTimeFeature) != 0;
+        var isVersion5 = (BinaryPrimitives.ReadUInt16BigEndian(superblock.AsSpan(VersionOffset)) & 0xf) == 5;
+        return (isVersion5, isVersion5 && (BinaryPrimitives.ReadUInt32BigEndian(superblock.AsSpan(IncompatibleFeaturesOffset)) & BigTimeFeature) != 0);
     }
 }

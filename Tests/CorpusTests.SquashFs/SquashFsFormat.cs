@@ -14,6 +14,7 @@ public sealed class SquashFsFormat : FileSystemFormat<SquashFileSystemReader>
     /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>
     [
+        new("btime", "the format has no creation time, and the reader gives the modification time as one", Defect: true),
         new("target", "no public member returns the target of a link"),
         new("xattrs", "extended attributes are not exposed"),
     ];
