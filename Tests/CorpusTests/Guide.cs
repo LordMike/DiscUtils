@@ -93,10 +93,16 @@ public static class Guide
             .Select(p => new Wrong(ids, disk, p.Key, $"{p.Key} is {Repr(p.Value)}, not {Repr(given[p.Key])}")).ToList();
         static (long At, long Length) RangeOf(JsonObject line) => (Number(line["range"]![0]!), Number(line["range"]![1]!));
         static bool FailsAt(JsonObject line) => line["errors"] is JsonObject { Count: > 0 };
+        var bytes = given["bytes"] is { } known ? Number(known) : 0;
         foreach (var got in mine.Skip(1))
         {
             var (at, length) = RangeOf(got);    // a whole range of the listing, or a part of one that has no data
             var line = listing.Skip(1).FirstOrDefault(x => RangeOf(x) is var (start, size) && start <= at && at + length <= start + size);
+            if (at + length <= bytes && !listing.Skip(1).Any(x => RangeOf(x) is var (start, size) && start < at + length && at < start + size))
+            {
+                continue;    // bytes of the disk that no line has are not compared
+            }
+
             var path = PathOfRange(at, length);
             if (line is null || line.ContainsKey("sha256") && RangeOf(line) != (at, length))
             {
