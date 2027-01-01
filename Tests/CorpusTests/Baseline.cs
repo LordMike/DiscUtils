@@ -8,7 +8,7 @@ namespace CorpusTests;
 
 /// <summary>
 /// The known failures of a format's reader: known-failures.tsv in its test project, with the fixture, case, verdict and kinds of each case that
-/// is not right. A case that is not in it has to be right, or not tested. A missing file has none.
+/// is not right, and in some lists the reason. A case that is not in it has to be right, or not tested. A missing file has none.
 /// </summary>
 public sealed class Baseline
 {

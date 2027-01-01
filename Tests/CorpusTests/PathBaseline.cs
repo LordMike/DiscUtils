@@ -49,7 +49,7 @@ public sealed record PathResult(
 
 /// <summary>
 /// The known failures of a format's reader in the other orders, or in the space: a file in its test project, with the fixture, the path or value as
-/// JSON and the kinds. Each of the two tests has its own, apart from <see cref="Baseline" />. A missing file has none.
+/// JSON, the kinds, and in some lists the reason. Each of the two tests has its own, apart from <see cref="Baseline" />. A missing file has none.
 /// </summary>
 internal sealed class PathBaseline
 {
