@@ -49,7 +49,7 @@ public sealed record PathResult(
 
 /// <summary>
 /// The known failures of a format's reader in the other orders, or in the space: a file in its test project, with the fixture, the path or value as
-/// JSON and the kinds. Each of the two tests has its own, apart from <see cref="Baseline" />. A missing file has none.
+/// JSON, the kinds, and in some lists the reason. Each of the two tests has its own, apart from <see cref="Baseline" />. A missing file has none.
 /// </summary>
 internal sealed class PathBaseline
 {
@@ -67,13 +67,16 @@ internal sealed class PathBaseline
 
     private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _faults;
 
-    private PathBaseline(string fileName, Dictionary<string, IReadOnlyDictionary<string, string>> faults) => (FileName, _faults) = (fileName, faults);
+    private readonly KnownReasons _reasons;
+
+    private PathBaseline(string fileName, Dictionary<string, IReadOnlyDictionary<string, string>> faults, KnownReasons reasons) =>
+        (FileName, _faults, _reasons) = (fileName, faults, reasons);
 
     /// <summary>The name of the list, for the messages.</summary>
     public string FileName { get; }
 
     /// <summary>A list with nothing in it.</summary>
-    internal static PathBaseline Empty(string fileName) => new(fileName, []);
+    internal static PathBaseline Empty(string fileName) => new(fileName, [], new());
 
     /// <summary>The fixtures that the list names.</summary>
     public IEnumerable<string> Fixtures => _faults.Keys;
@@ -84,7 +87,8 @@ internal sealed class PathBaseline
     {
         try
         {
-            return new(Path.GetFileName(file), Read(file));
+            var reasons = new KnownReasons();
+            return new(Path.GetFileName(file), Read(file, reasons), reasons);
         }
         catch (Exception e) when (e is not IOException)
         {
@@ -92,9 +96,14 @@ internal sealed class PathBaseline
         }
     }
 
-    private static Dictionary<string, IReadOnlyDictionary<string, string>> Read(string file) => (File.Exists(file) ? File.ReadLines(file) : [])
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> Read(string file, KnownReasons reasons) => (File.Exists(file) ? File.ReadLines(file) : [])
         .Where(line => line.Length > 0 && line[0] != '#')
         .Select(line => line.Split('\t'))
+        .Select(columns =>
+        {
+            reasons.Take(columns, 3);
+            return columns;
+        })
         .GroupBy(columns => columns[0], StringComparer.Ordinal)
         .ToDictionary(g => g.Key,
             g => (IReadOnlyDictionary<string, string>)g.ToDictionary(c => HalfPairs.FromJson<string>(c[1]), c => c[2], StringComparer.Ordinal), StringComparer.Ordinal);
@@ -131,7 +140,7 @@ internal sealed class PathBaseline
             faults[fixture] = now;
         }
 
-        return new(FileName, faults);
+        return new(FileName, faults, _reasons);
     }
 
     /// <summary>Writes the list, sorted. There is no file for an empty one.</summary>
@@ -142,7 +151,7 @@ internal sealed class PathBaseline
             .Select(l => $"{l.Fixture}\t{l.Path}\t{l.Kinds}").ToList();
         if (lines.Count > 0)
         {
-            File.WriteAllText(file, string.Join('\n', lines.Prepend(Header)) + "\n");
+            File.WriteAllText(file, _reasons.Text(Header, lines));
         }
         else
         {

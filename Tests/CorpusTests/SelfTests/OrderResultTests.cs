@@ -81,6 +81,20 @@ public sealed class OrderResultTests : IDisposable
     }
 
     [Fact]
+    public void AWrittenListKeepsTheReasonOfARowThatIsTheSame()
+    {
+        var file = Path.Combine(_made.Folder, PathBaseline.OrdersFile);
+        var kept = new HashSet<string> { "a", "b" };
+
+        Known("a\t\"/a\"\tend\tof another kind", "b\t\"/b\"\torder\tit seeks wrongly", "b\t\"/c\"\torder").With([("a", Orders(new(["/a"], [Fault])))], kept).Write(file);
+        Assert.Equal(["# fixture\tpath\tkinds\treason", "a\t\"/a\"\torder", "b\t\"/b\"\torder\tit seeks wrongly", "b\t\"/c\"\torder"], File.ReadLines(file));
+
+        File.WriteAllLines(file, ["a\tCASE-1\twrong\tsize\tit cuts", "a\tCASE-2\twrong\tsize"]);
+        Baseline.Load(file).With([], kept).Write(file);
+        Assert.Equal(["a\tCASE-1\twrong\tsize\tit cuts", "a\tCASE-2\twrong\tsize"], File.ReadLines(file).Skip(1));
+    }
+
+    [Fact]
     public void WhatEndsAtAGapIsNotRight() =>
         Assert.Throws<NotJudgedException>(() => Orders(new(["/a"], [Fault with { Kind = "past-end" }, TimeUp])).AssertMatches(Known(), "a"));
 
