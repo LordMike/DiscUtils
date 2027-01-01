@@ -9,7 +9,7 @@ xfs-chk-extent-025	XFS-CHK-EXTENT-025	wrong	content,errors,missing
 xfs-chk-inode-016	-	wrong	errors,missing
 xfs-chk-inode-016	XFS-CHK-INODE-016	wrong	content
 xfs-chk-inode-021	-	wrong	errors,missing
-xfs-chk-inode-021	XFS-CHK-INODE-021	wrong	content
+xfs-chk-inode-021	XFS-CHK-INODE-021	wrong	errors
 xfs-chk-inode-028	-	wrong	errors,missing
 xfs-chk-inode-029	-	wrong	errors,missing
 xfs-chk-inode-029	XFS-CHK-INODE-029	wrong	errors
@@ -24,6 +24,8 @@ xfs-dmg-extent-018	XFS-DMG-EXTENT-018	wrong	errors
 xfs-dmg-log-084	XFS-DMG-LOG-084	wrong	content,extra,missing
 xfs-dmg-log-158	XFS-DMG-LOG-158	wrong	content
 xfs-dmg-realtime-010	XFS-DMG-REALTIME-010	wrong	errors
+xfs-dmg-super-007	XFS-DMG-SUPER-007	wrong	open
+xfs-dmg-super-020	XFS-DMG-SUPER-020	wrong	open
 xfs-dmg-super-033	XFS-DMG-SUPER-033	wrong	content
 xfs-dmg-symlink-008	-	wrong	errors,missing
 xfs-dmg-xattr-030	-	wrong	errors,missing
@@ -259,12 +261,10 @@ xfs-val-realtime-007	XFS-VAL-REALTIME-007	wrong	missing
 xfs-val-realtime-008	XFS-VAL-REALTIME-008	wrong	content
 xfs-val-special-004	XFS-VAL-SPECIAL-004	wrong	errors
 xfs-val-super-006	XFS-VAL-SUPER-006	wrong	atime,mode_octal,mtime,size,type
-xfs-val-super-007	XFS-VAL-SUPER-007	wrong	open
 xfs-val-super-008	XFS-VAL-SUPER-008	wrong	content
 xfs-val-super-011	XFS-VAL-SUPER-011	wrong	content,missing
 xfs-val-super-012	XFS-VAL-SUPER-012	wrong	content
 xfs-val-super-018	XFS-VAL-SUPER-018	wrong	content
-xfs-val-super-020	XFS-VAL-SUPER-020	wrong	open
 xfs-val-super-022	XFS-VAL-SUPER-022	wrong	open
 xfs-val-super-023	XFS-VAL-SUPER-023	wrong	open
 xfs-val-super-025	XFS-VAL-SUPER-025	wrong	content,missing

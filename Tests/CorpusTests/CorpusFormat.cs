@@ -145,6 +145,9 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     /// <summary>Whether the volume has the Unix fields: some formats have them only as an extension.</summary>
     protected virtual bool HasUnixInfo(T fs) => fs is IUnixFileSystem;
 
+    /// <summary>Whether the format can have a time without its zone.</summary>
+    protected virtual bool HasLocalTimes => false;
+
     /// <summary>Turns a name of the reader into what the listing writes, for what the set itself changes in names.</summary>
     protected virtual Func<string, string> Shown(T fs, Fixture fixture) => name => name;
 
@@ -166,7 +169,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
 
         into.Step("lstat", into.Volume, () =>
         {
-            into.Volume["label"] = fs.VolumeLabel is { Length: > 0 } label ? label : null;
+            into.Volume["label"] = fs.VolumeLabel;
             Volume(fs, into.Volume);
         });
 
@@ -272,6 +275,13 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         line["mtime"] = Observation.Time(fs.GetLastWriteTimeUtc(fsPath));
         line["atime"] = Observation.Time(fs.GetLastAccessTimeUtc(fsPath));
         line["btime"] = Observation.Time(fs.GetCreationTimeUtc(fsPath));
+        if (HasLocalTimes)
+        {
+            line["mtime" + Observation.Local] = Observation.LocalTime(fs.GetLastWriteTimeUtc(fsPath), fs.GetLastWriteTime(fsPath));
+            line["atime" + Observation.Local] = Observation.LocalTime(fs.GetLastAccessTimeUtc(fsPath), fs.GetLastAccessTime(fsPath));
+            line["btime" + Observation.Local] = Observation.LocalTime(fs.GetCreationTimeUtc(fsPath), fs.GetCreationTime(fsPath));
+        }
+
         if (type == "file")
         {
             line["size"] = fs.GetFileLength(fsPath);

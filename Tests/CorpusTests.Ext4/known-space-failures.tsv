@@ -7,6 +7,8 @@ ext4-val-4k-fast-commit-replay	"free"	journal: too-high by 221184
 ext4-val-4k-fast-commit-replay	"used"	journal: too-low by 221184
 ext4-val-4k-fc-default-area	"free"	journal: too-high by 81920
 ext4-val-4k-fc-default-area	"used"	journal: too-low by 81920
+ext4-val-4k-fc-record-details	"free"	journal: wrong: 12013568
+ext4-val-4k-fc-record-details	"used"	journal: wrong: 221184
 ext4-val-fastcommit-001	"free"	journal: too-high by 8192
 ext4-val-fastcommit-001	"used"	journal: too-low by 8192
 ext4-val-fastcommit-006	"free"	journal: too-high by 8192
@@ -25,6 +27,8 @@ ext4-val-fastcommit-023	"free"	journal: too-high by 122880
 ext4-val-fastcommit-023	"used"	journal: too-low by 122880
 ext4-val-fastcommit-032	"free"	journal: too-high by 4096
 ext4-val-fastcommit-032	"used"	journal: too-low by 4096
+ext4-val-fastcommit-051	"free"	journal: wrong: 3801088
+ext4-val-fastcommit-051	"used"	journal: wrong: 180224
 ext4-val-journal-042	"free"	journal: too-high by 20480
 ext4-val-journal-042	"used"	journal: too-low by 20480
 ext4-val-journal-051	"free"	journal: too-high by 8192

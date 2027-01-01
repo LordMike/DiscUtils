@@ -60,8 +60,6 @@ exfat-val-large-sectors	"free"	too-high by 1048576
 exfat-val-large-sectors	"used"	too-low by 1048576
 exfat-val-name-005	"free"	too-high by 8192
 exfat-val-name-005	"used"	too-low by 8192
-exfat-val-name-013	"free"	too-high by 28672
-exfat-val-name-013	"used"	too-low by 28672
 exfat-val-partition-offset	"free"	too-high by 28672
 exfat-val-partition-offset	"used"	too-low by 28672
 exfat-val-sets-edited-repaired	"free"	too-high by 8192

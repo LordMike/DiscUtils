@@ -151,6 +151,7 @@ internal static partial class Judge
         }
 
         var corrected = Guide.Corrected(expect, listing);
+        TakeEmptyLabel(corrected, answer);
         var refused = !answer.Opened || format.EmptyMeansRefused && answer.IsComplete && answer.Lines.Count == 1
             && (fixture.Open == ExpectOpen.Refuses || corrected.Count > 1);
         var openError = answer.OpenError ?? (refused ? "it gives no object" : null);
@@ -339,6 +340,17 @@ internal static partial class Judge
         }
 
         CutTimes(gaps, line);
+    }
+
+    /// <summary>A string is how the reader says that there is no label too. It counts as an empty one only where that is the right answer.</summary>
+    private static void TakeEmptyLabel(List<JsonObject> corrected, Answer answer)
+    {
+        if (answer.Lines.Count > 0 && answer.Lines[0]["volume"] is JsonObject volume && Is(volume, "") && !Is(corrected[0]["volume"] as JsonObject, ""))
+        {
+            volume["label"] = null;
+        }
+
+        static bool Is(JsonObject? of, string label) => of?["label"] is JsonValue value && value.TryGetValue(out string? text) && text == label;
     }
 
     /// <summary>Puts the reader's local time in the place of its UTC time where the right one has no zone.</summary>

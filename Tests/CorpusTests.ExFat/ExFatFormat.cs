@@ -18,6 +18,9 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
     public override string Name => "exfat";
 
     /// <inheritdoc />
+    protected override bool HasLocalTimes => true;
+
+    /// <inheritdoc />
     // Both are the count of the bitmap's bits. The numbers are Windows' where it opens the disk.
     public override SpaceRule SpaceOf(Fixture fixture, GivenSpace given, Func<string, JsonNode?> field) => SpaceRule.Exact(given);
 
@@ -94,11 +97,6 @@ public sealed class ExFatFormat : FileSystemFormat<ExFatFileSystem>
     }
 
     /// <inheritdoc />
-    protected override void Entry(ExFatFileSystem fs, string fsPath, string type, JsonObject line)
-    {
+    protected override void Entry(ExFatFileSystem fs, string fsPath, string type, JsonObject line) =>
         line["exfat:attributes"] = DosAttributes.Of(fs.GetAttributes(fsPath));
-        line["mtime" + Observation.Local] = Observation.LocalTime(fs.GetLastWriteTimeUtc(fsPath), fs.GetLastWriteTime(fsPath));
-        line["atime" + Observation.Local] = Observation.LocalTime(fs.GetLastAccessTimeUtc(fsPath), fs.GetLastAccessTime(fsPath));
-        line["btime" + Observation.Local] = Observation.LocalTime(fs.GetCreationTimeUtc(fsPath), fs.GetCreationTime(fsPath));
-    }
 }

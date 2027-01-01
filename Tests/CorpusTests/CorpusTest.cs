@@ -149,6 +149,7 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
             var faults = (entry["lenient"] as JsonArray ?? []).Select(change => change!.AsObject())
                 .Where(change => (change["line"]?["errors"] ?? (change["field"] is { } field && Guide.Str(field) == "errors" ? change["value"] : null)) is not null)
                 .Select(change => Guide.Str(change["path"]))
+                .Where(path => lines.Skip(1).Any(line => CorpusTests.Judge.PathOf(line) == path))    // not at an object that only the second answer has
                 .ToList();
             if (faults.Count == 0 && entry.ContainsKey("lenient") && !lines.Any(line => line["errors"] is JsonObject && own.Any(p => Guide.Covers(p, CorpusTests.Judge.PathOf(line)))))
             {

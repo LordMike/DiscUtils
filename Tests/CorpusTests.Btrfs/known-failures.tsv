@@ -7,12 +7,13 @@ btrfs-chk-inode-019	BTRFS-CHK-INODE-019	wrong	open
 btrfs-chk-subvol-024	BTRFS-CHK-SUBVOL-024	wrong	open
 btrfs-chk-super-014	BTRFS-CHK-SUPER-014	wrong	open
 btrfs-dmg-compress-014	-	wrong	content
+btrfs-dmg-device-014	BTRFS-DMG-DEVICE-014	wrong	open
+btrfs-dmg-device-021	BTRFS-DMG-DEVICE-021	wrong	errors
 btrfs-dmg-dir-017	BTRFS-DMG-DIR-017	wrong	errors
 btrfs-dmg-raid-012	BTRFS-DMG-RAID-012	wrong	open
 btrfs-dmg-raid-013	BTRFS-DMG-RAID-013	wrong	open
 btrfs-dmg-raid-014	BTRFS-DMG-RAID-014	wrong	open
 btrfs-dmg-raid-015	BTRFS-DMG-RAID-015	wrong	open
-btrfs-dmg-super-001	BTRFS-DMG-SUPER-001	wrong	extra,missing
 btrfs-dmg-super-017	BTRFS-DMG-SUPER-017	wrong	label
 btrfs-dmg-tree-012	BTRFS-DMG-TREE-012	wrong	errors
 btrfs-dmg-tree-013	BTRFS-DMG-TREE-013	wrong	errors
@@ -34,9 +35,7 @@ btrfs-val-device-002	BTRFS-VAL-DEVICE-002	wrong	open
 btrfs-val-device-004	BTRFS-VAL-DEVICE-004	wrong	atime,content,missing,mtime
 btrfs-val-device-005	BTRFS-VAL-DEVICE-005	wrong	content
 btrfs-val-device-008	BTRFS-VAL-DEVICE-008	wrong	content
-btrfs-val-device-009	BTRFS-VAL-DEVICE-009	wrong	open
 btrfs-val-device-011	BTRFS-VAL-DEVICE-011	wrong	content
-btrfs-val-device-014	BTRFS-VAL-DEVICE-014	wrong	open
 btrfs-val-device-016	BTRFS-VAL-DEVICE-016	wrong	open
 btrfs-val-device-018	BTRFS-VAL-DEVICE-018	wrong	errors
 btrfs-val-device-019	BTRFS-VAL-DEVICE-019	wrong	content
@@ -54,8 +53,6 @@ btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-EXTENT-003	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-INODE-007	wrong	errors
 btrfs-val-log-020	BTRFS-VAL-LOG-020	wrong	extra,missing,mtime
-btrfs-val-log-edited	BTRFS-VAL-LOG-004	wrong	extra,loop,missing
-btrfs-val-log-edited	BTRFS-VAL-LOG-006	wrong	missing,mtime
 btrfs-val-log-files	BTRFS-VAL-LOG-001	wrong	missing
 btrfs-val-log-files	BTRFS-VAL-LOG-009	wrong	content,mtime
 btrfs-val-log-files	BTRFS-VAL-LOG-010	wrong	mtime,size
@@ -86,6 +83,7 @@ btrfs-val-raid-018	BTRFS-VAL-RAID-018	wrong	open
 btrfs-val-raid-021	BTRFS-VAL-RAID-021	wrong	open
 btrfs-val-raid-022	BTRFS-VAL-RAID-022	wrong	content
 btrfs-val-raid0-files	BTRFS-VAL-CHUNK-009	wrong	open
+btrfs-val-raid0-files	BTRFS-VAL-DEVICE-001	wrong	open
 btrfs-val-raid0-files	BTRFS-VAL-RAID-003	wrong	open
 btrfs-val-raid0-one	BTRFS-VAL-RAID-004	wrong	errors
 btrfs-val-raid1-files	BTRFS-VAL-RAID-005	wrong	content

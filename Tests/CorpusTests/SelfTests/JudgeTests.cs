@@ -135,6 +135,18 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["A right []"], Verdicts($"'ok','cases':[{CaseA}]", [listed], Gave([given])));
     }
 
+    [Theory]
+    [InlineData("''", "''", "right []")]
+    [InlineData("null", "''", "right []")]
+    [InlineData("''", "null", "wrong [label]")]
+    [InlineData("'L'", "''", "wrong [label]")]
+    public void AnEmptyLabelIsNoneUnlessTheRightOneIsEmpty(string right, string given, string verdict)
+    {
+        var expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}}],'right':[{{'case':'V','path':'volume','field':'label','value':{right}}}]";
+        var answer = new Answer(true, null, [TemporarySet.Json($"{{'volume':{{'label':{given}}}}}"), TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
+        Assert.Equal(["V " + verdict], Verdicts(expect, [A], answer));
+    }
+
     [Fact]
     public void AGapIsOfTheVolumeToo()
     {

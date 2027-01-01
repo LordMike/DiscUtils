@@ -14,8 +14,8 @@ exfat-grd-dir-014	EXFAT-GRD-DIR-014	wrong	errors,loop
 exfat-grd-entry-009	EXFAT-GRD-ENTRY-009	wrong	extra
 exfat-grd-name-014	EXFAT-GRD-NAME-014	wrong	extra,loop
 exfat-grd-upcase-012	EXFAT-GRD-UPCASE-012	wrong	errors
-exfat-grd-upcase-013	EXFAT-GRD-UPCASE-013	wrong	open
-exfat-grd-upcase-015	EXFAT-GRD-UPCASE-015	wrong	open
+exfat-grd-upcase-013	EXFAT-GRD-UPCASE-013	wrong	errors
+exfat-grd-upcase-015	EXFAT-GRD-UPCASE-015	wrong	errors
 exfat-val-bitmap-002	EXFAT-VAL-BITMAP-002	wrong	free
 exfat-val-bitmap-004	EXFAT-VAL-BITMAP-004	wrong	free
 exfat-val-bitmap-005	EXFAT-VAL-BITMAP-005	wrong	free
@@ -33,7 +33,6 @@ exfat-val-label-008	EXFAT-VAL-LABEL-008	wrong	label
 exfat-val-label-012	EXFAT-VAL-LABEL-012	wrong	label
 exfat-val-label-full	EXFAT-VAL-LABEL-003	wrong	label
 exfat-val-name-008	EXFAT-VAL-NAME-008	wrong	extra,missing
-exfat-val-name-013	EXFAT-VAL-NAME-013	wrong	errors
 exfat-val-partition-offset	EXFAT-VAL-LABEL-010	wrong	label
 exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-006	wrong	errors
 exfat-val-sets-edited-quiet	EXFAT-VAL-TIME-007	wrong	atime,btime,mtime

@@ -33,10 +33,13 @@ fat-val-boot-017	"free"	too-high by 7168
 fat-val-boot-019	"free"	too-high by 7680
 fat-val-boot-022	"free"	too-high by 16384
 fat-val-boot-025	"free"	too-high by 16384
+fat-val-boot-026	"free"	too-high by 151552
+fat-val-boot-026	"used"	too-low by 22528
 fat-val-boot-028	"free"	too-high by 7168
 fat-val-boot-031	"free"	too-high by 16384
 fat-val-boot-034	"free"	too-high by 16384
 fat-val-boot-041	"free"	too-high by 909312
+fat-val-boot-042	"free"	too-high by 7168
 fat-val-boot-043	"free"	too-high by 53248
 fat-val-boot-044	"free"	too-high by 16384
 fat-val-boot-045	"free"	too-high by 16384

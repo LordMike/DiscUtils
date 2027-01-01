@@ -14,6 +14,9 @@ public sealed class UdfFormat : FileSystemFormat<UdfReader>
     public override string Name => "udf";
 
     /// <inheritdoc />
+    protected override bool HasLocalTimes => true;
+
+    /// <inheritdoc />
     public override IReadOnlyList<Gap> Gaps =>
     [
         new("mtime", "the reader drops the microseconds", Millisecond, Defect: true),

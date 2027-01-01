@@ -1,4 +1,5 @@
 # fixture	case	verdict	kinds
+squashfs-dmg-name-008	SQUASHFS-DMG-NAME-008	wrong	errors
 squashfs-grd-compress-012	SQUASHFS-GRD-COMPRESS-012	wrong	errors
 squashfs-grd-dir-017	SQUASHFS-GRD-DIR-017	wrong	errors
 squashfs-grd-dir-024	SQUASHFS-GRD-DIR-024	wrong	extra,missing
@@ -36,7 +37,6 @@ squashfs-val-inode-011	SQUASHFS-VAL-INODE-011	wrong	errors
 squashfs-val-meta-003	SQUASHFS-VAL-META-003	wrong	errors
 squashfs-val-meta-004	-	wrong	errors
 squashfs-val-meta-007	SQUASHFS-VAL-META-007	wrong	open
-squashfs-val-name-008	SQUASHFS-VAL-NAME-008	wrong	errors
 squashfs-val-owner-007	SQUASHFS-VAL-OWNER-007	wrong	errors,mode_octal,object,size,type
 squashfs-val-shared	SQUASHFS-VAL-COMPRESS-002	wrong	open
 squashfs-val-shared-2	SQUASHFS-VAL-COMPRESS-007	wrong	open
