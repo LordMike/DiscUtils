@@ -432,17 +432,21 @@ public static class Guide
             if (paths.Count != 0)
             {
                 var current = mine;
+                bool Apart((string Path, string? Other) p) =>
+                    p.Other is null || Kind(listing[p.Path][0]) is { } want && Kind(current[p.Other][0]) is { } got && want != got;
                 int Far(List<(string Path, string? Other)> pairs) =>
-                    pairs.Sum(p => p.Other is null ? 1 : Differences([], p.Path, listing[p.Path][0], current[p.Other][0], []).Count());
+                    pairs.Sum(p => Apart(p) ? 99 : Differences([], p.Path, listing[p.Path][0], current[p.Other!][0], []).Count());
 
                 var ways = (others.Count <= 6 ? Permutations(others, paths.Count) : [others])
                     .Select(way => paths.Zip(way, (p, o) => (Path: p, Other: o)).ToList());
                 var renames = new List<(string Old, string New)>();
-                foreach (var (p, o) in ways.MinBy(Far)!)    // MinBy takes the first of equals, as min() does
+                var best = ways.MinBy(Far)!;    // MinBy takes the first of equals, as min() does
+                var isShort = best.Any(Apart);    // then one that failed without a type stands in for nothing
+                foreach (var (p, o) in best)
                 {
-                    if (o is not null)
+                    if (!Apart((p, o)) && !(isShort && Kind(listing[p][0]) is not null && Kind(current[o!][0]) is null))
                     {
-                        renames.Add((o, p));
+                        renames.Add((o!, p));
                     }
                 }
 
@@ -471,7 +475,9 @@ public static class Guide
 
     /// <summary>
     /// The reader's objects, those below the folder `top` under the listing's paths: the same tree, whatever the names. In each folder an object is
-    /// paired by its name, else with one that has the same tree below it, else with an equal one, else with the one that differs least.
+    /// paired by its name, else with one that has the same tree below it, else with an equal one, else with the one that differs least, always of
+    /// the same type. One without a type, because it failed, is paired last, and only when there are enough of them for all that is left: it
+    /// stands in for nothing.
     /// </summary>
     private static Dictionary<string, List<JsonObject>> AnyTree(JsonObject expect, string top, Dictionary<string, List<JsonObject>> listing, Dictionary<string, List<JsonObject>> mine)
     {
@@ -526,7 +532,7 @@ public static class Guide
         var result = mine.Where(p => !got.ContainsKey(p.Key)).ToDictionary(StringComparer.Ordinal);
         var todo = new Stack<(string Want, string Got)>();
         todo.Push((top, top));
-        (Dictionary<string, string>? Want, Dictionary<string, string>? Got)[] rounds = [(wantTree, gotTree), (wantOwn, gotOwn), (null, null)];
+        (Dictionary<string, string>? Want, Dictionary<string, string>? Got, bool IsLast)[] rounds = [(wantTree, gotTree, false), (wantOwn, gotOwn, false), (null, null, false), (null, null, true)];
         while (todo.Count != 0)
         {
             var (folder, other) = todo.Pop();
@@ -550,13 +556,19 @@ public static class Guide
                 right.Remove(name);
             }
 
-            foreach (var (wantKey, gotKey) in rounds)
+            foreach (var (wantKey, gotKey, isLast) in rounds)
             {
-                // by digest; "" for all in the last round
+                // by type and digest; "" for all in the last round
                 var alike = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                 foreach (var q in right.Values)
                 {
-                    var key = gotKey is null ? "" : gotKey[q];
+                    var kind = Kind(got[q]);
+                    if (!isLast && kind is null)
+                    {
+                        continue;
+                    }
+
+                    var key = isLast ? "" : $"{kind} {gotKey?[q]}";
                     if (!alike.TryGetValue(key, out var list))
                     {
                         alike[key] = list = [];
@@ -565,15 +577,26 @@ public static class Guide
                     list.Add(q);
                 }
 
+                if (isLast && right.Values.Count(q => Kind(got[q]) is null) < left.Values.Count(p => Kind(want[p]) is not null))
+                {
+                    break;
+                }
+
                 foreach (var (name, p) in left.ToList())
                 {
                     int Far(string q) => Differences([], p, want[p], got[q], []).Count(d => !LeftOut(expect, p, d.Field, want[p]));
 
                     string? best = null;
                     var least = 0;
-                    var candidates = alike.GetValueOrDefault(wantKey is null ? "" : wantKey[p], []);
+                    var kind = Kind(want[p]);
+                    var candidates = isLast ? alike.GetValueOrDefault("", []) : kind is null ? [] : alike.GetValueOrDefault($"{kind} {wantKey?[p]}", []);
                     foreach (var q in candidates.Take(200))    // of so many equal ones the first is as good
                     {
+                        if (isLast && kind is not null && Kind(got[q]) is not null)
+                        {
+                            continue;
+                        }
+
                         var n = Far(q);
                         if (best is null || n < least)
                         {
@@ -830,6 +853,9 @@ public static class Guide
         || line.TryGetPropertyValue("lvm:lv_active", out var active) && active is null && line["content"] is null
             && !Truthy(line["lvm:lv_skip_activation"])
             && line["lvm:lv_role"] is JsonArray roles && roles.Any(r => Text(r) == "public");
+
+    /// <summary>The type of an object, null where the line does not know it.</summary>
+    private static string? Kind(JsonObject line) => Failed(line["errors"]).Contains("lstat") || !Truthy(line["type"]) ? null : Text(line["type"]);
 
     /// <summary>Whether a folder could not be opened or listed. One of which only an attribute failed still has to show its content.</summary>
     internal static bool Shut(JsonObject line) => Failed(line["errors"]).Any(o => !o.Contains("xattr", StringComparison.Ordinal));

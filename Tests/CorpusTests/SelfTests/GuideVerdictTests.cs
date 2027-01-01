@@ -363,6 +363,31 @@ public class GuideVerdictTests
         Wrong(block, [Volume, Root, ff, fe], [Volume, Root, ff], "/f\ufffd -");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnObjectThatFailedStandsInForNoOtherWhereTheNamesAreFree(bool below)
+    {
+        const string link = "{'path':'/k','type':'symlink','size':3}";
+        const string badLink = "{'path':'/k','type':'symlink','errors':{'lstat':'x'}}";
+        const string noType = "{'path':'/k','errors':{'lstat':'x'}}";
+        const string locked = "{'path':'/m','type':'file','size':3,'errors':{'read':'x'}}";
+        const string read = "{'path':'/m','type':'file','size':3}";
+        string[] listing = [Volume, Root, "{'path':'/a','type':'file','size':3,'errors':{'open':'ENOKEY'}}", "{'path':'/b','type':'symlink','size':3}"];
+        var names = below ? "{'path':'/','field':'name','below':true}" : "{'path':'/a','field':'name'},{'path':'/b','field':'name'}";
+        var block = Block("ok", Case("error-on-access"), $"'not_compared':[{names}]");
+
+        bool CaseFails(params string[] mine) => Check(block, listing, [Volume, Root, .. mine]).Wrong.Any(w => w.Cases.Contains("X-A-001"));
+
+        Right(block, listing, [Volume, Root, link, locked]);
+        Right(block, listing, [Volume, Root, link, noType.Replace("/k", "/m")]);
+        Assert.False(CaseFails(badLink, locked));
+        Assert.True(CaseFails(noType, read));
+        Assert.True(CaseFails(badLink, read));
+        Assert.True(CaseFails(noType));
+        Assert.True(CaseFails(link));
+    }
+
     [Fact]
     public void ATextWithAReplacementCharacterThatIsStoredIsCompared()
     {
