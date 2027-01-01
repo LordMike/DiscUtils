@@ -33,7 +33,10 @@ internal static class Alone
         Rows.EnterWriteLock();
         try
         {
-            GC.Collect();
+            // What the others took goes back first. An ordinary collection keeps memory for later, and it counts for the limit of the process.
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             row();
         }
         finally
