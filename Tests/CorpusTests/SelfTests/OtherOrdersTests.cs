@@ -116,6 +116,22 @@ public sealed class OtherOrdersTests : IDisposable
         Assert.True(stream.BytesRead < 8 * hole);
     }
 
+    /// <summary>A named stream is read again as a file is, and one that is wrong from front to back is not.</summary>
+    [Fact]
+    public void ANamedStreamIsReadAgain()
+    {
+        var into = Observe(_made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, "{'path':'/a','type':'dir'}"]));
+        var data = Bytes(5_000);
+        var content = TemporarySet.Json($"{{'sha256':'{Sha(data)}','holes':[]}}");
+        into.Again("/a:right", data.Length, content, "", _ => new SeekIgnoringStream(data));
+        into.Again("/a:wrong", data.Length, content, "", _ => new MemoryStream(Bytes(5_000, 2)));
+        into.Again("/a:throws", data.Length, content, "", _ => throw new IOException("no"));
+        into.OtherOrders.Run(Time);
+
+        Assert.Equal(["/a:right"], into.OtherOrders.Judged);
+        Assert.Equal(["/a:right"], into.OtherOrders.Events.Select(e => e.Path).Distinct());
+    }
+
     [Fact]
     public void WhenTheTimeIsUpItIsToldAndNotJudged()
     {

@@ -25,6 +25,12 @@ public interface ICorpusFormat
     /// <summary>Whether the reader's API gives this object of the listing, so that a reader without it is wrong.</summary>
     bool CanSee(JsonObject expectedLine);
 
+    /// <summary>
+    /// A line of the listing, or of a change to it, in the form in which the reader's API gives its fields: a new line, or the same one where
+    /// nothing changes. A field that is left out has to be a gap.
+    /// </summary>
+    JsonObject AsAsked(JsonObject expectedLine);
+
     /// <summary>Whether a reader can give this object without being wrong. When <see cref="CanSee" /> is false it counts neither way.</summary>
     bool MayGive(JsonObject expectedLine);
 
@@ -94,6 +100,9 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
     public virtual bool CanSee(JsonObject expectedLine) => true;
 
     /// <inheritdoc />
+    public virtual JsonObject AsAsked(JsonObject expectedLine) => expectedLine;
+
+    /// <inheritdoc />
     public virtual bool MayGive(JsonObject expectedLine) => CanSee(expectedLine);
 
     /// <inheritdoc />
@@ -147,6 +156,12 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     protected virtual void Entry(T fs, string fsPath, string type, JsonObject line)
     {
     }
+
+    /// <summary>
+    /// The further contents that the listing has of an object, such as its named streams: what each is called behind the object's path, its size, and
+    /// the content in the form of the listing. The theory of the other orders reads them again, as the files of a volume.
+    /// </summary>
+    protected virtual IEnumerable<(string Name, long Size, JsonObject Content, Func<T, Stream> Open)> Streams(Fixture fixture, string path, string fsPath) => [];
 
     /// <summary>Whether the volume has the Unix fields: some formats have them only as an extension.</summary>
     protected virtual bool HasUnixInfo(T fs) => fs is IUnixFileSystem;
@@ -222,6 +237,14 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
             if (!into.Step("lstat", line, () => Describe(fs, fsPath, line)))
             {
                 continue;
+            }
+
+            if (into.IsForOtherOrders)
+            {
+                foreach (var (name, size, content, open) in Streams(fixture, path, fsPath))
+                {
+                    into.Again(path + name, size, content, fs, open);
+                }
             }
 
             if ((string?)line["type"] == "file")

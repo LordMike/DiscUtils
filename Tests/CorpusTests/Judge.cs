@@ -304,7 +304,13 @@ internal static partial class Judge
         ICorpusFormat format, IReadOnlyList<Gap> gaps, JsonObject expect, IReadOnlyList<JsonObject> listing)
     {
         expect = expect.DeepClone().AsObject();
+        listing = [.. listing.Select(format.AsAsked)];
         var changes = ChangesOf(expect).ToList();
+        foreach (var (_, change) in changes)
+        {
+            AsAsked(format, change);
+        }
+
         var known = listing.Skip(1).GroupBy(PathOf).ToDictionary(g => g.Key, g => g.First());
         var hidden = new HashSet<string>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -360,6 +366,44 @@ internal static partial class Judge
         var unseen = expect["cases"]!.AsArray().Select(e => e!.AsObject()).Where(Only).Select(e => Guide.Str(e["id"])).ToHashSet(StringComparer.Ordinal);
         hidden.ExceptWith(seen);
         return (expect, [listing[0], .. lines], hidden, unseen);
+    }
+
+    /// <summary>
+    /// A change in the form of <see cref="ICorpusFormat.AsAsked" />. The format is shown the line or the value with the path, as the listing has
+    /// them. A value whose field the format leaves out stays as it is: the gap leaves it out of the comparison.
+    /// </summary>
+    private static void AsAsked(ICorpusFormat format, JsonObject change)
+    {
+        var path = PathOf(change);
+        if (change["line"] is JsonObject part)
+        {
+            var line = format.AsAsked(With(part, "path", path));
+            change["line"] = line == part ? part : With(line, "path", null);
+        }
+        else if (change["field"] is { } name)
+        {
+            var field = Guide.Str(name);
+            var isVolume = path == Observation.VolumePath;
+            var value = new JsonObject { [field] = change["value"]?.DeepClone() };
+            var asked = format.AsAsked(isVolume ? new() { ["volume"] = value } : With(value, "path", path));
+            if ((isVolume ? asked["volume"] as JsonObject : asked) is { } fields && fields.TryGetPropertyValue(field, out var given))
+            {
+                change["value"] = given?.DeepClone();
+            }
+        }
+    }
+
+    /// <summary>A copy of the line with the field set, or left out where the value is null.</summary>
+    private static JsonObject With(JsonObject line, string field, string? value)
+    {
+        var copy = line.DeepClone().AsObject();
+        copy.Remove(field);
+        if (value is not null)
+        {
+            copy[field] = value;
+        }
+
+        return copy;
     }
 
     private static JsonObject Corrected(JsonObject line, IEnumerable<JsonObject> corrections)

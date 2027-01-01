@@ -248,6 +248,26 @@ public sealed class Observation
         }
     }
 
+    /// <summary>
+    /// Reads a content that is no object's own, such as a named stream, for <see cref="OtherOrders" />. One that is not right from front to back is
+    /// left out, as the format compares it.
+    /// </summary>
+    internal void Again<TReader>(string path, long size, JsonObject content, TReader reader, Func<TReader, Stream> open)
+        where TReader : notnull
+    {
+        Step("read", new() { ["path"] = path }, () =>
+        {
+            using var stream = open(reader);
+            var samples = OtherOrders.SamplesOf(path, size, content);
+            var start = Stopwatch.GetTimestamp();
+            var hash = HashOf(stream, size, content, samples);
+            if (stream.Length == size && hash == (string?)content["sha256"])
+            {
+                OtherOrders.Add(path, size, content, hash, ForAnyReader(open), samples, Stopwatch.GetElapsedTime(start), hasEnd: true);
+            }
+        });
+    }
+
     // Apart from Content, whose lambdas hold the first reader.
     private static Func<object, Stream> ForAnyReader<TReader>(Func<TReader, Stream> open) => reader => open((TReader)reader);
 
