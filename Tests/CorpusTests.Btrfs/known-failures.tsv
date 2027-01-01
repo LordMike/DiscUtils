@@ -52,6 +52,7 @@ btrfs-val-files-plain	BTRFS-VAL-SYMLINK-006	crash	atime,crash,mode_octal,mtime,s
 btrfs-val-forms-edited	BTRFS-VAL-COMPRESS-007	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-EXTENT-003	wrong	content
 btrfs-val-forms-edited	BTRFS-VAL-INODE-007	wrong	errors
+btrfs-val-large-items	BTRFS-VAL-SUPER-008	wrong	label
 btrfs-val-log-020	BTRFS-VAL-LOG-020	wrong	extra,missing,mtime
 btrfs-val-log-files	BTRFS-VAL-LOG-001	wrong	missing
 btrfs-val-log-files	BTRFS-VAL-LOG-009	wrong	content,mtime

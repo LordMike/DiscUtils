@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using System.Text;
 using DiscUtils.Iso9660;
 
 namespace CorpusTests.Iso9660;
@@ -60,6 +61,10 @@ public sealed class Iso9660Format : FileSystemFormat<CDReader>
             return isPlain && shown.Length > 1 && shown[^1] == '.' ? shown[..^1] : shown;
         };
     }
+
+    /// <inheritdoc />
+    // The names of the plain tree are read as ASCII, which shows no other byte, and those of Joliet are UTF-16.
+    protected override Encoding NameEncoding(CDReader fs) => fs.ActiveVariant == Iso9660Variant.RockRidge ? Encoding.Latin1 : Encoding.UTF8;
 
     private static string? TreeOf(Fixture fixture) => (string?)fixture.Listing().First()["volume"]!["iso9660:tree"];
 

@@ -42,6 +42,8 @@ def record(expect, listing, mine, strict=False):
     lenient = next((ids for said, ids in answers if said is wrong), [])
     if mine and "space" in (mine[0].get("volume") or {}):
         return wrong    # Space.cs compares the space, in a test of its own
+    if any("range" in line for line in [*listing, *(mine or [])]):
+        return wrong    # a VHD or VHDX: no project reads these sets, and Guide.cs has no check_disk()
     vector = {"expect": index("expects", expect), "listing": [index("lines", x) for x in listing],
               "mine": None if mine is None else [index("lines", x) for x in mine], "strict": strict,
               "wrong": [[list(cases), path, getattr(what, "field", None)] for cases, path, what in wrong], "lenient": lenient}

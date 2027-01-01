@@ -941,6 +941,11 @@ public static class Guide
             yield return ("errors", must ? "no error, and has to give one" : "an error, and has to be read");
         }
 
+        if (r["name_raw"] is { } name && !g.ContainsKey("name_raw") && Hex(PathOf(g)[(PathOf(g).LastIndexOf('/') + 1)..]) != Str(name))
+        {
+            yield return ("name", $"the name is given as text alone, and has the bytes {Repr(name)}");
+        }
+
         foreach (var (field, right) in r)    // the Python takes these in no fixed order
         {
             if (field is "errors" or "path" or "nth" or "content_prefix" || !g.TryGetPropertyValue(field, out var got))
@@ -968,12 +973,29 @@ public static class Guide
                 continue;    // `other`: Linux could not say what it is
             }
 
+            // Not valid UTF-8: the bytes count, and the text is for display.
+            if (r[field + Observation.Raw] is { } raw && TextOf(right) is { } text && text.Contains('\ufffd') && TextOf(got) is { } given)
+            {
+                var mine = g[field + Observation.Raw] is { } own ? Str(own) : Hex(given);
+                if (mine != Str(raw))
+                {
+                    yield return (field, $"{field} has the bytes {Repr(mine)}, and has to have {Repr(raw)}");
+                }
+
+                continue;
+            }
+
             if (!Same(right, got, field == "content"))
             {
                 yield return (field, $"{field} is {Repr(got)}, and has to be {Repr(right)}");
             }
         }
     }
+
+    private static string? TextOf(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+
+    // The bytes that the text is of when nothing else is said. The Python has escapes for single bytes here, which no .NET decoder makes.
+    private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));
 
     /// <summary>
     /// The guide's equal(): `null` in the listing is not compared. part: the reader may leave keys out (`holes` and `ranges` of the content).

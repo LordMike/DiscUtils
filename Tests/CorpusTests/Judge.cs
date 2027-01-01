@@ -337,6 +337,7 @@ internal static partial class Judge
         foreach (var gap in gaps.Where(gap => gap.Precision is null && (gap.Path is null || gap.Path == path)))
         {
             line.Remove(gap.Field);
+            line.Remove(gap.Field + Observation.Raw);
         }
 
         CutTimes(gaps, line);

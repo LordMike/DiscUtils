@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Text;
 using DiscUtils;
 using DiscUtils.Ext;
 
@@ -54,6 +55,9 @@ public sealed class Ext4Format : FileSystemFormat<ExtFileSystem>
         new("target", "no public member returns the target of a link"),
         new("xattrs", "extended attributes are not exposed"),
     ];
+
+    /// <inheritdoc />
+    protected override Encoding LabelEncoding => Encoding.Latin1;
 
     /// <inheritdoc />
     // The API takes one disk: an external journal, or the volume behind an image of a journal, is left aside.

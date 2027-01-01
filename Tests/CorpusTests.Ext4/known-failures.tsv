@@ -6,12 +6,12 @@ ext4-chk-crypt-031	EXT4-CHK-CRYPT-031	wrong	missing
 ext4-chk-csum-015	EXT4-CHK-CSUM-015	wrong	atime,mode_octal,mtime,object,size,type
 ext4-chk-csum-017	-	wrong	atime,mode_octal,mtime,object,size,type
 ext4-chk-dir-022	-	wrong	errors
-ext4-chk-extent-034	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-chk-extent-034	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-chk-fastcommit-041	-	wrong	mtime,nlink
 ext4-chk-fastcommit-041	EXT4-CHK-FASTCOMMIT-041	wrong	missing
 ext4-chk-fastcommit-043	EXT4-CHK-FASTCOMMIT-043	wrong	open
 ext4-chk-htree-027	-	wrong	errors
-ext4-chk-inode-031	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,type
+ext4-chk-inode-031	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,type
 ext4-chk-inode-031	EXT4-CHK-INODE-031	wrong	errors
 ext4-chk-journal-058	EXT4-CHK-JOURNAL-058	wrong	label
 ext4-chk-journal-079	EXT4-CHK-JOURNAL-079	wrong	content
@@ -21,8 +21,8 @@ ext4-chk-journal-082	EXT4-CHK-JOURNAL-082	wrong	content
 ext4-chk-super-022	EXT4-CHK-SUPER-022	wrong	open
 ext4-chk-super-025	EXT4-CHK-SUPER-025	wrong	open
 ext4-chk-verity-020	EXT4-CHK-VERITY-020	wrong	content
-ext4-chk-xattr-030	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
-ext4-chk-xattr-040	EXT4-CHK-XATTR-040	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-chk-xattr-030	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
+ext4-chk-xattr-040	EXT4-CHK-XATTR-040	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-dmg-fastcommit-018	EXT4-DMG-FASTCOMMIT-018	wrong	missing,mtime,nlink
 ext4-dmg-fastcommit-028	EXT4-DMG-FASTCOMMIT-028	wrong	nlink
 ext4-dmg-link-003	-	wrong	errors
@@ -50,9 +50,11 @@ ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-004	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-JOURNAL-001	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-SYMLINK-004	wrong	errors
 ext4-val-4k-blockmap-max-size	EXT4-VAL-BLOCKMAP-005	wrong	errors
+ext4-val-4k-casefold	-	wrong	name
 ext4-val-4k-casefold-crypt-wide	-	hang	hang
 ext4-val-4k-casefold-crypt-wide-unlocked	-	wrong	extra,missing
 ext4-val-4k-casefold-crypt-wide-unlocked	EXT4-VAL-CRYPT-024	hang	hang,missing
+ext4-val-4k-casefold-htree	EXT4-VAL-CASEFOLD-011	wrong	name
 ext4-val-4k-convert-features-off	EXT4-VAL-DIR-002	wrong	errors
 ext4-val-4k-default	EXT4-VAL-CSUM-004	wrong	atime,errors,mtime
 ext4-val-4k-default	EXT4-VAL-DIR-004	wrong	atime,mode_octal,mtime,object,size,type
@@ -65,6 +67,7 @@ ext4-val-4k-default	EXT4-VAL-EXTENT-020	wrong	content
 ext4-val-4k-default	EXT4-VAL-GROUP-019	wrong	atime,errors,mtime
 ext4-val-4k-default	EXT4-VAL-GROUP-020	wrong	atime,errors,mtime
 ext4-val-4k-default	EXT4-VAL-JOURNAL-006	wrong	atime,errors,mtime
+ext4-val-4k-default	EXT4-VAL-NAME-003	wrong	name
 ext4-val-4k-default	EXT4-VAL-NAME-005	wrong	extra,missing
 ext4-val-4k-default	EXT4-VAL-SUPER-008	wrong	atime,errors,mtime
 ext4-val-4k-default	EXT4-VAL-SYMLINK-001	wrong	errors
@@ -160,7 +163,7 @@ ext4-val-crypt-025	EXT4-VAL-CRYPT-025	wrong	errors
 ext4-val-crypt-025-unlocked	-	wrong	errors
 ext4-val-crypt-025-unlocked	EXT4-VAL-CRYPT-025	wrong	extra,missing
 ext4-val-csum-003	EXT4-VAL-CSUM-003	wrong	open
-ext4-val-csum-016	EXT4-VAL-CSUM-016	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-val-csum-016	EXT4-VAL-CSUM-016	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-val-dir-003	EXT4-VAL-DIR-003	wrong	errors
 ext4-val-dir-009	EXT4-VAL-DIR-009	wrong	errors
 ext4-val-dir-010	EXT4-VAL-DIR-010	hang	hang
@@ -168,7 +171,7 @@ ext4-val-dir-014-unlocked	EXT4-VAL-DIR-014	wrong	extra,missing
 ext4-val-dir-024	EXT4-VAL-DIR-024	hang	hang
 ext4-val-dir-025	EXT4-VAL-DIR-025	wrong	errors
 ext4-val-extent-017	EXT4-VAL-EXTENT-017	wrong	content
-ext4-val-extent-037	EXT4-VAL-EXTENT-037	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-val-extent-037	EXT4-VAL-EXTENT-037	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-val-fastcommit-001	-	wrong	mtime,nlink
 ext4-val-fastcommit-001	EXT4-VAL-FASTCOMMIT-001	wrong	missing
 ext4-val-fastcommit-006	-	wrong	content,missing,mode_octal,mtime,size
@@ -198,8 +201,8 @@ ext4-val-group-008	EXT4-VAL-GROUP-008	wrong	open
 ext4-val-group-010	EXT4-VAL-GROUP-010	wrong	open
 ext4-val-group-013	EXT4-VAL-GROUP-013	wrong	open
 ext4-val-group-014	EXT4-VAL-GROUP-014	wrong	open
-ext4-val-group-029	EXT4-VAL-GROUP-029	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
-ext4-val-group-034	EXT4-VAL-GROUP-034	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-val-group-029	EXT4-VAL-GROUP-029	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
+ext4-val-group-034	EXT4-VAL-GROUP-034	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-val-group-044	EXT4-VAL-GROUP-044	wrong	open
 ext4-val-htree-007	EXT4-VAL-HTREE-007	wrong	open
 ext4-val-htree-008	EXT4-VAL-HTREE-008	wrong	open
@@ -211,7 +214,7 @@ ext4-val-inline-012	EXT4-VAL-INLINE-012	wrong	errors
 ext4-val-inode-003	EXT4-VAL-INODE-003	hang	hang
 ext4-val-inode-008	EXT4-VAL-INODE-008	wrong	content
 ext4-val-inode-012	-	wrong	errors
-ext4-val-inode-030	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,object,size,type
+ext4-val-inode-030	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-val-inode-030	EXT4-VAL-INODE-030	wrong	errors
 ext4-val-journal-020	EXT4-VAL-JOURNAL-020	wrong	content
 ext4-val-journal-041	EXT4-VAL-JOURNAL-041	wrong	content
@@ -238,7 +241,6 @@ ext4-val-super-007	-	wrong	errors
 ext4-val-super-013	EXT4-VAL-SUPER-013	wrong	open
 ext4-val-super-017	EXT4-VAL-SUPER-017	wrong	open
 ext4-val-super-018	EXT4-VAL-SUPER-018	wrong	open
-ext4-val-super-023	EXT4-VAL-SUPER-023	wrong	label
 ext4-val-symlink-013	EXT4-VAL-SYMLINK-013	hang	hang
 ext4-val-symlink-019	EXT4-VAL-SYMLINK-019	wrong	errors
 ext4-val-symlink-021	EXT4-VAL-SYMLINK-021	wrong	errors

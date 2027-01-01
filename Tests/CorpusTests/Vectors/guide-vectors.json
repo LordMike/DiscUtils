@@ -1,4 +1,4 @@
-{"commit": "f534ec06c962fba9864380b20b1b7d31c6440c97",
+{"commit": "37f8a8b748c973a5abf7ed627c5c741cdfc17eac",
 "expects": [
 {"open": "ok", "cases": [{"id": "X-VAL-A-001", "paths": ["/a"], "form": "f", "result": "reads-as-valid", "proven": false, "unproven": "no-reader"}]},
 {"open": "ok", "cases": [{"id": "X-VAL-A-001", "paths": ["/x", "/skipped"], "form": "f", "result": "error-on-access", "proven": false, "unproven": "no-reader"}]},

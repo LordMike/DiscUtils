@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 
@@ -202,6 +203,25 @@ public sealed class Observation
 
     /// <summary>Behind the name of a time: what the reader gives where the zone of the time is not recorded. See <see cref="LocalTime" />.</summary>
     public const string Local = ":local";
+
+    /// <summary>Behind the name of a text: its bytes in hex, where they are not valid UTF-8. The text itself is for display then.</summary>
+    public const string Raw = "_raw";
+
+    /// <summary>
+    /// A text of the reader as the listing has it. The listing gives the bytes of a text that is not valid UTF-8. A reader's string shows
+    /// them where it goes back to them in the encoding that the reader decoded them with. One with U+FFFD does not, and stays as it is.
+    /// </summary>
+    /// <param name="text">The string that the reader gives.</param>
+    /// <param name="encoding">What the reader was told to decode with, or does so by default.</param>
+    /// <returns>The text to show, and the bytes in hex if they are not valid UTF-8.</returns>
+    public static (string Text, string? Raw) Stored(string text, Encoding encoding)
+    {
+        var bytes = encoding.GetBytes(text);
+        var shown = Encoding.UTF8.GetString(bytes);
+        return encoding.GetString(bytes) == text && !Encoding.UTF8.GetBytes(shown).AsSpan().SequenceEqual(bytes)
+            ? (shown, Convert.ToHexStringLower(bytes))
+            : (text, null);
+    }
 
     /// <summary>A time in the form of the listing.</summary>
     public static string Time(DateTime utc) => Clock(utc) + "Z";

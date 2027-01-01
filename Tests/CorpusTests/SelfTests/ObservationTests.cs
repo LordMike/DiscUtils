@@ -147,6 +147,17 @@ public sealed class ObservationTests : IDisposable
         return line;
     }
 
+    [Theory]
+    [InlineData("caf\u00e9", "iso-8859-1", "caf\ufffd", "636166e9")]
+    [InlineData("caf\u00e9", "utf-8", "caf\u00e9", null)]
+    [InlineData("caf\u00c3\u00a9", "iso-8859-1", "caf\u00c3\u00a9", null)]    // the bytes are UTF-8, so the listing has the text that they are
+    [InlineData("caf\ufffd", "iso-8859-1", "caf\ufffd", null)]
+    [InlineData("caf\ufffd", "utf-8", "caf\ufffd", null)]
+    [InlineData("\u4e00\u00e9", "iso-8859-1", "\u4e00\u00e9", null)]
+    [InlineData("plain", "iso-8859-1", "plain", null)]
+    public void AStringShowsTheStoredBytesInTheEncodingOfTheReader(string given, string encoding, string text, string? raw) =>
+        Assert.Equal((text, raw), Observation.Stored(given, Encoding.GetEncoding(encoding)));
+
     private static string Sha(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }
 

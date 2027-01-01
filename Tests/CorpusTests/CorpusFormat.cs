@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Nodes;
 using DiscUtils;
 using DiscUtils.Streams;
@@ -151,6 +152,12 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     /// <summary>Turns a name of the reader into what the listing writes, for what the set itself changes in names.</summary>
     protected virtual Func<string, string> Shown(T fs, Fixture fixture) => name => name;
 
+    /// <summary>What the reader decodes names with that are stored as bytes: what it was told to use, or its default.</summary>
+    protected virtual Encoding NameEncoding(T fs) => Encoding.UTF8;
+
+    /// <summary>The same for the label.</summary>
+    protected virtual Encoding LabelEncoding => Encoding.UTF8;
+
     /// <summary>The device number of a device file. This is Linux' new_decode_dev().</summary>
     protected virtual (long Major, long Minor) Device(long deviceId) =>
         ((deviceId & 0xfff00) >> 8, (deviceId & 0xff) | ((deviceId >> 12) & 0xfff00));
@@ -170,6 +177,12 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         into.Step("lstat", into.Volume, () =>
         {
             into.Volume["label"] = fs.VolumeLabel;
+            if (fs.VolumeLabel is { } label && Observation.Stored(label, LabelEncoding) is { Raw: { } raw } stored)
+            {
+                into.Volume["label"] = stored.Text;
+                into.Volume["label" + Observation.Raw] = raw;
+            }
+
             Volume(fs, into.Volume);
         });
 
@@ -178,11 +191,17 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         var links = into.Expected.Where(e => e.Type == "symlink").Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
         var entered = new HashSet<string>(StringComparer.Ordinal);
         var shown = Shown(fs, fixture);
-        var pending = new Stack<(string FsPath, string Path)>([(Path.DirectorySeparatorChar.ToString(), "/")]);
+        var encoding = NameEncoding(fs);
+        var pending = new Stack<(string FsPath, string Path, string? Raw)>([(Path.DirectorySeparatorChar.ToString(), "/", null)]);
         while (pending.TryPop(out var entry))
         {
-            var (fsPath, path) = entry;
+            var (fsPath, path, raw) = entry;
             var line = into.Add(path);
+            if (raw is not null)
+            {
+                line["name" + Observation.Raw] = raw;
+            }
+
             if (!into.Step("lstat", line, () => Describe(fs, fsPath, line)))
             {
                 continue;
@@ -192,12 +211,13 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
             {
                 into.Content(line, fs, Opening(fsPath));
             }
-            else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(path) && CanEnter(path, into))
+            else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(fsPath) && CanEnter(path, into))
             {
                 foreach (var name in Names(fs, fsPath, line, into).AsEnumerable().Reverse())
                 {
                     // A slash cannot be in a name. It is written so that the path is no other object's, and never right.
-                    pending.Push((Below(fsPath) + name, $"{path.TrimEnd('/')}/{shown(name).Replace("/", "%2F", StringComparison.Ordinal)}"));
+                    var (text, bytes) = Observation.Stored(shown(name), encoding);
+                    pending.Push((Below(fsPath) + name, $"{path.TrimEnd('/')}/{text.Replace("/", "%2F", StringComparison.Ordinal)}", bytes));
                 }
             }
         }

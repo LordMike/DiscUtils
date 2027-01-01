@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Text;
 using DiscUtils.Xfs;
 
 namespace CorpusTests.Xfs;
@@ -83,6 +84,9 @@ public sealed class XfsFormat : FileSystemFormat<XfsFileSystem>
 
     /// <inheritdoc />
     public override IReadOnlyList<Gap> GapsOf(Fixture fixture) => HasBigTime(fixture) ? Gaps : [.. Gaps.Where(gap => gap.Reason != BigTime)];
+
+    /// <inheritdoc />
+    protected override Encoding LabelEncoding => Encoding.Latin1;
 
     /// <inheritdoc />
     // The API takes one disk: a realtime device or an external log is left aside.

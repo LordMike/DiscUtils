@@ -322,4 +322,52 @@ public class GuideVerdictTests
         Right(Block("ok", Case(about: "'paths':['/\\udc00']")), [Volume, line], [Volume, line]);
         Wrong(Block("ok", Case()), [Volume, line], [Volume], "/\udc00 -");
     }
+
+    [Theory]
+    [InlineData("'label':'caf\\ufffd','label_raw':'636166e9'", true)]
+    [InlineData("'label':'caf\u00e9','label_raw':'636166e9'", true)]
+    [InlineData("'label':'caf\\ufffd'", false)]
+    [InlineData("'label':'caf\u00e9'", false)]
+    [InlineData("'label':'caf\\ufffd','label_raw':'636166e8'", false)]
+    [InlineData("'label':null", false)]
+    public void ALabelThatIsNotUtf8IsComparedByItsBytes(string given, bool right)
+    {
+        var block = Block("ok", Case(about: "'volume':true"));
+        var said = Check(block, ["{'volume':{'label':'caf\\ufffd','label_raw':'636166e9'}}", Root], [$"{{'volume':{{{given}}}}}", Root]);
+        Assert.Equal(right, said.Wrong.Count == 0);
+        Assert.All(said.Wrong, w => Assert.StartsWith("label", w.Field));
+    }
+
+    [Theory]
+    [InlineData("'target':'/\\ufffd','target_raw':'2fff'", true)]
+    [InlineData("'target':'/\\ufffd'", false)]
+    [InlineData("'target':'/\\ufffd','target_raw':'2ffe'", false)]
+    [InlineData("'type':'symlink'", true)]    // it does not give the target
+    public void ATargetThatIsNotUtf8IsComparedByItsBytes(string given, bool right)
+    {
+        var said = Check(Block("ok", Case()), [Volume, Root, "{'path':'/a','target':'/\\ufffd','target_raw':'2fff'}"], [Volume, Root, $"{{'path':'/a',{given}}}"]);
+        Assert.Equal(right, said.Wrong.Count == 0);
+        Assert.All(said.Wrong, w => Assert.StartsWith("target", w.Field));
+    }
+
+    [Fact]
+    public void NamesThatAreNotUtf8AreComparedByTheirBytes()
+    {
+        const string ff = "{'path':'/f\\ufffd','name_raw':'66ff','size':1}";
+        const string fe = "{'path':'/f\\ufffd','name_raw':'66fe','size':2}";
+        const string text = "{'path':'/f\\ufffd','size':1}";
+        var block = Block("ok", Case(about: "'paths':['/f\\ufffd']"));
+        Right(block, [Volume, Root, ff, fe], [Volume, Root, fe, ff]);
+        Wrong(block, [Volume, Root, ff], [Volume, Root, text], "/f\ufffd name");
+        Wrong(block, [Volume, Root, ff], [Volume, Root, With(fe, "size", "1")], "/f\ufffd name_raw");
+        Wrong(block, [Volume, Root, ff, fe], [Volume, Root, ff], "/f\ufffd -");
+    }
+
+    [Fact]
+    public void ATextWithAReplacementCharacterThatIsStoredIsCompared()
+    {
+        const string stored = "{'volume':{'label':'\\ufffd'}}";
+        Right(Block("ok", Case(about: "'volume':true")), [stored, Root], [stored, Root]);
+        Wrong(Block("ok", Case(about: "'volume':true")), [stored, Root], ["{'volume':{'label':'x'}}", Root], "volume label");
+    }
 }

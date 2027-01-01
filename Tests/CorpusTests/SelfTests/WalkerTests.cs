@@ -58,11 +58,37 @@ public sealed class WalkerTests : IDisposable
         Assert.Equal(["/", "/DIR", "/FIRST.TXT"], lines.Skip(1).Select(Judge.PathOf).Order(StringComparer.Ordinal));
     }
 
-    private List<JsonObject> Walk(Stream floppy, params string[] listing)
+    [Fact]
+    public void NamesThatAreNotUtf8HaveTheirBytes()
+    {
+        using (var fs = new FatFileSystem(_floppy))
+        {
+            Write(fs, "f\u00ff", "ff");
+            Write(fs, "f\u00fe", "fe");
+            Write(fs, "\u00c3\u00a9", "UTF-8");
+            foreach (var folder in new[] { "d\u00ff", "d\u00fe" })
+            {
+                fs.CreateDirectory(folder + "\\sub");
+                Write(fs, folder + "\\sub\\in", "both are entered");
+            }
+        }
+
+        var lines = Walk(new FloppyFormat { Floppy = new MemoryStream(_floppy.ToArray()), Names = Encoding.Latin1 });
+
+        Assert.Equal(["/d\ufffd 64fe", "/d\ufffd 64ff", "/f\ufffd 66fe", "/f\ufffd 66ff"],
+            lines.Where(line => line["name_raw"] is not null).Select(line => $"{line["path"]} {line["name_raw"]}").Order(StringComparer.Ordinal));
+        Assert.Contains("/\u00c3\u00a9", lines.Skip(1).Select(Judge.PathOf));
+        Assert.Equal(2, lines.Skip(1).Count(line => Judge.PathOf(line) == "/d\ufffd/sub/in"));
+        Assert.All(lines.Skip(1), line => Assert.Null(line["errors"]));
+    }
+
+    private List<JsonObject> Walk(Stream floppy, params string[] listing) => Walk(new FloppyFormat { Floppy = floppy }, listing);
+
+    private List<JsonObject> Walk(FloppyFormat format, params string[] listing)
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, .. listing]);
         using var output = new StringWriter();
-        CorpusWorker.Read(new FloppyFormat { Floppy = floppy }, fixture, [], output);
+        CorpusWorker.Read(format, fixture, [], output);
         return [.. output.ToString().Split('\n').Where(line => line.StartsWith('{')).Select(line => JsonNode.Parse(line)!.AsObject())];
     }
 
@@ -76,7 +102,11 @@ public sealed class WalkerTests : IDisposable
     {
         public Stream? Floppy { get; init; }
 
+        public Encoding Names { get; init; } = Encoding.UTF8;
+
         public override string Name => "floppy";
+
+        protected override Encoding NameEncoding(FatFileSystem fs) => Names;
 
         protected override Func<FatFileSystem> Opening(Fixture fixture, FixtureDisks disks) => () => new(Floppy!);
     }

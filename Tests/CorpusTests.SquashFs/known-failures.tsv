@@ -28,7 +28,6 @@ squashfs-val-compress-009	SQUASHFS-VAL-COMPRESS-009	wrong	open
 squashfs-val-compress-015	SQUASHFS-VAL-COMPRESS-015	wrong	open
 squashfs-val-dir-001	-	wrong	errors
 squashfs-val-dir-005	SQUASHFS-VAL-DIR-005	wrong	errors
-squashfs-val-dir-012	-	wrong	extra,missing
 squashfs-val-dir-014	SQUASHFS-VAL-DIR-014	wrong	errors
 squashfs-val-dir-015	SQUASHFS-VAL-DIR-015	wrong	errors
 squashfs-val-dir-016	SQUASHFS-VAL-DIR-016	wrong	errors
