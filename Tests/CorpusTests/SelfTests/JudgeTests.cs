@@ -69,37 +69,33 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["R wrong [open]", "A wrong [open]"], Verdicts(expect, [A], Gave([A])));
     }
 
-    [Theory]
-    [InlineData("hang")]
-    [InlineData("crash")]
-    public void AHangOrCrashIsNoErrorThatIsAskedFor(string kind)
-    {
-        Assert.Equal([$"A {kind} [{kind}]"], Verdicts($"'ok','cases':[{FaultA}]", [Bad], Gave([Bad], new ReadEvent(kind, "read", "/a", ""))));
-        Assert.Equal([$"R {kind} [{kind}]"], Verdicts("'refuses','cases':[{'id':'R','volume':true,'result':'refuses'}]", [],
-            new Answer(true, null, [], [new(kind, "mount", "volume", "")], false, 1, new Dictionary<string, StageReading>())));
-    }
-
     [Fact]
     public void LoopsAndMemoryAreWrong() =>
         Assert.Equal(["A wrong [loop,memory]"], Verdicts($"'ok','cases':[{CaseA}]", [A],
             Gave([A], new ReadEvent("loop", "readdir", "/a", ""), new ReadEvent("memory", "read", "/a", ""))));
 
     [Fact]
-    public void WhatTheReaderDidNotComeToIsNotTested() =>
-        Assert.Equal(["A right []", "B not-tested []"], Verdicts($"'ok','cases':[{CaseA},{CaseB}]", [A, B], Gave([A]) with { IsComplete = false }));
-
-    [Theory]
-    [InlineData("hang", "lstat")]
-    [InlineData("crash", "readdir")]
-    public void WhatIsBelowAFolderWhereTheReaderHungIsNotTested(string kind, string operation)
+    public void AKnownHangIsNotTestedWithAllBelowIt()
     {
         const string folder = "{'path':'/d','type':'dir'}";
         const string file = "{'path':'/d/a','type':'file','size':3}";
         const string expect = $"'ok','cases':[{{'id':'D','paths':['/d'],'result':'reads-as-valid'}},{{'id':'F','paths':['/d/a'],'result':'reads-as-valid'}},{CaseB}]";
-        var given = $"{{'path':'/d','type':'dir','errors':{{'{operation}':'{kind}'}}}}";
-        Assert.Equal([$"D {kind} [{kind}]", "F not-tested []", "B right []"],
-            Verdicts(expect, [folder, file, B], Gave([given, B], new ReadEvent(kind, operation, "/d", ""))));
+        var without = new HashSet<string> { "/d" };
+        Assert.Equal(["D not-tested []", "F not-tested []", "B right []"], Verdicts(expect, [folder, file, B], Gave([B]) with { LeftOut = without }));
+        Assert.Equal(["D not-tested []", "F not-tested []", "B wrong [missing]"], Verdicts(expect, [folder, file, B], Gave([]) with { LeftOut = without }));
     }
+
+    [Fact]
+    public void ACaseOfTheWholeVolumeIsNotRightWithAKnownHangOfNoOtherCase()
+    {
+        const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}},{CaseB}]";
+        Assert.Equal(["V not-tested []", "B right []"], Verdicts(expect, [A, B], Gave([B]) with { LeftOut = new HashSet<string> { "/a" } }));
+        Assert.Equal(["V right []", "B not-tested []"], Verdicts(expect, [A, B], Gave([A]) with { LeftOut = new HashSet<string> { "/b" } }));
+    }
+
+    [Fact]
+    public void WhereTheVolumeIsAKnownHangNothingIsTested() =>
+        Assert.Equal(["A not-tested []", "B not-tested []"], Verdicts($"'ok','cases':[{CaseA},{CaseB}]", [A, B], Refused() with { LeftOut = new HashSet<string> { "volume" } }));
 
     [Fact]
     public void WhatIsBelowAFolderWithAWrongErrorIsNotTested()
@@ -108,11 +104,6 @@ public sealed class JudgeTests : IDisposable
         Assert.Equal(["D wrong [errors]", "F not-tested []"],
             Verdicts(expect, ["{'path':'/d','type':'dir'}", "{'path':'/d/a','type':'file','size':3}"], Gave(["{'path':'/d','type':'dir','errors':{'readdir':'x'}}"])));
     }
-
-    [Fact]
-    public void WhereTheTimeWasUpIsNotTested() =>
-        Assert.Equal(["A not-tested [timeout]", "B not-tested []"], Verdicts($"'ok','cases':[{CaseA},{CaseB}]", [A, B],
-            Gave(["{'path':'/a','type':'file'}"], new ReadEvent("timeout", "read", "/a", "")) with { IsComplete = false }));
 
     [Fact]
     public void GapsAreTakenFromTheReaderToo()
@@ -143,7 +134,7 @@ public sealed class JudgeTests : IDisposable
     public void AnEmptyLabelIsNoneUnlessTheRightOneIsEmpty(string right, string given, string verdict)
     {
         var expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}}],'right':[{{'case':'V','path':'volume','field':'label','value':{right}}}]";
-        var answer = new Answer(true, null, [TemporarySet.Json($"{{'volume':{{'label':{given}}}}}"), TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
+        var answer = new Answer(true, null, [TemporarySet.Json($"{{'volume':{{'label':{given}}}}}"), TemporarySet.Json(A)], [], new HashSet<string>());
         Assert.Equal(["V " + verdict], Verdicts(expect, [A], answer));
     }
 
@@ -151,7 +142,7 @@ public sealed class JudgeTests : IDisposable
     public void AGapIsOfTheVolumeToo()
     {
         const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}}],'right':[{{'case':'V','path':'volume','field':'serial','value':7}}]";
-        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["serial"] = 0 } }, TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["serial"] = 0 } }, TemporarySet.Json(A)], [], new HashSet<string>());
         Assert.Equal(["V right []"], Verdicts(expect, [A], answer));
     }
 
@@ -185,7 +176,7 @@ public sealed class JudgeTests : IDisposable
     public void AFormatCanSayWhatTheListingDoesNotShow(string says, string verdict)
     {
         const string expect = $"'ok','cases':[{{'id':'V','volume':true,'result':'reads-as-valid'}},{CaseA}]";
-        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["aside"] = says } }, TemporarySet.Json(A)], [], true, 1, new Dictionary<string, StageReading>());
+        var answer = new Answer(true, null, [new() { ["volume"] = new JsonObject { ["aside"] = says } }, TemporarySet.Json(A)], [], new HashSet<string>());
         Assert.Equal([verdict, "A right []"], Verdicts(expect, [A], answer));
     }
 
@@ -194,7 +185,7 @@ public sealed class JudgeTests : IDisposable
     {
         var fixture = _made.Add("n", $"{{'open':'ok','cases':[{CaseA}]}}", [TemporarySet.Volume, A], "'do=what-the-api-cannot'");
         Assert.Equal(["A not-tested []"], Judge.Of(new SelfTestFormat(), fixture, Gave([])).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
-        Assert.Equal(["A hang [hang]"], Judge.Of(new SelfTestFormat(), fixture, Gave([A], new ReadEvent("hang", "read", "/a", ""))).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
+        Assert.Equal(["A wrong [memory]"], Judge.Of(new SelfTestFormat(), fixture, Gave([A], new ReadEvent("memory", "read", "/a", ""))).Cases.Select(c => $"{c.Case} {c.VerdictText} [{c.KindsText}]"));
     }
 
     [Fact]
@@ -252,34 +243,11 @@ public sealed class JudgeTests : IDisposable
             Changes("{'path':'/a','type':'dir','size':3}", "{'path':'/b','type':'file','size':9}"));
     }
 
-    [Theory]
-    [InlineData("hang\thang", "memory", true)]
-    [InlineData("wrong\tmemory", "hang", true)]
-    [InlineData("wrong\tmemory,size", "hang", false)]
-    [InlineData("crash\tcrash", "hang", false)]
-    public void OutOfTimeAndOutOfMemoryAreOneKnownFailure(string listed, string kind, bool same)
-    {
-        var file = System.IO.Path.Combine(_made.Folder, "known-failures.tsv");
-        System.IO.File.WriteAllLines(file, [$"a\tA\t{listed}"]);
-        var result = Result($"'ok','cases':[{CaseA}]", [A], Gave([A], new ReadEvent(kind, "read", "/a", "")));
-        Assert.Equal(same, Baseline.Load(file).Compare(result).Count == 0);
-    }
-
     [Fact]
-    public void HalfASurrogatePairComesThroughThePipeAndIntoAMessage()
+    public void HalfASurrogatePairComesIntoAListAndAMessage()
     {
         const string half = "/\udc00 'x'\ud83d\ude00";
-        var fixture = _made.Add("a", "{'open':'ok','cases':[]}", []);
-        using var output = new System.IO.StringWriter();
-        var into = new Observation(new SelfTestFormat(), fixture, [], output);
-        into.Add(half)["size"] = 1;
-        into.WriteCurrent();
-        var line = output.ToString().Split('\n')[^2];
-
-        Assert.Equal(half, Judge.PathOf(JsonNode.Parse(line)!.AsObject()));
-        Assert.Equal(1, (int)JsonNode.Parse(line)!["size"]!);
-        var happened = new ReadEvent("hang", "read", half, half);
-        Assert.Equal(happened, HalfPairs.FromJson<ReadEvent>(HalfPairs.ToJson(happened)));
+        Assert.Equal(half, HalfPairs.FromJson<string>(HalfPairs.ToJson(half)));
         Assert.Equal("/\\udc00 'x'\ud83d\ude00", HalfPairs.Escape(half));
     }
 
@@ -313,30 +281,22 @@ public sealed class JudgeTests : IDisposable
         const string expect = $"'ok','cases':[{{'id':'A','class':'VAL','paths':['/a'],'result':'reads-as-valid','may_refuse':'the old form'}},{CaseB}]";
         var refused = Result(expect, [A, B], Refused());
         Assert.Equal(["A right", "B not-tested"], refused.Cases.Select(c => $"{c.Case} {c.VerdictText}"));
-        foreach (var stage in new[] { refused.Orders, refused.Space })
-        {
-            Assert.Contains("the old form", Assert.Throws<NotJudgedException>(() => stage.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a")).Message, StringComparison.Ordinal);
-        }
-
         Assert.Equal(["A right []", "B right []"], Verdicts(expect, [A, B], Gave([A, B])));
         Assert.Equal(["A wrong [size]", "B right []"], Verdicts(expect, [A, B], Gave(["{'path':'/a','type':'file','size':9}", B])));
         Assert.Equal(["A wrong [open]"], Verdicts($"'ok','cases':[{CaseA}]", [A], Refused()));
     }
 
-    [Theory]
-    [InlineData("hang")]
-    [InlineData("crash")]
-    [InlineData("memory")]
-    public void AHangOrCrashIsNoRefusalThatIsAllowed(string kind)
+    [Fact]
+    public void RunningOutOfMemoryIsNoRefusalThatIsAllowed()
     {
         const string expect = "'ok','cases':[{'id':'A','paths':['/a'],'result':'reads-as-valid','may_refuse':'the old form'}]";
-        Assert.All(Verdicts(expect, [A], Refused() with { Events = [new(kind, Observation.Mount, "volume", "?")] }), text => Assert.DoesNotContain("right", text, StringComparison.Ordinal));
+        Assert.All(Verdicts(expect, [A], Refused() with { Events = [new("memory", Observation.Mount, "volume", "?")] }), text => Assert.DoesNotContain("right", text, StringComparison.Ordinal));
     }
 
     private static Answer Gave(string[] lines, params ReadEvent[] events) =>
-        new(true, null, [.. lines.Prepend(TemporarySet.Volume).Select(TemporarySet.Json)], events, true, 1, new Dictionary<string, StageReading>());
+        new(true, null, [.. lines.Prepend(TemporarySet.Volume).Select(TemporarySet.Json)], events, new HashSet<string>());
 
-    private static Answer Refused() => new(false, "no", [], [], true, 1, new Dictionary<string, StageReading>());
+    private static Answer Refused() => new(false, "no", [], [], new HashSet<string>());
 
     // Expect is the block from the word of 'open' on.
     private FixtureResult Result(string expect, string[] listing, Answer answer) =>

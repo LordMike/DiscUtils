@@ -78,7 +78,7 @@ public sealed class ObservationTests : IDisposable
     public void ASizeBeyondEveryNumberIsNoHint()
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, "{'path':'/a','type':'file','size':99999999999999999999}"]);
-        Assert.Null(new Observation(new SelfTestFormat(), fixture, [], new StringWriter()).Expected.Single().Size);
+        Assert.Null(new Observation(new SelfTestFormat(), fixture, []).Expected.Single().Size);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class ObservationTests : IDisposable
     {
         var fixture = _made.Add("a", $"{{'open':'ok','cases':[],'right':[{right}]}}",
             [TemporarySet.Volume, $"{{'path':'/a','type':'file','size':{size ?? stream.Length},'content':{content}}}"]);
-        var into = new Observation(new SelfTestFormat(), fixture, [], new StringWriter());
+        var into = new Observation(new SelfTestFormat(), fixture, []);
         var line = into.Add("/a");
         line["size"] = size ?? stream.Length;
         into.Content(line, stream, opened => opened);

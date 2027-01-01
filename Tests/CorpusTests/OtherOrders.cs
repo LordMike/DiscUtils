@@ -11,12 +11,12 @@ namespace CorpusTests;
 
 /// <summary>
 /// Reads the files again whose content was right from front to back: backwards, shuffled, and two in turns. The bytes are put back in their
-/// places and hashed by the same rules, so a difference is one of the order alone. It is a <see cref="Stage" /> of its own.
+/// places and hashed by the same rules, so a difference is one of the order alone.
 /// </summary>
 /// <param name="into">What the reader gave.</param>
 internal sealed class OtherOrders(Observation into)
 {
-    /// <summary>The name of the stage, and the operation of all that is found here.</summary>
+    /// <summary>The operation of all that is found here.</summary>
     internal const string Operation = "reread";
 
     /// <summary>The kind of an event where the content differs in another order.</summary>
@@ -34,10 +34,19 @@ internal sealed class OtherOrders(Observation into)
     /// <summary>The largest file that is read whole. It holds several of the largest compression units. Of a larger one only <see cref="Samples" /> are read.</summary>
     internal const int WholeLimit = 8 << 20;
 
+    /// <summary>The kind of an event where the time was up. The files that are left are not judged.</summary>
+    internal const string TimeUp = "time-up";
+
+    /// <summary>The kind of an event where the volume did not open again.</summary>
+    internal const string Open = "open";
+
+    /// <summary>How long it may take where the disk has no limit of its own.</summary>
+    private static readonly TimeSpan DefaultTime = TimeSpan.FromSeconds(30);
+
     /// <summary>How many files with the same content are read again: a folder can have a great many.</summary>
     private const int Alike = 100;
 
-    /// <summary>With twice as many files every second one is let go, and so on: the choice is the same in each run, and not the clock's.</summary>
+    /// <summary>About this many files of a folder are read again at most, spread evenly: the choice is the same in each run, and not the clock's.</summary>
     private const int Most = 5000;
 
     /// <summary>A pattern has at most this many pieces, unless the largest blocks are too small for that.</summary>
@@ -57,43 +66,41 @@ internal sealed class OtherOrders(Observation into)
     private readonly Stopwatch _clock = new();
     private object _reader = "";
     private TimeSpan _time;
-    private int _seen;
-    private int _step = 1;
+    private readonly Dictionary<string, int> _asked = new(StringComparer.Ordinal);
+    private Dictionary<string, int>? _inFolder;
 
     /// <summary>A file that was right from front to back.</summary>
-    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan? Front, bool HasEnd);
+    private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
+
+    /// <summary>The files that were read again.</summary>
+    internal HashSet<string> Judged { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What differed, and what is only told.</summary>
+    internal List<ReadEvent> Events { get; } = [];
+
+    /// <summary>How long the other orders may take on a disk.</summary>
+    public static TimeSpan TimeOf(Fixture fixture) => fixture.Limit?.Time ?? DefaultTime;
+
 
     /// <summary>The samples to take while a file is read from front to back, or null for one that is read whole again.</summary>
     public static Samples? SamplesOf(string path, long size, JsonObject content) => size > WholeLimit ? new(path, size, content) : null;
 
-    /// <summary>Judges what the reader gave, without the objects that its API does not give and the kinds that are a gap.</summary>
-    public static StageResult ResultOf(IReadOnlyList<Gap> gaps, IReadOnlySet<string> hidden, bool canAsk, Answer answer)
+    /// <summary>What came of it, without the kinds that are a gap.</summary>
+    public PathResult ResultOf(IReadOnlyList<Gap> gaps)
     {
-        if (!canAsk)
+        if (!into.IsOpen)
         {
-            return StageResult.Nothing("the reader's API cannot be asked for it", true);
+            return PathResult.Nothing($"the reader did not open it: {into.OpenError}");
         }
 
-        if (!answer.Opened)
-        {
-            // A hang there can be the machine's.
-            return StageResult.Nothing($"the reader did not open it: {answer.OpenError}", !answer.Events.Any(e => e.Operation == Observation.Mount));
-        }
-
-        if (answer.Stages.GetValueOrDefault(Operation) is not { } orders)
-        {
-            return StageResult.Nothing("the reading did not come to it", false);
-        }
-
-        var events = orders.Events.Where(e => !hidden.Contains(e.Path) && !gaps.Any(gap => gap.Field == e.Kind && (gap.Path is null || gap.Path == e.Path))).ToList();
-        var judged = orders.Said.Select(said => HalfPairs.FromJson<string>(said)).Where(path => !hidden.Contains(path)).ToHashSet(StringComparer.Ordinal);
-        var faults = events.Where(e => e.Kind is not (Slow or Stage.TimeUp)).GroupBy(e => e.Path, StringComparer.Ordinal)
+        var events = Events.Where(e => !gaps.Any(gap => gap.Field == e.Kind && (gap.Path is null || gap.Path == e.Path))).ToList();
+        var faults = events.Where(e => e.Kind is not (Slow or TimeUp)).GroupBy(e => e.Path, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => string.Join(',', g.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal)), StringComparer.Ordinal);
-        var why = orders.Events.FirstOrDefault(e => e.Kind == Stage.TimeUp) is { } end ? $"at {end.Path} {end.What}"
-            : !orders.IsWhole ? orders.Events.LastOrDefault() is { } last ? $"the files after {last.Path} were not read: {last.Kind}, {last.What}" : "it ended early"
-            : judged.Count == 0 && faults.Count == 0 ? "no file is right from front to back"
+        var end = events.FirstOrDefault(e => e.Kind == TimeUp);
+        var why = end is not null ? $"at {end.Path} {end.What}"
+            : Judged.Count == 0 && faults.Count == 0 ? "no file is right from front to back"
             : null;
-        return new(why, judged, faults, orders.IsWhole, events) { Title = "other orders than front to back" };
+        return new(why, Judged, faults, end is null, events) { Title = "other orders than front to back" };
     }
 
     /// <summary>Adds a file whose content was right.</summary>
@@ -103,44 +110,61 @@ internal sealed class OtherOrders(Observation into)
     /// <param name="hash">The hash that it has to have.</param>
     /// <param name="open">Opens it.</param>
     /// <param name="samples">What was taken of a large file.</param>
-    /// <param name="front">How long the reading from front to back took. Null: an earlier process did it.</param>
+    /// <param name="front">How long the reading from front to back took.</param>
     /// <param name="hasEnd">Whether the reader has the same size. If not, that is told already, and its end is another one.</param>
-    public void Add(string path, long size, JsonObject content, string hash, Func<object, Stream> open, Samples? samples, TimeSpan? front, bool hasEnd)
+    public void Add(string path, long size, JsonObject content, string hash, Func<object, Stream> open, Samples? samples, TimeSpan front, bool hasEnd)
     {
-        var alike = _alike.GetValueOrDefault(hash);
-        if (alike == Alike || _seen++ % _step != 0)
+        if (!into.IsSeen(path))
         {
             return;
         }
 
-        _alike[hash] = alike + 1;
+        _alike[hash] = _alike.GetValueOrDefault(hash) + 1;
         samples?.Seal();
         _files.Add(new(path, size, content, hash, open, samples, front, hasEnd));
-        if (_files.Count == 2 * Most)
-        {
-            var kept = _files.Where((_, i) => i % 2 == 0).ToList();
-            _files.Clear();
-            _files.AddRange(kept);
-            _step *= 2;
-        }
     }
 
-    /// <summary>Reads them all, as long as there is time.</summary>
-    public void Run(object reader, TimeSpan time)
+    /// <summary>Whether the next file of a folder is to be read, of which the listing has this content: not all are, where there are a great many.</summary>
+    public bool Wants(string path, JsonObject? content)
     {
-        _reader = reader;
+        _inFolder ??= into.Expected.Where(e => e.Content is not null).CountBy(e => Observation.FolderOf(e.Path)).ToDictionary(StringComparer.Ordinal);
+        if (_alike.GetValueOrDefault((string?)content?["sha256"] ?? "") == Alike)
+        {
+            return false;
+        }
+
+        var folder = Observation.FolderOf(path);
+        var asked = _asked[folder] = _asked.GetValueOrDefault(folder) + 1;
+        return (asked - 1) % (1 + _inFolder.GetValueOrDefault(folder) / Most) == 0;
+    }
+
+    /// <summary>
+    /// Opens the volume anew, so that nothing counts that the first reader kept, and reads all files that were right, as long as there is time.
+    /// </summary>
+    public void Run(TimeSpan time)
+    {
+        if (into.OpenAgain is not { } open)
+        {
+            return;
+        }
+
+        into.Begin(Operation, Observation.VolumePath);
+        try
+        {
+            _reader = open();
+        }
+        catch (Exception e)
+        {
+            Report(into.TooMuch(e) is null ? Open : "memory", Observation.VolumePath, Observation.Text(e));
+            return;
+        }
+
         _time = time;
         _clock.Start();
         Known? waiting = null;
         for (var i = 0; i < _files.Count; i++)
         {
             var file = _files[i];
-            if (into.SkipOf(Operation, file.Path) is not null)
-            {
-                // The parent has what ended the process.
-                continue;
-            }
-
             try
             {
                 into.Begin(Operation, file.Path);
@@ -156,7 +180,7 @@ internal sealed class OtherOrders(Observation into)
                     continue;
                 }
 
-                into.BeginWith(waiting.Path);
+                into.Begin(Operation, $"{file.Path} in turns with {waiting.Path}");
                 InTurns(waiting, file);
                 IsJudged(waiting);
                 IsJudged(file);
@@ -164,8 +188,8 @@ internal sealed class OtherOrders(Observation into)
             }
             catch (TimeUpException)
             {
-                into.Report(Stage.TimeUp, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
-                    $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left{(file.Front is { } front ? $"; front to back this one took {front.TotalSeconds:0.0} s" : "")}"));
+                Report(TimeUp, file.Path, string.Create(CultureInfo.InvariantCulture,
+                    $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, with {_files.Count - i} of {_files.Count} files left; front to back this one took {file.Front.TotalSeconds:0.0} s"));
                 return;
             }
         }
@@ -176,7 +200,9 @@ internal sealed class OtherOrders(Observation into)
         }
     }
 
-    private void IsJudged(Known file) => into.Say(file.Path);
+    private void IsJudged(Known file) => Judged.Add(file.Path);
+
+    private void Report(string kind, string path, string what) => Events.Add(new(kind, Operation, path, what));
 
     /// <summary>Reads one file backwards on a new stream, then shuffled on the same one, then at its end.</summary>
     private bool Alone(Known file)
@@ -218,10 +244,10 @@ internal sealed class OtherOrders(Observation into)
         }
 
         var took = _clock.Elapsed - start;
-        if (took > SlowAtLeast && file.Front is { } front && took > SlowFactor * front)
+        if (took > SlowAtLeast && took > SlowFactor * file.Front)
         {
-            into.Report(Slow, Operation, file.Path, string.Create(CultureInfo.InvariantCulture,
-                $"other orders took {took.TotalSeconds:0.0} s, and front to back {front.TotalSeconds:0.0} s"));
+            Report(Slow, file.Path, string.Create(CultureInfo.InvariantCulture,
+                $"other orders took {took.TotalSeconds:0.0} s, and front to back {file.Front.TotalSeconds:0.0} s"));
         }
 
         return isRight;
@@ -299,10 +325,14 @@ internal sealed class OtherOrders(Observation into)
         try
         {
             what = read();
+            if (into.TooMuch() is { } tooMuch)
+            {
+                (kind, what) = ("memory", tooMuch);
+            }
         }
-        catch (OutOfMemoryException e)
+        catch (Exception e) when (CorpusTests.Alone.IsNoMemory(e))
         {
-            (kind, what) = ("memory", e.Message);
+            (kind, what) = ("memory", into.TooMuch(e));
         }
         catch (Exception e) when (e is not TimeUpException)
         {
@@ -312,7 +342,7 @@ internal sealed class OtherOrders(Observation into)
         into.Progress();
         if (what is not null)
         {
-            into.Report(kind, Operation, file.Path, $"{pattern}: {what}");
+            Report(kind, file.Path, $"{pattern}: {what}");
         }
 
         return what is null;

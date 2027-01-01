@@ -1,0 +1,24 @@
+# fixture	path	hang or crash	what DiscUtils does
+ext4-chk-extent-034	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-chk-inode-031	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-chk-xattr-030	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-chk-xattr-040	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-grd-blockmap-016	"/cases/EXT4-INV-BLOCKMAP-001/subject"	hang	a block number past the end of the disk: a read that gives no byte is tried for ever
+ext4-grd-extent-030	"/cases/EXT4-INV-EXTENTS-010/subject"	hang	a block number past the end of the disk: a read that gives no byte is tried for ever
+ext4-grd-extent-032	"/cases/EXT4-INV-EXTENTS-010/subject"	hang	a block number past the end of the disk: a read that gives no byte is tried for ever
+ext4-val-4k-casefold-crypt-wide	"/cases/EXT4-CRYPT-044/subject/\u0019\ufffd\ufffd\u001cI;\ufffd\u0680\u0015\ufffd\f\ufffd\u0019\ufffd\ufffd"	hang	a hole is taken for a part of the extent before it, which leads past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-4k-casefold-crypt-wide-unlocked	"/cases/EXT4-CRYPT-044/subject/\u0019\ufffd\ufffd\u001cI;\ufffd\u0680\u0015\ufffd\f\ufffd\u0019\ufffd\ufffd"	hang	a hole is taken for a part of the extent before it, which leads past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-4k-default	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-4k-odd-links-attributes	"/cases/EXT4-SYMLINK-016/a"	crash	two links that name each other are followed until the stack overflows
+ext4-val-4k-odd-links-attributes	"/cases/EXT4-SYMLINK-016/b"	crash	two links that name each other are followed until the stack overflows
+ext4-val-crypt-002	"/cases/EXT4-CRYPT-006/subject/\u0016R!\ufffd\u001f\ufffd\ufffd\ufffdw\u0017A&2)\u0005\u0017"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-crypt-002-unlocked	"/cases/EXT4-CRYPT-006/subject/\u0016R!\ufffd\u001f\ufffd\ufffd\ufffdw\u0017A&2)\u0005\u0017"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-csum-016	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-dir-010	"/lost+found"	hang	an entry whose length is stored as 0, for 64 KiB, is read again for ever
+ext4-val-dir-024	"/cases/EXT4-INV-DIR-021/subject"	hang	a hole in the folder, where the length of an entry is 0: the entry is read again for ever
+ext4-val-extent-037	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-group-029	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-group-034	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-inode-003	"/cases/EXT4-FILESIZE-004/subject"	hang	a hole is taken for a part of the extent before it, which leads past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-inode-030	"/cases/EXT4-SYMLINK-007/subject"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever
+ext4-val-symlink-013	"/cases/EXT4-SYMLINK-015/subject/link"	hang	a short link with an attribute block: its text is taken for block numbers, which are past the end of the disk, and a read that gives no byte is tried for ever

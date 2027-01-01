@@ -125,7 +125,7 @@ public sealed class Baseline
         {
             var before = known.GetValueOrDefault(verdict.Case);
             var now = verdict.IsFine ? verdict.VerdictText : Text(verdict);
-            if (before is null ? !verdict.IsFine : !IsSame(before, now))
+            if (before is null ? !verdict.IsFine : before != now)
             {
                 changes.Add(new(verdict.Case, before ?? "right", now));
             }
@@ -135,18 +135,6 @@ public sealed class Baseline
         changes.AddRange(known.Where(k => result.Cases.All(c => c.Case != k.Key))
             .Select(k => new Change(k.Key, k.Value, k.Key == Judge.NoCase ? "right" : "no such case")));
         return changes;
-    }
-
-    /// <summary>A reader that never ends runs out of time or of memory, whichever comes first on the machine. That is one failure.</summary>
-    private static bool IsSame(string before, string now) => before == now || Endless(before) is { } kinds && kinds == Endless(now);
-
-    // The kinds with one word for both, or null when it is neither.
-    private static string? Endless(string text)
-    {
-        var kinds = text[(text.IndexOf('[', StringComparison.Ordinal) + 1)..].TrimEnd(']').Split(',');
-        return kinds.Any(k => k is "hang" or "memory")
-            ? string.Join(',', kinds.Select(k => k is "hang" or "memory" ? "endless" : k).Distinct().Order(StringComparer.Ordinal))
-            : null;
     }
 
     /// <summary>Whether the list has this case of a fixture.</summary>

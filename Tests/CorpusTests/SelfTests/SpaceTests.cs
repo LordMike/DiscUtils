@@ -24,10 +24,10 @@ public sealed class SpaceTests : IDisposable
     [InlineData(60 * 512, 30 * 512, "without the reserve")]
     public void BothFreeNumbersAreRightAndToldApart(long used, long free, string told)
     {
-        var space = Result(Sound, Volume, used, free).Space;
+        var space = Result(Sound, Volume, used, free);
 
-        space.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a");
-        Assert.Equal(["free", "used", "volume"], space.Judged.Order(StringComparer.Ordinal));
+        space.AssertMatches(PathBaseline.Empty(PathBaseline.SpaceFile), "a");
+        Assert.Equal(["free", "size", "used", "volume"], space.Judged.Order(StringComparer.Ordinal));
         Assert.EndsWith(told, space.Told, StringComparison.Ordinal);
     }
 
@@ -39,16 +39,15 @@ public sealed class SpaceTests : IDisposable
     {
         var result = Result(Sound, Volume, used, free);
 
-        result.AssertMatchesBaseline(Baseline.Empty);
-        Assert.Equal(kind, Assert.Single(result.Space.Faults, fault => fault.Key == name).Value);
-        var message = Assert.ThrowsAny<XunitException>(() => result.Space.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a")).Message;
+        Assert.Equal(kind, Assert.Single(result.Faults, fault => fault.Key == name).Value);
+        var message = Assert.ThrowsAny<XunitException>(() => result.AssertMatches(PathBaseline.Empty(PathBaseline.SpaceFile), "a")).Message;
         Assert.Contains($"the {name} space is", message, StringComparison.Ordinal);
-        Assert.Contains(StageBaseline.SpaceFile, message, StringComparison.Ordinal);
+        Assert.Contains(PathBaseline.SpaceFile, message, StringComparison.Ordinal);
 
-        var file = Path.Combine(_made.Folder, StageBaseline.SpaceFile);
+        var file = Path.Combine(_made.Folder, PathBaseline.SpaceFile);
         File.WriteAllText(file, $"a\t\"{name}\"\t{kind}\n");
-        result.Space.AssertMatches(StageBaseline.Load(file), "a");
-        Assert.ThrowsAny<XunitException>(() => Result(Sound, Volume, 60 * 512, 40 * 512).Space.AssertMatches(StageBaseline.Load(file), "a"));
+        result.AssertMatches(PathBaseline.Load(file), "a");
+        Assert.ThrowsAny<XunitException>(() => Result(Sound, Volume, 60 * 512, 40 * 512).AssertMatches(PathBaseline.Load(file), "a"));
     }
 
     [Theory]
@@ -59,7 +58,7 @@ public sealed class SpaceTests : IDisposable
     public void WhatSaysNothingIsSkipped(string expect, string volume, string root, string why)
     {
         var skipped = Assert.Throws<NotJudgedException>(() =>
-            Result(expect, volume, 1, 1, root).Space.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a"));
+            Result(expect, volume, 1, 1, root).AssertMatches(PathBaseline.Empty(PathBaseline.SpaceFile), "a"));
         Assert.Contains(why, skipped.Message, StringComparison.Ordinal);
     }
 
@@ -67,33 +66,33 @@ public sealed class SpaceTests : IDisposable
     public void TheFieldOfTheVolumeComesBeforeTheBlocks()
     {
         var volume = Volume.Replace("'format'", "'space':{'size':1000,'free':300,'by':'windows'},'format'", StringComparison.Ordinal);
-        Assert.Empty(Result(Sound, volume, 700, 300).Space.Faults);
-        Assert.Contains("by windows", Result(Sound, volume, 701, 299).Space.Told, StringComparison.Ordinal);
+        Assert.Empty(Result(Sound, volume, 700, 300).Faults);
+        Assert.Contains("by windows", Result(Sound, volume, 701, 299).Told, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ACorrectionOfTheBlockCounts()
     {
         var corrected = Sound[..^1] + ",'right':[{'path':'volume','field':'self:statfs_bfree','value':50}]}";
-        Result(corrected, Volume, 50 * 512, 50 * 512).Space.AssertMatches(StageBaseline.Empty(StageBaseline.SpaceFile), "a");
+        Result(corrected, Volume, 50 * 512, 50 * 512).AssertMatches(PathBaseline.Empty(PathBaseline.SpaceFile), "a");
     }
 
-    [Theory]
-    [InlineData("hang")]
-    [InlineData("throws")]
-    public void AStageThatEndsEarlyFailsWithItsKind(string kind)
+    [Fact]
+    public void WhatThrowsOrGivesNothingFailsWithItsKind()
     {
-        var stage = new StageReading([], [new(kind, "space", "volume", "?")], false, default, 0);
-        Assert.Equal(new Dictionary<string, string> { ["volume"] = kind }, Result(Sound, Volume, stage).Space.Faults);
+        Assert.Equal("throws", Result(Sound, Volume, () => throw new IOException("?")).Faults["volume"]);
+        Assert.Equal("not-given", Result(Sound, Volume, () => (null, null)).Faults["volume"]);
+        Assert.Contains("did not open it: why", Assert.Throws<NotJudgedException>(() =>
+            Result(Sound, Volume, () => (null, "why")).AssertMatches(PathBaseline.Empty(PathBaseline.SpaceFile), "a")).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AFaultOfTheJournalIsNamedSo()
     {
         var journal = Volume.Replace("'format'", "'self:pending':true,'format'", StringComparison.Ordinal);
-        var space = Result(Sound, journal, 60 * 512 + 1, 40 * 512).Space;
+        var space = Result(Sound, journal, 60 * 512 + 1, 40 * 512);
         Assert.Equal(("journal: too-high by 1", "journal"), (space.Faults["used"], space.Pending));
-        Assert.Null(Result(Sound, journal, 60 * 512, 40 * 512).Space.Pending);
+        Assert.Null(Result(Sound, journal, 60 * 512, 40 * 512).Pending);
     }
 
     [Theory]
@@ -101,15 +100,14 @@ public sealed class SpaceTests : IDisposable
     [InlineData(60, 40, 99, true)]
     [InlineData(-1, 40, 100, true)]
     public void TheTwoGoIntoTheSize(long used, long free, long size, bool isFault) => Assert.Equal(isFault, Result(Sound, Volume,
-        new StageReading([$"{{\"Name\":\"used\",\"Bytes\":{used * 512}}}", $"{{\"Name\":\"free\",\"Bytes\":{free * 512}}}", $"{{\"Name\":\"size\",\"Bytes\":{size * 512}}}"],
-            [], true, default, 0)).Space.Faults.ContainsKey("size"));
+        () => (new(used * 512, free * 512, size * 512), null)).Faults.ContainsKey("size"));
 
     [Fact]
     public void AKnownThrowThatIsGoneIsToldAsFixed()
     {
-        var file = Path.Combine(_made.Folder, StageBaseline.SpaceFile);
+        var file = Path.Combine(_made.Folder, PathBaseline.SpaceFile);
         File.WriteAllText(file, "a\t\"volume\"\tthrows\n");
-        Assert.ThrowsAny<XunitException>(() => Result(Sound, Volume, 60 * 512, 40 * 512).Space.AssertMatches(StageBaseline.Load(file), "a"));
+        Assert.ThrowsAny<XunitException>(() => Result(Sound, Volume, 60 * 512, 40 * 512).AssertMatches(PathBaseline.Load(file), "a"));
     }
 
     [Theory]
@@ -119,7 +117,7 @@ public sealed class SpaceTests : IDisposable
     [InlineData(57, "too-low by 512")]
     public void ARangeHasBothItsEnds(long used, string? kind)
     {
-        var space = Result(Sound, Volume.Replace("'format'", "'self:held':2,'format'", StringComparison.Ordinal), used * 512, 0).Space;
+        var space = Result(Sound, Volume.Replace("'format'", "'self:held':2,'format'", StringComparison.Ordinal), used * 512, 0);
         Assert.Equal(kind, space.Faults.GetValueOrDefault("used"));
         Assert.DoesNotContain("free", space.Judged);
     }
@@ -128,16 +126,14 @@ public sealed class SpaceTests : IDisposable
     public void AListingWithoutWhatTheFormatNeedsFailsOnlyThisTest()
     {
         var result = Result(Sound, Volume.Replace("'format'", "'self:held':'?','format'", StringComparison.Ordinal), 1, 1);
-        result.AssertMatchesBaseline(Baseline.Empty);
-        Assert.Equal("no-rule", result.Space.Faults["volume"]);
+        Assert.Equal("no-rule", result.Faults["volume"]);
     }
 
-    private FixtureResult Result(string expect, string volume, long used, long free, string root = Root) => Result(expect, volume,
-        new StageReading([$"{{\"Name\":\"used\",\"Bytes\":{used}}}", $"{{\"Name\":\"free\",\"Bytes\":{free}}}"], [], true, default, 0), root);
+    private PathResult Result(string expect, string volume, long used, long free, string root = Root) =>
+        Result(expect, volume, () => (new(used, free, long.MaxValue), null), root);
 
-    private FixtureResult Result(string expect, string volume, StageReading stage, string root = Root) => Judge.Of(new SpaceFormat(),
-        _made.Add("a", expect, [volume, root]),
-        new(true, null, [TemporarySet.Json("{'volume':{}}"), TemporarySet.Json(Root)], [], true, 1, new Dictionary<string, StageReading> { ["space"] = stage }));
+    private PathResult Result(string expect, string volume, Func<(GivenNumbers?, string?)> read, string root = Root) =>
+        Space.ResultOf(new SpaceFormat(), _made.Add("a", expect, [volume, root]), read);
 
     private sealed class SpaceFormat : CorpusFormat<object>
     {

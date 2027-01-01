@@ -4,12 +4,14 @@
     <!-- The frameworks of the other test projects without .NET Framework. -->
     <TargetFrameworks>$(TargetFrameworks.Replace('net46;', '').Replace('net48;', ''))</TargetFrameworks>
     <Nullable>enable</Nullable>
-    <!-- WorkerProgram.cs has the entry point, which reads one fixture in a child process. -->
-    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- 8 GiB. A reader that asks for far more gets an OutOfMemoryException, and the machine does not run out. -->
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="8589934592" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'CorpusTests'">
-    <Compile Include="$(MSBuildThisFileDirectory)WorkerProgram.cs" Link="WorkerProgram.cs" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)CorpusTests.csproj" />
   </ItemGroup>
 

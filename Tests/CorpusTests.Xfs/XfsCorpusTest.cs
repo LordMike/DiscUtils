@@ -1,25 +1,36 @@
-using System.Threading.Tasks;
 using Xunit;
 
 namespace CorpusTests.Xfs;
 
-/// <summary>Reads the xfs fixtures with DiscUtils.Xfs.</summary>
-public sealed class XfsCorpusTest(CorpusRun<XfsFormat> run) : CorpusTest<XfsFormat>(run)
+/// <summary>Reads the xfs fixtures with DiscUtils.Xfs, each file from front to back.</summary>
+public sealed class XfsReadingTest(ReadingRun<XfsFormat> run) : ReadingTest<XfsFormat>(run)
 {
     [CorpusTheory("xfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task Fixture(string fixture) => Judge(fixture);
+    public void Fixture(string fixture) => Judge(fixture);
+}
 
+/// <summary>Reads the same files in other orders.</summary>
+public sealed class XfsOtherOrdersTest(OtherOrdersRun<XfsFormat> run) : OtherOrdersTest<XfsFormat>(run)
+{
     [CorpusTheory("xfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+    public void ReadsInOtherOrders(string fixture) => Judge(fixture);
+}
 
+/// <summary>Asks DiscUtils.Xfs for the space of each volume.</summary>
+public sealed class XfsSpaceTest(SpaceRun<XfsFormat> run) : SpaceTest<XfsFormat>(run)
+{
     [CorpusTheory("xfs"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+    public void GivesUsedAndFreeSpace(string fixture) => Judge(fixture);
+}
 
+/// <summary>Checks the set and the lists of known failures.</summary>
+public sealed class XfsSetTest : SetTest<XfsFormat>
+{
     [CorpusFact("xfs")]
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("xfs")]
-    public Task KnownFailuresAreCurrent() => CheckLists();
+    public void KnownFailuresAreCurrent() => CheckLists();
 
     [CorpusFact("xfs")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();

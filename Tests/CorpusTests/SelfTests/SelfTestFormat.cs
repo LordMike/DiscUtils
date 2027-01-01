@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using System.Threading;
 
@@ -42,42 +41,21 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
 
     protected override void Observe(SelfTestReader reader, Fixture fixture, Observation into)
     {
-        if (reader.What.StartsWith("stage-", StringComparison.Ordinal))
-        {
-            into.AddStage(new("extra", (own, _) => Do((SelfTestReader)own, [], into)));
-        }
-
-        var isRetry = into.SkipOf(OtherOrders.Operation, "/b") is not null;
-        if (isRetry && reader.What == "no-second-child")
-        {
-            throw new NotSupportedException("the format itself fails");
-        }
-
         foreach (var path in new[] { "/a", "/b", "/c" })
         {
             var line = into.Add(path);
             line["size"] = 1L;
             into.Content(line, reader, with =>
             {
-                // In turns it is opened for the second time.
-                if (path == "/b" && with != reader && (with.What is "hang-again" or "no-second-child" || with.What == "hang-in-turns" && ++with.Opened == 2))
+                // The second reader is the one of the other orders. In turns it opens the file for the second time.
+                if (path == "/b" && with != reader && (with.What == "hang-again" || with.What == "hang-in-turns" && ++with.Opened == 2))
                 {
                     Thread.Sleep(Timeout.Infinite);
                 }
 
-                if (path == "/b" && with != reader && with.What == "differ-and-hang")
-                {
-                    return new HangingStream();
-                }
-
-                if (isRetry && with == reader)
-                {
-                    return new ReadOnceStream();
-                }
-
-                return with.IsSpoilt ? throw new IOException("spoilt") : new MemoryStream([(byte)path[1]]);
+                return new MemoryStream([(byte)path[1]]);
             });
-            if (path == "/b" && !reader.What.StartsWith("stage-", StringComparison.Ordinal))
+            if (path == "/b")
             {
                 into.Step("read", line, () => Do(reader, line, into));
             }
@@ -88,33 +66,22 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
     {
         switch (reader.What)
         {
-            case "stage-hangs":
             case "hang":
                 Thread.Sleep(Timeout.Infinite);
                 break;
-            case "stage-dies":
-            case "overflow":
-                Overflow(0);
-                break;
             case "memory":
-                GC.KeepAlive(new byte[1 << 30]);
+                throw new OutOfMemoryException();
+            case "much-memory":
+                GC.KeepAlive(new byte[300 << 20]);
                 break;
-            case "memory-dies":
-                Console.Error.WriteLine("Out of memory.");
-                Environment.Exit(unchecked((int)0xE0434352));
-                break;
-            case "stage-spoils-its-reader":
-                reader.IsSpoilt = true;
-                break;
-            case "stage-throws":
-                throw new IOException("not expected");
-            case "stage-is-late":
-                while (true)
+            case "much-in-parts":
+                for (var i = 0; i < 300; i++)
                 {
-                    Thread.Sleep(50);
+                    GC.KeepAlive(new byte[1 << 20]);
                     into.Progress();
                 }
 
+                break;
             case "slow":
                 while (true)
                 {
@@ -122,9 +89,6 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
                 }
         }
     }
-
-    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
-    private static int Overflow(int depth) => Overflow(depth + 1) + 1;
 }
 
 /// <summary>What <see cref="SelfTestFormat" /> opens.</summary>
@@ -134,32 +98,4 @@ internal sealed class SelfTestReader
 
     /// <summary>How often it opened /b.</summary>
     public int Opened { get; set; }
-
-    /// <summary>Whether it gives no file any more.</summary>
-    public bool IsSpoilt { get; set; }
-}
-
-/// <summary>Of a file that an earlier process has read already.</summary>
-internal sealed class ReadOnceStream() : MemoryStream(1)
-{
-    public override int Read(byte[] buffer, int offset, int count) => throw new IOException("read again from front to back");
-
-    public override int Read(Span<byte> buffer) => throw new IOException("read again from front to back");
-}
-
-/// <summary>Fails in the first read, and hangs in the next.</summary>
-internal sealed class HangingStream() : MemoryStream(1)
-{
-    private bool _failed;
-
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-        if (_failed)
-        {
-            Thread.Sleep(Timeout.Infinite);
-        }
-
-        _failed = true;
-        throw new IOException("the first read");
-    }
 }

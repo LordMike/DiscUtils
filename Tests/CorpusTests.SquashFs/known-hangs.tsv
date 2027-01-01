@@ -1,0 +1,2 @@
+# fixture	path	hang or crash	what DiscUtils does
+squashfs-grd-file-021	"/f"	hang	a block holds less than it has to: no byte is copied from it for ever

@@ -1,7 +1,6 @@
 # fixture	case	verdict	kinds
 partitions-chk-mbr-037	PARTITIONS-CHK-MBR-037	wrong	content,extra,partitions:start,size
 partitions-dmg-mbr-034	PARTITIONS-DMG-MBR-034	wrong	size
-partitions-grd-mbr-028	PARTITIONS-GRD-MBR-028	hang	hang
 partitions-val-apm-003	-	wrong	missing
 partitions-val-apm-010	-	wrong	size
 partitions-val-apm-010	PARTITIONS-VAL-APM-010	wrong	size

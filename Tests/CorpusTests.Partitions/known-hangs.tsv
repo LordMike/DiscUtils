@@ -1,0 +1,2 @@
+# fixture	path	hang or crash	what DiscUtils does
+partitions-grd-mbr-028	"volume"	hang	an EBR that names itself as the next one is read for ever

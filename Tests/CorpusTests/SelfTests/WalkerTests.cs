@@ -15,6 +15,7 @@ public sealed class WalkerTests : IDisposable
 {
     private readonly TemporarySet _made = new();
     private readonly MemoryStream _floppy = new();
+    private KnownHang[] _hangs = [];
 
     public WalkerTests()
     {
@@ -49,6 +50,13 @@ public sealed class WalkerTests : IDisposable
         Assert.Equal(6, lines.Count);
         Assert.Equal(["/FIRST.TXT"], lines.Skip(1).Where(line => line["errors"]?["read"] is not null).Select(Judge.PathOf));
         Assert.NotNull(lines.Single(line => (string?)line["path"] == "/DIR/SECOND.TXT")["content"]);
+    }
+
+    [Fact]
+    public void DoesNotTouchAKnownHang()
+    {
+        _hangs = [new("/DIR", "hang", "?")];
+        Assert.Equal(["/", "/FIRST.TXT"], Walk(new MemoryStream(_floppy.ToArray())).Skip(1).Select(Judge.PathOf).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -87,9 +95,7 @@ public sealed class WalkerTests : IDisposable
     private List<JsonObject> Walk(FloppyFormat format, params string[] listing)
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, .. listing]);
-        using var output = new StringWriter();
-        CorpusWorker.Read(format, fixture, [], output);
-        return [.. output.ToString().Split('\n').Where(line => line.StartsWith('{')).Select(line => JsonNode.Parse(line)!.AsObject())];
+        return FixtureReader.Read(format, fixture, _hangs, (disks, into) => format.Read(fixture, disks, into)).Lines;
     }
 
     private static void Write(FatFileSystem fs, string path, string text)

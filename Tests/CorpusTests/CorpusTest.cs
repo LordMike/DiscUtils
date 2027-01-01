@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 using Xunit;
 
 namespace CorpusTests;
@@ -25,104 +24,217 @@ public sealed class CorpusTheoryAttribute : TheoryAttribute
 }
 
 /// <summary>
-/// The tests of a format. The class of a format has the methods with the attributes, which cannot take the format's name from here.
+/// What the test classes of a format have in common. Each test opens the disk itself and does one thing. They are in classes of their own, as xunit
+/// runs classes at the same time. The methods with the attributes are in the format's classes: an attribute cannot take the format's name from here.
 /// </summary>
 /// <typeparam name="TFormat">The format.</typeparam>
+public abstract class CorpusTest<TFormat>
+    where TFormat : ICorpusFormat, new()
+{
+    private protected static readonly TFormat Format = new();
+
+    private static readonly Lazy<CorpusSet?> LocatedSet = new(() => CorpusSet.Locate(Format.Name));
+
+    private static readonly Lazy<KnownHangs> ListedHangs = new(() => KnownHangs.Load(CorpusRun<TFormat, object>.ListFile(KnownHangs.FileName)));
+
+    /// <summary>The names of the fixtures as theory data. Empty when there is no set.</summary>
+    public static IEnumerable<object[]> Fixtures => LocatedSet.Value?.Fixtures.Select(fixture => new object[] { fixture }) ?? [];
+
+    /// <summary>The set of the format. The tests are skipped where there is none.</summary>
+    internal static CorpusSet Set => LocatedSet.Value ?? throw new InvalidOperationException(CorpusSet.SkipReason(Format.Name));
+
+    internal static KnownHangs Hangs => ListedHangs.Value;
+
+    /// <summary>Whether the results are compared with the lists of known failures, or the lists are written from them.</summary>
+    private protected static bool Compares => !CorpusRun<TFormat, object>.WritesLists;
+
+    /// <summary>Whether the disk itself is a known hang, so that it cannot be opened.</summary>
+    private protected static bool IsClosed(IReadOnlyList<KnownHang> hangs) => !KnownHangs.AreRun && hangs.Any(hang => hang.Path == Observation.VolumePath);
+
+    private protected static NotJudgedException SkipFor(IEnumerable<KnownHang> hangs, string cases = "") => new(HalfPairs.Escape(string.Join("; ", hangs) + cases));
+}
+
+/// <summary>What the reader gives of a disk is what its listing says, with each file read from front to back.</summary>
+/// <typeparam name="TFormat">The format.</typeparam>
 /// <param name="run">The run that all rows share.</param>
-public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixture<CorpusRun<TFormat>>
+public abstract class ReadingTest<TFormat>(ReadingRun<TFormat> run) : CorpusTest<TFormat>, IClassFixture<ReadingRun<TFormat>>
+    where TFormat : ICorpusFormat, new()
+{
+    /// <summary>The verdicts of a fixture are those of the known failures. One with a known hang is skipped when all else is.</summary>
+    protected void Judge(string name) => Alone.IfNeeded(() => JudgeRow(name));
+
+    private void JudgeRow(string name)
+    {
+        var fixture = Set.Load(name);
+        var hangs = Hangs.Of(name);
+        using var room = Room.For(fixture);
+        var (answer, took, mostAllocated) = Read(fixture, hangs);
+        var result = CorpusTests.Judge.Of(Format, fixture, answer);
+        run.Add((result, took, mostAllocated));
+        if (Compares)
+        {
+            result.AssertMatchesBaseline(run.Known);
+        }
+
+        if (hangs.Count > 0)
+        {
+            var ended = hangs.Where(hang => !answer.LeftOut.Contains(hang.Path)).Select(hang => hang.Path).ToList();
+            Assert.True(ended.Count == 0, HalfPairs.Escape($"{name}: {(KnownHangs.AreRun ? "the reader ends now" : "the disk has no such object")}, so the line has to leave {KnownHangs.FileName}: {string.Join(", ", ended)}"));
+            var open = result.Cases.Where(known => known.Verdict == Verdict.NotTested).Select(known => known.Case).ToList();
+            throw SkipFor(hangs, open.Count == 0 ? "" : $". Not judged: {string.Join(", ", open)}");
+        }
+
+        if (result.Cases.Count > 0 && result.Cases.All(known => known.Verdict == Verdict.NotTested))
+        {
+            throw new NotJudgedException("none of its cases can be judged with the reader's API");
+        }
+    }
+
+    private static (Answer Answer, TimeSpan Took, long MostAllocated) Read(Fixture fixture, IReadOnlyList<KnownHang> hangs)
+    {
+        if (IsClosed(hangs))
+        {
+            var closed = new Observation(Format, fixture, hangs);
+            closed.LeavesOut(Observation.VolumePath);
+            return (closed.ToAnswer(), default, 0);
+        }
+
+        var into = FixtureReader.Read(Format, fixture, hangs, (disks, into) => Format.Read(fixture, disks, into));
+        into.CheckTime(fixture);
+        return (into.ToAnswer(), into.Took, into.MostAllocated);
+    }
+}
+
+/// <summary>The files that are right from front to back are right in other orders too: backwards, shuffled, and two in turns.</summary>
+/// <typeparam name="TFormat">The format.</typeparam>
+/// <param name="run">The run that all rows share.</param>
+public abstract class OtherOrdersTest<TFormat>(OtherOrdersRun<TFormat> run) : CorpusTest<TFormat>, IClassFixture<OtherOrdersRun<TFormat>>
+    where TFormat : ICorpusFormat, new()
+{
+    /// <summary>What differs is what the known order failures say. Skipped when no file can be judged, or not all because the time was up.</summary>
+    protected void Judge(string name) => Alone.IfNeeded(() => JudgeRow(name));
+
+    private void JudgeRow(string name)
+    {
+        var fixture = Set.Load(name);
+        var hangs = Hangs.Of(name);
+        if (IsClosed(hangs))
+        {
+            throw SkipFor(hangs);
+        }
+
+        if (!Format.CanAsk(fixture))
+        {
+            throw new NotJudgedException("the reader's API cannot be asked for it");
+        }
+
+        using var room = Room.For(fixture);
+        var into = FixtureReader.Read(Format, fixture, hangs, (disks, into) =>
+        {
+            // This finds the files that are right.
+            into.IsForOtherOrders = true;
+            Format.Read(fixture, disks, into);
+            into.OtherOrders.Run(OtherOrders.TimeOf(fixture));
+        });
+        var result = into.OtherOrders.ResultOf(Format.GapsOf(fixture));
+        run.Add((name, result));
+        if (Compares)
+        {
+            result.AssertMatches(run.Known, name);
+        }
+    }
+}
+
+/// <summary>The reader gives the used and free space of the whole volume as the original driver did.</summary>
+/// <typeparam name="TFormat">The format.</typeparam>
+/// <param name="run">The run that all rows share.</param>
+public abstract class SpaceTest<TFormat>(SpaceRun<TFormat> run) : CorpusTest<TFormat>, IClassFixture<SpaceRun<TFormat>>
+    where TFormat : ICorpusFormat, new()
+{
+    /// <summary>What differs is what the known space failures say. Skipped where the driver's number is no clear answer or the disk is not sound.</summary>
+    protected void Judge(string name) => Alone.IfNeeded(() => JudgeRow(name));
+
+    private void JudgeRow(string name)
+    {
+        var fixture = Set.Load(name);
+        var hangs = Hangs.Of(name);
+        if (IsClosed(hangs))
+        {
+            throw SkipFor(hangs);
+        }
+
+        using var room = Room.For(fixture);
+        var result = Space.ResultOf(Format, fixture, () =>
+        {
+            GivenNumbers? numbers = null;
+            var into = FixtureReader.Read(Format, fixture, hangs, (disks, into) => numbers = Format.ReadSpace(fixture, disks, into));
+            return (numbers, into.OpenError);
+        });
+        run.Add((name, result));
+        if (Compares)
+        {
+            result.AssertMatches(run.Known, name);
+        }
+    }
+}
+
+/// <summary>Tests of the set and the lists, for which no image is read.</summary>
+/// <typeparam name="TFormat">The format.</typeparam>
+public abstract class SetTest<TFormat> : CorpusTest<TFormat>
     where TFormat : ICorpusFormat, new()
 {
     private const int FailuresShown = 20;
 
-    /// <summary>The names of the fixtures.</summary>
-    public static IEnumerable<object[]> Fixtures => CorpusRun<TFormat>.Fixtures;
-
-    /// <summary>The verdicts of a fixture are those of the known failures.</summary>
-    protected async Task Judge(string fixture)
-    {
-        var result = await run.Result(fixture);
-        if (!CorpusRun<TFormat>.WritesBaseline)
-        {
-            result.AssertMatchesBaseline(run.Baseline);
-        }
-    }
-
-    /// <summary>
-    /// The files of a fixture that are right from front to back are right in other orders too, but for the known order failures. The reading is the
-    /// one of <see cref="Judge" />, and each of the two tests can fail alone. Skipped when no file can be judged, or not all because the time was up or the reader hangs too often.
-    /// </summary>
-    protected async Task JudgeOrders(string fixture)
-    {
-        var known = run.OrderBaseline;
-        var result = await run.Result(fixture);
-        if (!CorpusRun<TFormat>.WritesBaseline)
-        {
-            result.Orders.AssertMatches(known, fixture);
-        }
-    }
-
-    /// <summary>
-    /// The reader gives the used and free space of the whole volume as the original driver did, but for the known failures. Skipped, with the
-    /// reason, where the driver's number is no clear answer or the disk is not sound.
-    /// </summary>
-    protected async Task JudgeSpace(string fixture)
-    {
-        var known = run.SpaceBaseline;
-        var result = await run.Result(fixture);
-        if (!CorpusRun<TFormat>.WritesBaseline)
-        {
-            result.Space.AssertMatches(known, fixture);
-        }
-    }
+    /// <summary>Few, as the other tests run at the same time and a listing in memory is large.</summary>
+    private const int ListingsAtATime = 2;
 
     /// <summary>Every file that a manifest of the set names is there.</summary>
     protected static void CheckSet()
     {
-        var set = CorpusRun<TFormat>.Set;
+        var set = Set;
         Assert.True(set.Missing.Count == 0, Shown($"{set.Missing.Count} files are missing:", [.. set.Missing.Select(m => $"{m.File} of {m.Fixture}")]));
         Assert.NotEmpty(set.Fixtures);
     }
 
-    /// <summary>
-    /// The lists of known failures name no fixture that is not in the set, and nothing in a later stage that is not judged any more. This waits for
-    /// the whole run. A narrowed one looks at its own fixtures alone.
-    /// </summary>
-    protected async Task CheckLists()
+    /// <summary>The lists name no fixture that is not in the set. Whether their other columns are current, the test of each fixture says.</summary>
+    protected static void CheckLists()
     {
-        if (CorpusRun<TFormat>.WritesBaseline)
-        {
-            return;
-        }
-
-        var set = CorpusRun<TFormat>.Set;
-        var stale = new List<string>();
-        foreach (var fixture in set.Fixtures)
-        {
-            var result = await run.Result(fixture);
-            stale.AddRange(run.OrderBaseline.Stale(fixture, result.Orders).Select(path => $"{fixture} {path} in {StageBaseline.OrdersFile}"));
-            stale.AddRange(run.SpaceBaseline.Stale(fixture, result.Space).Select(name => $"{fixture} {name} in {StageBaseline.SpaceFile}"));
-        }
-
-        if (!CorpusSet.IsNarrowed)
-        {
-            // Of a fixture whose files are missing the test of the set tells.
-            var there = set.Fixtures.Concat(set.Missing.Select(m => m.Fixture)).ToHashSet(StringComparer.Ordinal);
-            stale.AddRange(run.Baseline.Fixtures.Concat(run.OrderBaseline.Fixtures).Concat(run.SpaceBaseline.Fixtures).Distinct().Where(name => !there.Contains(name))
-                .Select(name => $"{name} is not in the set"));
-        }
-
-        Assert.True(stale.Count == 0, HalfPairs.Escape(Shown($"{stale.Count} known failures are not judged any more:", stale)));
+        // Of a fixture whose files are missing the test of the set tells.
+        var there = Set.Fixtures.Concat(Set.Missing.Select(m => m.Fixture)).ToHashSet(StringComparer.Ordinal);
+        var stale = new (string List, Func<string, IEnumerable<string>> Fixtures)[]
+            {
+                (Baseline.FileName, file => Baseline.Load(file).Fixtures),
+                (PathBaseline.OrdersFile, file => PathBaseline.Load(file).Fixtures),
+                (PathBaseline.SpaceFile, file => PathBaseline.Load(file).Fixtures),
+                (KnownHangs.FileName, file => KnownHangs.Load(file).Fixtures),
+            }
+            .SelectMany(list => CorpusRun<TFormat, object>.ListFile(list.List) is { } file ? list.Fixtures(file).Select(name => (Name: name, list.List)) : [])
+            .Where(line => !CorpusSet.IsNarrowed && !there.Contains(line.Name))
+            .Select(line => $"{line.Name} in {line.List}").ToList();
+        Assert.True(stale.Count == 0, Shown($"{stale.Count} fixtures of the lists are not in the set:", stale));
     }
+
+    /// <summary>Asks DiscUtils something of the disks of a fixture, with the time limit of the other tests.</summary>
+    protected static void WithDisks(Fixture fixture, Action<FixtureDisks> ask) =>
+        Alone.IfNeeded(() => FixtureReader.Read(Format, fixture, [], (disks, _) => ask(disks)));
 
     /// <summary>The right answer itself is judged right, for every fixture. This has no reader read an image.</summary>
     protected static void CheckListings()
     {
-        var format = new TFormat();
-        var set = CorpusRun<TFormat>.Set;
-        var wrong = set.Fixtures.AsParallel().WithDegreeOfParallelism(Room.Parallel).SelectMany(name =>
+        var format = Format;
+        var set = Set;
+        var wrong = set.Fixtures.AsParallel().WithDegreeOfParallelism(ListingsAtATime).SelectMany(name =>
+        {
+            var wrong = new List<string>();
+            Alone.IfNeeded(() => wrong = Check(name));
+            return wrong;
+        }).ToList();
+        Assert.True(wrong.Count == 0, Shown($"{wrong.Count} differences between a listing and itself:", wrong));
+
+        List<string> Check(string name)
         {
             var fixture = set.Load(name);
-            using var room = Room.For(fixture).GetAwaiter().GetResult();
+            using var room = Room.For(fixture);
             var (expect, listing, _, _) = CorpusTests.Judge.Prepare(format, format.GapsOf(fixture), fixture.Expect, fixture.ReadListing());
             var mine = fixture.Open == ExpectOpen.Refuses ? null : WithFaults(expect, Guide.Corrected(expect, listing));
             var wrong = Guide.Check(expect, listing, mine).Wrong.Select(w => $"{name} {w.Path}: {w.What}").ToList();
@@ -133,8 +245,7 @@ public abstract class CorpusTest<TFormat>(CorpusRun<TFormat> run) : IClassFixtur
             }
 
             return wrong;
-        }).ToList();
-        Assert.True(wrong.Count == 0, Shown($"{wrong.Count} differences between a listing and itself:", wrong));
+        }
     }
 
     /// <summary>

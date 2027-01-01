@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The shared part of the corpus tests, and its self-tests. The corpus needs modern .NET: the fixtures are zstd files, and each is read in a child process. -->
+  <!-- The shared part of the corpus tests, and its self-tests. The corpus needs modern .NET: the fixtures are zstd files. -->
   <Import Project="CorpusTests.Format.props" />
 
   <ItemGroup>

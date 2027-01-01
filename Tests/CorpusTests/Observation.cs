@@ -13,14 +13,9 @@ using System.Threading;
 
 namespace CorpusTests;
 
-/// <summary>The content that an earlier process read of a file, so that the next need not read it again.</summary>
-/// <param name="Path">The path of the file.</param>
-/// <param name="Content">The content as that process gave it, in JSON.</param>
-internal sealed record ReadContent(string Path, string Content);
-
-/// <summary>Something that went wrong beside the plain errors of objects: hang, crash, timeout, loop or memory, and the operation and object it happened at.</summary>
-/// <param name="Kind">One of these words, one of <see cref="OtherOrders" />, or "refused" for the exception of a reader that does not open the volume.</param>
-/// <param name="Operation">mount, reread, or one of <see cref="Observation.Step" />.</param>
+/// <summary>Something that went wrong beside the plain errors of objects: loop, memory or limit, and the operation and object it happened at.</summary>
+/// <param name="Kind">One of these words, one of <see cref="OtherOrders" />, or of <see cref="Space" />.</param>
+/// <param name="Operation">mount, reread, space, or one of <see cref="Observation.Step" />.</param>
 /// <param name="Path">The path of the object, or "volume".</param>
 /// <param name="What">What happened, for the report.</param>
 public sealed record ReadEvent(string Kind, string Operation, string Path, string What);
@@ -34,8 +29,8 @@ public sealed record ReadEvent(string Kind, string Operation, string Path, strin
 public sealed record ExpectedObject(string Path, string? Type, long? Size, JsonObject? Content, string? VolumeId);
 
 /// <summary>
-/// What a reader gives of a volume, in the form of the listing: the volume's fields, then a line for each object. It is written out as it
-/// grows, with the name of each operation before it runs, so that a reader that hangs or dies leaves all that it gave and the place.
+/// What a reader gives of a volume, in the form of the listing: the volume's fields, then a line for each object. It also knows the operation that
+/// runs, for a reader that hangs, and when it last got on.
 /// </summary>
 public sealed class Observation
 {
@@ -44,21 +39,14 @@ public sealed class Observation
 
     internal const string VolumePath = "volume";
 
-    /// <summary>Goes before the names of the later stages, when the ordinary reading has ended.</summary>
-    internal const string Stages = "# stages ";
-
-    /// <summary>Goes before the name of a stage that begins, and its time in milliseconds.</summary>
-    internal const string StageBegins = "# begin ";
-
-    /// <summary>Goes before the peak memory of the stage that ends.</summary>
-    internal const string StageEnds = "# end ";
-
-    internal const string Done = "# done";
-
     /// <summary>How much is read of a file or volume for which no answer has a content: enough to see that it can be read.</summary>
     private const long UnknownContentLimit = 2L << 30;
 
     private const string EndsEarly = "the content ends early";
+
+    private const int Abandoned = 1;
+
+    private const int Finished = 2;
 
     private const int HoleSample = 64 << 10;
 
@@ -70,31 +58,33 @@ public sealed class Observation
     /// <summary>What is read of such a hole at each edge, and on the other side of the edge.</summary>
     private const int LaterHoleSample = 512;
 
-    private readonly TextWriter _output;
-    private readonly Dictionary<(string, string), ReadEvent> _skip;
-    private readonly ILookup<string, ExpectedObject> _expectedByPath;
-    private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
-    private readonly int _limit;
-    private readonly List<Stage> _stages;
-    private readonly Dictionary<string, JsonObject> _read;
-    private JsonObject? _current;
-    private int _count;
-    private long _progress = Environment.TickCount64;
-    private long _stageStart = Environment.TickCount64;
-    private long _peak;
+    /// <summary>What a reader of a sound disk may allocate between two signs that it gets on. No file is read in larger parts than a MiB.</summary>
+    private const long DefaultMemory = 2L << 30;
 
-    internal Observation(ICorpusFormat format, Fixture fixture, IEnumerable<ReadEvent> skip, TextWriter output, IEnumerable<ReadContent>? read = null)
+    private readonly IReadOnlyList<KnownHang> _hangs;
+    private readonly Lazy<List<ExpectedObject>> _expected;
+    private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByPath;
+    private readonly Lazy<ILookup<string, ExpectedObject>> _expectedByFolder;
+    private readonly long _memory;
+    private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
+    private readonly Stopwatch _clock = new();
+    private ReadingNow? _now;
+    private long _start;
+    private long _progress;
+    private long _allocated;
+    private long _most;
+    private int _given;
+    private int _end;
+
+    internal Observation(ICorpusFormat format, Fixture fixture, IReadOnlyList<KnownHang> hangs)
     {
-        _output = output;
-        _skip = skip.DistinctBy(e => (e.Operation, e.Path)).ToDictionary(e => (e.Operation, e.Path));
-        Expected = ExpectedObjects(format, fixture);
-        _read = (read ?? []).ToDictionary(content => content.Path, content => JsonNode.Parse(content.Content)!.AsObject(), StringComparer.Ordinal);
-        _expectedByPath = Expected.ToLookup(e => e.Path);
-        _expectedByFolder = new(() => Expected.ToLookup(e => FolderOf(e.Path)));
-        _limit = 4 * Expected.Count + 10_000;
-        _current = Volume;
+        _hangs = hangs;
+        _memory = fixture.Limit?.MemoryBytes ?? DefaultMemory;
+        Lines = [new() { ["volume"] = Volume }];
+        _expected = new(() => Aside(() => ExpectedObjects(format, fixture)));
+        _expectedByPath = new(() => Aside(() => Expected.ToLookup(e => e.Path)));
+        _expectedByFolder = new(() => Aside(() => Expected.ToLookup(e => FolderOf(e.Path))));
         OtherOrders = new(this);
-        _stages = [new(OtherOrders.Operation, OtherOrders.Run)];
     }
 
     /// <summary>The volume's fields.</summary>
@@ -104,28 +94,76 @@ public sealed class Observation
     /// The objects of the listing that the reader may give, and those that the expect block gives a line or a value. A hint for a shim: which parts of a file are
     /// holes, or what the path of an object is that the reader names only in part. What the reader gives must not be taken from it.
     /// </summary>
-    public IReadOnlyList<ExpectedObject> Expected { get; }
+    public IReadOnlyList<ExpectedObject> Expected => _expected.Value;
 
     /// <summary>What reads the files again.</summary>
     internal OtherOrders OtherOrders { get; }
 
     /// <summary>Whether the reader has given far more objects than there are.</summary>
-    internal bool IsFull => _count > _limit;
+    internal bool IsFull => _given > Limit;
 
-    internal int Limit => _limit;
+    internal int Limit => 4 * Expected.Count + 10_000;
 
-    /// <summary>What runs, or ran last.</summary>
-    internal (string Operation, string Path) Place { get; private set; } = (Mount, VolumePath);
+    /// <summary>
+    /// Whether the files are read for <see cref="OtherOrders" />. Then only those are read that it wants, and <see cref="Lines" /> has no objects, as they
+    /// take much memory and nobody looks at them.
+    /// </summary>
+    internal bool IsForOtherOrders { get; set; }
 
-    /// <summary>When the reader last got on, in the time of <see cref="Environment.TickCount64" />.</summary>
-    internal long LastProgress => Volatile.Read(ref _progress);
+    /// <summary>The volume's line, then the objects.</summary>
+    internal List<JsonObject> Lines { get; }
 
-    /// <summary>Adds an object. The one before it is complete then. A path may be added more than once.</summary>
+    /// <summary>What went wrong beside the errors of objects.</summary>
+    internal List<ReadEvent> Events { get; } = [];
+
+    /// <summary>The known hangs that the reader came to, and was not let on.</summary>
+    internal HashSet<string> LeftOut { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the process had no more memory to give. That can be the doing of other disks: see <see cref="Alone" />.</summary>
+    internal bool RanOut { get; private set; }
+
+    /// <summary>Whether the reader opened the volume.</summary>
+    internal bool IsOpen { get; private set; }
+
+    /// <summary>Why it did not.</summary>
+    internal string? OpenError { get; private set; }
+
+    /// <summary>The operation that runs, or ran last, with its object.</summary>
+    internal string Place { get; private set; } = $"{Mount} {VolumePath}";
+
+    /// <summary>How long the reader has not got on, and how long it reads. Asked from another thread.</summary>
+    internal (TimeSpan Idle, TimeSpan All) Waiting => Volatile.Read(ref _start) == 0 ? default :
+        (TimeSpan.FromMilliseconds(Environment.TickCount64 - Volatile.Read(ref _progress)), TimeSpan.FromMilliseconds(Environment.TickCount64 - Volatile.Read(ref _start)));
+
+    /// <summary>How long the reading took.</summary>
+    internal TimeSpan Took => _clock.Elapsed;
+
+    /// <summary>The most bytes that were allocated between two signs that the reader gets on.</summary>
+    internal long MostAllocated { get; private set; }
+
+    /// <summary>Adds an object. A path may be added more than once.</summary>
     public JsonObject Add(string path)
     {
-        WriteCurrent();
-        _count++;
-        return _current = new JsonObject { ["path"] = path };
+        var line = new JsonObject { ["path"] = path };
+        _given++;
+        if (!IsForOtherOrders)
+        {
+            Lines.Add(line);
+        }
+
+        return line;
+    }
+
+    /// <summary>Whether the object is a known hang, which must not be touched. The answer then counts as if the reader could not be asked for it.</summary>
+    public bool LeavesOut(string path)
+    {
+        var isListed = !KnownHangs.AreRun && _hangs.Any(hang => hang.Path == path);
+        if (isListed)
+        {
+            LeftOut.Add(path);
+        }
+
+        return isListed;
     }
 
     /// <summary>
@@ -135,24 +173,25 @@ public sealed class Observation
     public bool Step(string operation, JsonObject line, Action action)
     {
         var path = line == Volume ? VolumePath : Judge.PathOf(line);
-        if (SkipOf(operation, path) is { } end)
-        {
-            Fail(line, operation, $"{end.Kind}: {end.What}");
-            return false;
-        }
-
         Begin(operation, path);
         try
         {
             action();
-            return true;
+            if (TooMuch() is not { } what)
+            {
+                return true;
+            }
+
+            Fail(line, operation, what);
+            Report("memory", operation, path, what);
+            return false;
         }
         catch (Exception e)
         {
             Fail(line, operation, Text(e));
-            if (e is OutOfMemoryException)
+            if (TooMuch(e) is { } tooMuch)
             {
-                Report("memory", operation, path, e.Message);
+                Report("memory", operation, path, tooMuch);
             }
 
             return false;
@@ -183,10 +222,21 @@ public sealed class Observation
     /// </summary>
     /// <param name="line">The object.</param>
     /// <param name="reader">What the format opened.</param>
-    /// <param name="open">Opens the object with that reader, or with another one of the same volume: a later <see cref="Stage" /> has its own. It must not hold the reader.</param>
+    /// <param name="open">Opens the object with that reader, or with another one of the same volume, as <see cref="OtherOrders" /> has. It must not hold the reader.</param>
     public void Content<TReader>(JsonObject line, TReader reader, Func<TReader, Stream> open)
         where TReader : notnull
     {
+        if (LeavesOut(Judge.PathOf(line)))
+        {
+            Lines.Remove(line);
+            return;
+        }
+
+        if (IsForOtherOrders && !OtherOrders.Wants(Judge.PathOf(line), _expectedByPath.Value[Judge.PathOf(line)].FirstOrDefault()?.Content))
+        {
+            return;
+        }
+
         Stream? stream = null;
         var again = ForAnyReader(open);
         if (Step("open", line, () => stream = open(reader)))
@@ -198,7 +248,7 @@ public sealed class Observation
         }
     }
 
-    // Apart from Content, whose lambdas hold the first reader: that one can be too large to be there beside the next.
+    // Apart from Content, whose lambdas hold the first reader.
     private static Func<object, Stream> ForAnyReader<TReader>(Func<TReader, Stream> open) => reader => open((TReader)reader);
 
     /// <summary>Behind the name of a time: what the reader gives where the zone of the time is not recorded. See <see cref="LocalTime" />.</summary>
@@ -247,141 +297,36 @@ public sealed class Observation
         try
         {
             reader = open();
-            return true;
+            OpenError = TooMuch();
         }
         catch (Exception e)
         {
-            Report(e is OutOfMemoryException ? "memory" : "refused", Mount, VolumePath, Text(e));
             reader = default;
-            return false;
+            var tooMuch = TooMuch(e);
+            OpenError = tooMuch ?? Text(e);
+            if (tooMuch is null)
+            {
+                return false;
+            }
         }
-        finally
+
+        IsOpen = OpenError is null;
+        if (!IsOpen)
         {
-            Progress();
+            Report("memory", Mount, VolumePath, OpenError!);
         }
+
+        return IsOpen;
     }
 
-    /// <summary>When the stage began, in the time of <see cref="Environment.TickCount64" />.</summary>
-    internal long StageStart => Volatile.Read(ref _stageStart);
-
-    /// <summary>Opens the volume anew. Null: it did not open the first time, and then there are no later stages.</summary>
+    /// <summary>Opens the volume anew. Null: it did not open the first time.</summary>
     internal Func<object>? OpenAgain { get; set; }
 
-    /// <summary>The reader of the ordinary reading, until the first stage that does not ask for it.</summary>
-    internal object? First { get; set; }
-
-    /// <summary>Adds a stage before those that are there: the other orders are the last, and the slowest.</summary>
-    internal void AddStage(Stage stage) => _stages.Insert(_stages.Count - 1, stage);
-
-    /// <summary>Hands the test of a stage a value.</summary>
-    internal void Say<T>(T value) => Write($"= {HalfPairs.ToJson(value)}");
-
-    /// <summary>Ends the ordinary reading, and runs the later stages one after the other, or those of them that are asked for.</summary>
-    internal void RunStages(TimeSpan time, IReadOnlyList<string>? only)
-    {
-        WriteCurrent();
-        EndStage();
-        var stages = _stages.Where(stage => OpenAgain is not null && (only is null || only.Contains(stage.Name))).ToList();
-        Write(Stages + string.Join(' ', stages.Select(stage => stage.Name)));
-        foreach (var stage in stages)
-        {
-            Volatile.Write(ref _stageStart, Environment.TickCount64);
-            Write(string.Create(CultureInfo.InvariantCulture, $"{StageBegins}{stage.Name} {time.TotalMilliseconds:0}"));
-            Begin(stage.Name, VolumePath);
-
-            if (!stage.OnFirst)
-            {
-                First = null;
-            }
-
-            // The reader of the stage before can hold much, and until its finalizer has run.
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            RunStage(stage, time);
-            EndStage();
-        }
-    }
-
-    // Apart from the loop, which would hold the reader while the next stage opens another.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private void RunStage(Stage stage, TimeSpan time)
-    {
-        object? reader = null;
-        try
-        {
-            (reader, First) = ((stage.OnFirst ? First : null) ?? OpenAgain!(), null);
-        }
-        catch (Exception e)
-        {
-            Report(Stage.Open, stage.Name, VolumePath, Text(e));
-        }
-
-        Progress();
-        if (reader is not null)
-        {
-            try
-            {
-                stage.Run(reader, time);
-            }
-            catch (Exception e)
-            {
-                // The reader threw where nothing expects it. It is of this stage alone.
-                Report(Stage.Throws, stage.Name, Place.Path, Text(e));
-            }
-        }
-    }
-
-    private void EndStage()
-    {
-        SampleMemory();
-        Write(string.Create(CultureInfo.InvariantCulture, $"{StageEnds}{Interlocked.Exchange(ref _peak, 0)}"));
-    }
-
-    /// <summary>Looks how much memory the process uses. The watchdog does that all the time.</summary>
-    internal void SampleMemory()
-    {
-        var now = Environment.WorkingSet;
-        if (now > Volatile.Read(ref _peak))
-        {
-            Volatile.Write(ref _peak, now);
-        }
-    }
-
-    internal void WriteCurrent()
-    {
-        if (_current is { } line)
-        {
-            _current = null;
-            Write(line == Volume ? new JsonObject { ["volume"] = line.DeepClone() }.ToJsonString() : WithPath(line));
-        }
-    }
-
-    // The path is written apart: it can have half pairs.
-    private static string WithPath(JsonObject line)
-    {
-        var rest = line.DeepClone().AsObject();
-        rest.Remove("path");
-        var text = rest.ToJsonString();
-        return $"{{\"path\":{HalfPairs.ToJson(Judge.PathOf(line))}{(rest.Count > 0 ? "," : "")}{text[1..]}";
-    }
-
-    internal void Report(string kind, string operation, string path, string what) =>
-        Write($"! {HalfPairs.ToJson(new ReadEvent(kind, operation, path, what))}");
-
-    internal void Write(string line)
-    {
-        // The watchdog writes too.
-        lock (_output)
-        {
-            // The tab is the sign of a whole line: the process can end while it writes. In JSON a tab is escaped.
-            _output.Write(line + "\t\n");
-            _output.Flush();
-        }
-    }
+    internal void Report(string kind, string operation, string path, string what) => Events.Add(new(kind, operation, path, what));
 
     internal static string Text(Exception e) => $"{e.GetType().Name}: {e.Message}";
 
-    private static List<ExpectedObject> ExpectedObjects(ICorpusFormat format, Fixture fixture)
+    private List<ExpectedObject> ExpectedObjects(ICorpusFormat format, Fixture fixture)
     {
         // A value for an object of the listing becomes an object of its own, with the size that goes with it when it says one.
         var changes = Guide.ChangesOf(fixture.Expect).SelectMany(list => list).Select(change => change!.AsObject());
@@ -399,12 +344,21 @@ public sealed class Observation
             return new(path, (string?)line["type"], SizeOf(line["size"]), content, (string?)line["lvm:lv_uuid"]);
         }
 
+        void See(JsonObject line)
+        {
+            if (format.CanSee(line))
+            {
+                _seen.Add(Judge.PathOf(line));
+            }
+        }
+
         var objects = new List<ExpectedObject>();
         var others = new HashSet<string>(StringComparer.Ordinal);
         foreach (var line in fixture.Listing().Skip(1))
         {
             if (format.MayGive(line))
             {
+                See(line);
                 objects.Add(ObjectOf(Judge.PathOf(line), line));
             }
             else
@@ -422,6 +376,7 @@ public sealed class Observation
                 whole["path"] = path;
                 if (format.MayGive(whole))
                 {
+                    See(whole);
                     objects.Add(ObjectOf(path, line));
                 }
             }
@@ -433,23 +388,130 @@ public sealed class Observation
     // A damaged table can say a size beyond a long, and no reader has a hint of it.
     private static long? SizeOf(JsonNode? size) => size is JsonValue value && value.TryGetValue(out long bytes) ? bytes : null;
 
-    private static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
+    internal static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
+
+    /// <summary>The reading begins, on the thread that does it.</summary>
+    internal void Start(ReadingNow? now)
+    {
+        _now = now;
+        _allocated = GC.GetAllocatedBytesForCurrentThread();
+        Progress();
+        Volatile.Write(ref _start, Environment.TickCount64);
+        _clock.Start();
+    }
+
+    /// <summary>What the reader gave, for <see cref="Judge" />.</summary>
+    internal Answer ToAnswer() => new(IsOpen, OpenError, Lines, Events, LeftOut);
+
+    /// <summary>Reports a reader that took longer than the limit of a broken disk. It is the case's failure: at its first object, or at the volume.</summary>
+    internal void CheckTime(Fixture fixture)
+    {
+        if (fixture.Limit is { } limit && Took > limit.Time + ReaderLimits.TimeFor(fixture.ListingBytes))
+        {
+            if (!Alone.IsAlone)
+            {
+                throw new AgainException();
+            }
+
+            Report(Judge.Limit, "read", fixture.Cases.SelectMany(known => known.Paths).FirstOrDefault() ?? VolumePath,
+                string.Create(CultureInfo.InvariantCulture, $"took {Took.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s"));
+        }
+    }
+
+    /// <summary>Does work of the test itself on the reader's thread. Neither its time nor its memory counts for the reader.</summary>
+    private T Aside<T>(Func<T> work)
+    {
+        var (runs, before) = (_clock.IsRunning, GC.GetAllocatedBytesForCurrentThread());
+        _clock.Stop();
+        var result = work();
+        _allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+        Volatile.Write(ref _progress, Environment.TickCount64);
+        if (runs)
+        {
+            _clock.Start();
+        }
+
+        return result;
+    }
+
+    /// <summary>The reading has ended.</summary>
+    internal void End() => _clock.Stop();
+
+    /// <summary>Nobody waits for the reader any more. If it ever gets on, it ends at the next operation.</summary>
+    /// <returns>False when it has ended meanwhile.</returns>
+    internal bool Abandon() => Interlocked.CompareExchange(ref _end, Abandoned, 0) == 0;
+
+    /// <summary>The thread of the reader ends.</summary>
+    /// <returns>False when nobody waits for it any more.</returns>
+    internal bool Finish() => Interlocked.CompareExchange(ref _end, Finished, 0) == 0;
 
     internal void Begin(string operation, string path)
     {
         Progress();
-        Place = (operation, path);
-        Write($"@ {operation} {HalfPairs.ToJson(path)}");
+        if (Volatile.Read(ref _end) == Abandoned)
+        {
+            throw new TookTooLongException("nobody waits for it any more");
+        }
+
+        _most = 0;
+        Place = $"{operation} {path}";
+        _now?.Is(operation, path);
     }
 
-    /// <summary>What ended an earlier process in an operation, or null. The operation is left out then.</summary>
-    internal ReadEvent? SkipOf(string operation, string path) => _skip.GetValueOrDefault((operation, path));
+    /// <summary>Tells that the reader got on. Called on its own thread alone.</summary>
+    internal void Progress()
+    {
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        _most = Math.Max(_most, allocated - _allocated);
+        MostAllocated = Math.Max(_most, MostAllocated);
+        _allocated = allocated;
+        Volatile.Write(ref _progress, Environment.TickCount64);
+    }
 
-    /// <summary>Tells that the operation that runs has a second object from here on.</summary>
-    internal void BeginWith(string path) => Write($"& {HalfPairs.ToJson(path)}");
+    /// <summary>
+    /// What to say where the operation allocated more at once than the disk allows, else null. Several disks are read at the same time, so the memory
+    /// of the process says nothing of one. What the thread of a reader allocates is its own, and a count of it does not fall when memory is freed:
+    /// it is taken between two signs that the reader gets on, where reading a file takes little and a buffer with a length from a broken disk much.
+    /// </summary>
+    internal string? TooMuch()
+    {
+        Progress();
+        return _most > _memory ? string.Create(CultureInfo.InvariantCulture, $"it allocated {_most >> 20} MiB at once, and the limit is {_memory >> 20} MiB") : null;
+    }
 
-    /// <summary>Tells the watchdog that the reader got on.</summary>
-    internal void Progress() => Volatile.Write(ref _progress, Environment.TickCount64);
+    /// <summary>What to say where the operation threw for want of memory, also when it was the process that had no more, or null.</summary>
+    internal string? TooMuch(Exception e)
+    {
+        if (TooMuch() is { } tooMuch)
+        {
+            return tooMuch;
+        }
+
+        if (!Alone.IsNoMemory(e))
+        {
+            return null;
+        }
+
+        RanOut = true;
+        return Text(e);
+    }
+
+    /// <summary>Called when the reader reads the disk. Ends one that has allocated too much already, and one that nobody waits for.</summary>
+    internal void Check()
+    {
+        if (Volatile.Read(ref _end) == Abandoned)
+        {
+            throw new TookTooLongException("nobody waits for it any more");
+        }
+
+        if (GC.GetAllocatedBytesForCurrentThread() - _allocated > _memory && _clock.IsRunning)
+        {
+            throw new OutOfMemoryException("the reader allocates too much");
+        }
+    }
+
+    /// <summary>Whether the reader's API gives the object. If not it may still give it, and that counts neither way.</summary>
+    internal bool IsSeen(string path) => !_expectedByPath.Value.Contains(path) || _seen.Contains(path);
 
     private JsonObject Hash(JsonObject line, Stream stream, Func<object, Stream> open)
     {
@@ -462,14 +524,12 @@ public sealed class Observation
 
         // A reader that gives a size beyond every answer is wrong already, and the size may be anything.
         var path = Judge.PathOf(line);
-        size = Math.Min(size, _expectedByPath[path].Max(e => e.Size) ?? size);
+        size = Math.Min(size, _expectedByPath.Value[path].Max(e => e.Size) ?? size);
 
         // The answers for one object can have different holes, and each hash is compared with the answer of the same holes.
         var hashes = new JsonArray();
         var isKnown = false;
 
-        // Of a large file the samples have to be taken again.
-        var before = size <= OtherOrders.WholeLimit ? _read.GetValueOrDefault(path) : null;
         foreach (var sameHoles in contents.GroupBy(content => content["holes"]?.ToJsonString() ?? "[]"))
         {
             // Two answers with the same holes can leave different ranges undefined. The hash of the one that is right stands for both.
@@ -477,12 +537,12 @@ public sealed class Observation
             {
                 var samples = OtherOrders.SamplesOf(path, size, content);
                 var start = Stopwatch.GetTimestamp();
-                var hash = before is null ? HashOf(stream, size, content, samples) : HashIn(before, sameHoles.Key);
-                return (Content: content, Hash: hash, Samples: samples, Time: before is null ? Stopwatch.GetElapsedTime(start) : (TimeSpan?)null);
+                var hash = HashOf(stream, size, content, samples);
+                return (Content: content, Hash: hash, Samples: samples, Time: Stopwatch.GetElapsedTime(start));
             }).ToList();
             var right = found.Find(f => f.Hash == (string?)f.Content["sha256"]);
             var (first, hash, taken, time) = right.Content is not null ? right : found[0];
-            if (right.Content is not null && !isKnown)
+            if (IsForOtherOrders && right.Content is not null && !isKnown)
             {
                 isKnown = true;
                 OtherOrders.Add(path, size, first, hash, open, taken, time, (long)line["size"]! == size);
@@ -500,17 +560,13 @@ public sealed class Observation
         return result;
     }
 
-    // What Hash made in an earlier process.
-    private static string HashIn(JsonObject content, string holes) =>
-        (string)((content["by_holes"] as JsonArray)?.First(part => (part!["holes"]?.ToJsonString() ?? "[]") == holes) ?? content)["sha256"]!;
-
     /// <summary>The contents that the answers give the object, one for each set of holes and undefined ranges.</summary>
     private List<JsonObject> ContentsOf(JsonObject line, long size)
     {
         // Where names cannot be compared the object is none of the listing's by name: then it can be any of its folder with the same size.
         var path = Judge.PathOf(line);
-        var objects = _expectedByPath.Contains(path)
-            ? _expectedByPath[path]
+        var objects = _expectedByPath.Value.Contains(path)
+            ? _expectedByPath.Value[path]
             : _expectedByFolder.Value[FolderOf(path)].Where(e => e.Size == size);
         return [.. objects.Select(e => e.Content).OfType<JsonObject>().DistinctBy(content => (content["holes"]?.ToJsonString() ?? "[]", string.Join(',', Undefined(content))))];
     }

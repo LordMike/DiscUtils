@@ -1,0 +1,3 @@
+# fixture	path	hang or crash	what DiscUtils does
+btrfs-val-files-plain	"/cases/BTRFS-SYMLINK-006/a"	crash	two links that name each other are followed until the stack overflows
+btrfs-val-files-plain	"/cases/BTRFS-SYMLINK-006/b"	crash	two links that name each other are followed until the stack overflows

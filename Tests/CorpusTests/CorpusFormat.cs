@@ -55,6 +55,9 @@ public interface ICorpusFormat
     /// Opens the volume and reads all of it. Only an exception of the reader is its refusal; one of the format's own code fails the test.
     /// </summary>
     void Read(Fixture fixture, FixtureDisks disks, Observation into);
+
+    /// <summary>Opens the volume and asks the reader for its used and free space alone. Null: it did not open, or has no such numbers.</summary>
+    GivenNumbers? ReadSpace(Fixture fixture, FixtureDisks disks, Observation into);
 }
 
 /// <summary>What a format says of a case beside the comparison with the listing.</summary>
@@ -111,10 +114,12 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
         if (into.TryOpen(Opening(fixture, disks), out var reader))
         {
             into.OpenAgain = () => Opening(fixture, disks)()!;
-            into.First = reader;
             Observe(reader, fixture, into);
         }
     }
+
+    /// <inheritdoc />
+    public virtual GivenNumbers? ReadSpace(Fixture fixture, FixtureDisks disks, Observation into) => null;
 
     /// <summary>
     /// Works out what the reader is given, and returns the call that opens the volume. An exception of that call alone is a refusal.
@@ -167,13 +172,20 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         offset is null ? volume : new SubStream(volume, long.Parse(offset, CultureInfo.InvariantCulture), volume.Length - long.Parse(offset, CultureInfo.InvariantCulture));
 
     /// <inheritdoc />
-    protected sealed override void Observe(T fs, Fixture fixture, Observation into)
+    public sealed override GivenNumbers? ReadSpace(Fixture fixture, FixtureDisks disks, Observation into)
     {
-        if (Space.IsSound(fixture) && fs.SupportsUsedAvailableSpace)
+        if (!into.TryOpen(Opening(fixture, disks), out var fs) || !fs.SupportsUsedAvailableSpace)
         {
-            into.AddStage(Space.StageOf(into));
+            return null;
         }
 
+        into.Begin(Space.Operation, Observation.VolumePath);
+        return new(fs.UsedSpace, fs.AvailableSpace, fs.Size);
+    }
+
+    /// <inheritdoc />
+    protected sealed override void Observe(T fs, Fixture fixture, Observation into)
+    {
         into.Step("lstat", into.Volume, () =>
         {
             into.Volume["label"] = fs.VolumeLabel;
@@ -196,6 +208,11 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         while (pending.TryPop(out var entry))
         {
             var (fsPath, path, raw) = entry;
+            if (into.LeavesOut(path))
+            {
+                continue;
+            }
+
             var line = into.Add(path);
             if (raw is not null)
             {

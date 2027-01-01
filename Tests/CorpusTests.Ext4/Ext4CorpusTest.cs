@@ -1,25 +1,36 @@
-using System.Threading.Tasks;
 using Xunit;
 
 namespace CorpusTests.Ext4;
 
-/// <summary>Reads the ext4 fixtures with DiscUtils.Ext.</summary>
-public sealed class Ext4CorpusTest(CorpusRun<Ext4Format> run) : CorpusTest<Ext4Format>(run)
+/// <summary>Reads the ext4 fixtures with DiscUtils.Ext, each file from front to back.</summary>
+public sealed class Ext4ReadingTest(ReadingRun<Ext4Format> run) : ReadingTest<Ext4Format>(run)
 {
     [CorpusTheory("ext4"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task Fixture(string fixture) => Judge(fixture);
+    public void Fixture(string fixture) => Judge(fixture);
+}
 
+/// <summary>Reads the same files in other orders.</summary>
+public sealed class Ext4OtherOrdersTest(OtherOrdersRun<Ext4Format> run) : OtherOrdersTest<Ext4Format>(run)
+{
     [CorpusTheory("ext4"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+    public void ReadsInOtherOrders(string fixture) => Judge(fixture);
+}
 
+/// <summary>Asks DiscUtils.Ext for the space of each volume.</summary>
+public sealed class Ext4SpaceTest(SpaceRun<Ext4Format> run) : SpaceTest<Ext4Format>(run)
+{
     [CorpusTheory("ext4"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task GivesUsedAndFreeSpace(string fixture) => JudgeSpace(fixture);
+    public void GivesUsedAndFreeSpace(string fixture) => Judge(fixture);
+}
 
+/// <summary>Checks the set and the lists of known failures.</summary>
+public sealed class Ext4SetTest : SetTest<Ext4Format>
+{
     [CorpusFact("ext4")]
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("ext4")]
-    public Task KnownFailuresAreCurrent() => CheckLists();
+    public void KnownFailuresAreCurrent() => CheckLists();
 
     [CorpusFact("ext4")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();

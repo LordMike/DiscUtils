@@ -60,7 +60,7 @@ public sealed record ExpectCase(
 }
 
 /// <summary>How long and with how much memory a right reader ends on a broken disk.</summary>
-/// <param name="Time">The time, without starting the process.</param>
+/// <param name="Time">The time.</param>
 /// <param name="MemoryBytes">The memory.</param>
 public sealed record DiskLimit(TimeSpan Time, long MemoryBytes);
 
@@ -154,14 +154,20 @@ public sealed class Fixture
 
     internal static bool IsBootLine(JsonObject line) => line.ContainsKey("boot");
 
-    private IEnumerable<JsonObject> Lines()
+    /// <summary>Whether Linux had an error at any object.</summary>
+    internal bool HasErrors() => Texts().Where(line => line.Contains("\"errors\"", StringComparison.Ordinal)).Select(line => JsonNode.Parse(line)!.AsObject())
+        .Any(line => line["errors"] is JsonObject { Count: > 0 });
+
+    private IEnumerable<JsonObject> Lines() => Texts().Select(line => JsonNode.Parse(line)!.AsObject());
+
+    private IEnumerable<string> Texts()
     {
         using var reader = new StreamReader(Set.OpenFile(ListingFile));
         while (reader.ReadLine() is { } line)
         {
             if (line.Length > 0)
             {
-                yield return JsonNode.Parse(line)!.AsObject();
+                yield return line;
             }
         }
     }

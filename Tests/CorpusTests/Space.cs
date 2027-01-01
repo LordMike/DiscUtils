@@ -47,13 +47,19 @@ public sealed record SpaceRule(IReadOnlyList<SpaceValue> Used, IReadOnlyList<Spa
     public static SpaceRule Exact(GivenSpace given) => new([new(given.Used, "in use")], [new(given.Free, "all that is free")]);
 }
 
+/// <summary>What a reader gave for the space of a volume, in bytes.</summary>
+/// <param name="Used">The used space.</param>
+/// <param name="Free">The free space.</param>
+/// <param name="Size">The size of the volume, which both have to go into.</param>
+public sealed record GivenNumbers(long Used, long Free, long Size);
+
 /// <summary>
-/// The <see cref="Stage" /> that asks for the used and free space of the whole volume. What is right is what the original driver said, as
+/// Compares the used and free space of the whole volume. What is right is what the original driver said, as
 /// the format's <see cref="ICorpusFormat.SpaceOf" /> reads it.
 /// </summary>
 internal static class Space
 {
-    /// <summary>The name of the stage.</summary>
+    /// <summary>The name of the operation.</summary>
     internal const string Operation = "space";
 
     /// <summary>The names of the two values, in the list of known failures too.</summary>
@@ -72,43 +78,28 @@ internal static class Space
     private const string Between = "wrong";
     private const string NotGiven = "not-given";
     private const string NoRule = "no-rule";
-
-    /// <summary>A value that the reader gave.</summary>
-    internal sealed record Value(string Name, long Bytes);
+    private const string Throws = "throws";
 
     /// <summary>Whether the disk is one that every reader has to read whole. The numbers of a broken one say little.</summary>
     internal static bool IsSound(Fixture fixture) => fixture.Open == ExpectOpen.Ok
         && fixture.Expect["cases"]!.AsArray().All(entry => (string?)entry!["class"] == "VAL");
 
-    /// <summary>
-    /// The stage. It asks the first reader, as a third opening of the volume would cost more than the question. The ordinary reading has ended
-    /// by then, so a hang or crash here takes nothing of it along, and the stage after it has a reader of its own.
-    /// </summary>
-    internal static Stage StageOf(Observation into) => new(Operation, (reader, _) =>
-    {
-        var fs = (DiscFileSystem)reader;
-        into.Say(new Value(Used, fs.UsedSpace));
-        into.Say(new Value(Free, fs.AvailableSpace));
-        into.Say(new Value(Size, fs.Size));
-    }, OnFirst: true);
-
-    /// <summary>Compares what the reader gave.</summary>
-    internal static StageResult ResultOf(ICorpusFormat format, Fixture fixture, IReadOnlyList<JsonObject> listing, Answer answer)
+    /// <summary>Works out what is right, and has the reader asked only where there is a right answer.</summary>
+    /// <param name="format">The format.</param>
+    /// <param name="fixture">The fixture.</param>
+    /// <param name="read">Asks the reader, and says why it did not open the volume if so.</param>
+    internal static PathResult ResultOf(ICorpusFormat format, Fixture fixture, Func<(GivenNumbers? Numbers, string? OpenError)> read)
     {
         if (!IsSound(fixture))
         {
-            return StageResult.Nothing("a case of it is about a broken or odd disk", true);
+            return PathResult.Nothing("a case of it is about a broken or odd disk");
         }
 
-        if (listing.Skip(1).Any(line => line["errors"] is JsonObject { Count: > 0 }))
+        var volume = fixture.Listing().First();
+        JsonNode? Field(string name) => VolumeField(fixture, volume, $"{format.Name}:{name}");
+        if (GivenOf(VolumeField(fixture, volume, "space"), Field) is not { } space)
         {
-            return StageResult.Nothing("Linux did not read all of it", true);
-        }
-
-        JsonNode? Field(string name) => VolumeField(fixture, listing[0], $"{format.Name}:{name}");
-        if (GivenOf(VolumeField(fixture, listing[0], "space"), Field) is not { } space)
-        {
-            return StageResult.Nothing("the listing does not have the space of the volume", true);
+            return PathResult.Nothing("the listing does not have the space of the volume");
         }
 
         SpaceRule? rule;
@@ -116,7 +107,7 @@ internal static class Space
         {
             rule = format.SpaceOf(fixture, space, Field);
         }
-        catch (Exception e)
+        catch (Exception e) when (!Alone.IsNoMemory(e))
         {
             // The listing is not as the format expects it. That is a matter of this test alone.
             return Fault(NoRule, $"the listing does not say what is right: {Observation.Text(e)}");
@@ -124,47 +115,47 @@ internal static class Space
 
         if (rule is null)
         {
-            return StageResult.Nothing("the reader does not give it", true);
+            return PathResult.Nothing("the reader does not give it");
         }
 
         if (rule.NotJudged is not null)
         {
-            return StageResult.Nothing(rule.NotJudged, true);
+            return PathResult.Nothing(rule.NotJudged);
         }
 
-        if (!answer.Opened)
+        if (fixture.HasErrors())
         {
-            // A hang there can be the machine's.
-            return StageResult.Nothing($"the reader did not open it: {answer.OpenError}", !answer.Events.Any(e => e.Operation == Observation.Mount));
+            return PathResult.Nothing("Linux did not read all of it");
         }
 
-        if (answer.Stages.GetValueOrDefault(Operation) is not { } stage)
+        GivenNumbers? numbers;
+        try
         {
-            if (answer.Stages.ContainsKey(OtherOrders.Operation))
+            (numbers, var openError) = read();
+            if (openError is not null)
             {
-                return Fault(NotGiven, "the reader says that it does not give the space");
+                return PathResult.Nothing($"the reader did not open it: {openError}");
             }
-
-            return StageResult.Nothing("the reading did not come to it", false);
         }
-
-        var values = stage.Said.Select(said => HalfPairs.FromJson<Value>(said)).ToDictionary(value => value.Name, value => value.Bytes, StringComparer.Ordinal);
-        var faults = stage.Events.Where(e => e.Kind != Stage.TimeUp).GroupBy(e => e.Path, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => string.Join(',', g.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal)), StringComparer.Ordinal);
-        var events = stage.Events.ToList();
-        var judged = new HashSet<string>(StringComparer.Ordinal);
-        if (stage.IsWhole)
+        catch (Exception e) when (e is not (TookTooLongException or AgainException) && !Alone.IsNoMemory(e))
         {
-            // What was known to throw does not any more.
-            judged.Add(Observation.VolumePath);
+            return Fault(Throws, Observation.Text(e));
         }
 
+        if (numbers is null)
+        {
+            return Fault(NotGiven, "the reader says that it does not give the space");
+        }
+
+        // What was known to throw does not any more.
+        var judged = new HashSet<string>(StringComparer.Ordinal) { Observation.VolumePath };
+        var faults = new Dictionary<string, string>(StringComparer.Ordinal);
+        var events = new List<ReadEvent>();
         var isPending = false;
         var told = new List<string>();
-        foreach (var (name, right) in new[] { (Used, rule.Used), (Free, rule.Free) }.Where(value => value.Item2.Count > 0 && values.ContainsKey(value.Item1)))
+        foreach (var (name, given, right) in new[] { (Used, numbers.Used, rule.Used), (Free, numbers.Free, rule.Free) }.Where(value => value.Item3.Count > 0))
         {
             judged.Add(name);
-            var given = values[name];
             var asked = string.Join(" or ", right.Select(Text));
             if (right.FirstOrDefault(value => value.Least <= given && given <= value.Most) is { } same)
             {
@@ -187,22 +178,18 @@ internal static class Space
             told.Add(what);
         }
 
-        if (values.TryGetValue(Size, out var whole))
+        judged.Add(Size);
+        if (numbers.Used < 0 || numbers.Free < 0 || numbers.Used > numbers.Size - numbers.Free)
         {
-            judged.Add(Size);
-            if (values[Used] < 0 || values[Free] < 0 || values[Used] > whole - values[Free])
-            {
-                const string kind = "exceeded";
-                faults[Size] = kind;
-                events.Add(new(kind, Operation, Size, $"{values[Used]} used and {values[Free]} free do not go into {whole}"));
-                told.Add(events[^1].What);
-            }
+            const string kind = "exceeded";
+            faults[Size] = kind;
+            events.Add(new(kind, Operation, Size, $"{numbers.Used} used and {numbers.Free} free do not go into {numbers.Size}"));
+            told.Add(events[^1].What);
         }
 
-        var why = stage.IsWhole ? null : $"it ended early: {stage.Events.LastOrDefault()?.What}";
-        return new(why, judged, faults, stage.IsWhole, events) { Title = Title, Told = string.Join("; ", told), Pending = isPending && faults.Keys.All(name => name is Used or Free) ? rule.Pending : null };
+        return new(null, judged, faults, true, events) { Title = Title, Told = string.Join("; ", told), Pending = isPending && faults.Keys.All(name => name is Used or Free) ? rule.Pending : null };
 
-        static StageResult Fault(string kind, string what) => new(null, new HashSet<string>(), new Dictionary<string, string> { [Observation.VolumePath] = kind }, true,
+        static PathResult Fault(string kind, string what) => new(null, new HashSet<string>(), new Dictionary<string, string> { [Observation.VolumePath] = kind }, true,
             [new(kind, Operation, Observation.VolumePath, what)]) { Title = Title, Told = what };
     }
 
@@ -225,7 +212,7 @@ internal static class Space
 
     /// <summary>A field of the volume as the block corrects it, else as Linux shows it.</summary>
     private static JsonNode? VolumeField(Fixture fixture, JsonObject volume, string field) =>
-        (fixture.Expect["right"] as JsonArray)?.FirstOrDefault(r => (string?)r!["path"] == Observation.VolumePath && (string?)r["field"] == field) is { } given
+        (fixture.Expect["right"] as JsonArray)?.FirstOrDefault(r => Guide.Str(r!["path"]) == Observation.VolumePath && (string?)r["field"] == field) is { } given
             ? given["value"]
             : volume["volume"]?[field];
 }

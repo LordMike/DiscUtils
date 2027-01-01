@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using DiscUtils;
 using DiscUtils.Partitions;
 using DiscUtils.Streams;
@@ -8,20 +7,28 @@ using Xunit;
 
 namespace CorpusTests.Partitions;
 
-/// <summary>Reads the partition tables of the fixtures with DiscUtils.Core.</summary>
-public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : CorpusTest<PartitionsFormat>(run)
+/// <summary>Reads the partition tables of the fixtures with DiscUtils.Core, each file from front to back.</summary>
+public sealed class PartitionsReadingTest(ReadingRun<PartitionsFormat> run) : ReadingTest<PartitionsFormat>(run)
 {
     [CorpusTheory("partitions"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task Fixture(string fixture) => Judge(fixture);
+    public void Fixture(string fixture) => Judge(fixture);
+}
 
+/// <summary>Reads the same files in other orders.</summary>
+public sealed class PartitionsOtherOrdersTest(OtherOrdersRun<PartitionsFormat> run) : OtherOrdersTest<PartitionsFormat>(run)
+{
     [CorpusTheory("partitions"), MemberData(nameof(Fixtures), DisableDiscoveryEnumeration = true)]
-    public Task ReadsInOtherOrders(string fixture) => JudgeOrders(fixture);
+    public void ReadsInOtherOrders(string fixture) => Judge(fixture);
+}
 
+/// <summary>Checks the set and the lists of known failures.</summary>
+public sealed class PartitionsSetTest : SetTest<PartitionsFormat>
+{
     [CorpusFact("partitions")]
     public void SetIsComplete() => CheckSet();
 
     [CorpusFact("partitions")]
-    public Task KnownFailuresAreCurrent() => CheckLists();
+    public void KnownFailuresAreCurrent() => CheckLists();
 
     [CorpusFact("partitions")]
     public void ListingsPassAsTheirOwnReading() => CheckListings();
@@ -45,7 +52,12 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
         var set = CorpusSet.Locate("partitions")!;
         var missed = set.Fixtures.Select(set.Load)
             .Where(fixture => fixture.Open == ExpectOpen.Ok && fixture.Cases.All(c => c.Result == CaseResult.ReadsAsValid))
-            .Select(fixture => (fixture.Name, Problem: Detect(fixture)))
+            .Select(fixture =>
+            {
+                string? problem = null;
+                WithDisks(fixture, disks => problem = Detect(fixture, disks));
+                return (fixture.Name, Problem: problem);
+            })
             .Where(f => f.Problem is not null)
             .ToDictionary(f => f.Name, f => f.Problem);
         var changed = missed.Where(m => !Undetected.Contains(m.Key)).Select(m => $"{m.Key}: {m.Value}")
@@ -53,9 +65,8 @@ public sealed class PartitionsCorpusTest(CorpusRun<PartitionsFormat> run) : Corp
         Assert.True(!changed.Any(), string.Join('\n', changed));
     }
 
-    private static string? Detect(Fixture fixture)
+    private static string? Detect(Fixture fixture, FixtureDisks disks)
     {
-        using var disks = FixtureDisks.Open(fixture);
         var content = disks.Image.Content;
         using var disk = new DiscUtils.Raw.Disk(content, Ownership.None, Geometry.LbaAssistedBiosGeometry(content.Length, fixture.SectorSize));
         var kind = (string?)fixture.Listing().First()["volume"]?["partitions:table"] ?? PartitionsFormat.TableOf(fixture);

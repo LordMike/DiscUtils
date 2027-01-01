@@ -9,6 +9,14 @@ using System.Text.RegularExpressions;
 
 namespace CorpusTests;
 
+/// <summary>What a reader gave of a fixture.</summary>
+/// <param name="Opened">Whether the reader opened the volume.</param>
+/// <param name="OpenError">Why it did not.</param>
+/// <param name="Lines">The volume's line, then the objects.</param>
+/// <param name="Events">What went wrong beside the errors of objects.</param>
+/// <param name="LeftOut">The known hangs, which were not touched. It can be the volume.</param>
+internal sealed record Answer(bool Opened, string? OpenError, IReadOnlyList<JsonObject> Lines, IReadOnlyList<ReadEvent> Events, IReadOnlySet<string> LeftOut);
+
 /// <summary>What a reader did with a case.</summary>
 public enum Verdict
 {
@@ -18,20 +26,14 @@ public enum Verdict
     /// <summary>Another answer than the fixture says.</summary>
     Wrong,
 
-    /// <summary>The reader did not get on.</summary>
-    Hang,
-
-    /// <summary>The reader ended the process.</summary>
-    Crash,
-
-    /// <summary>The reader did not come to it.</summary>
+    /// <summary>The reader did not come to it, or was not let to it: see <see cref="KnownHangs" />.</summary>
     NotTested,
 }
 
 /// <summary>What a reader did with one case of a fixture.</summary>
 /// <param name="Case">The case's ID, or <see cref="Judge.NoCase" />.</param>
 /// <param name="Verdict">The verdict.</param>
-/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, hang, crash, timeout, limit, loop, memory.</param>
+/// <param name="Kinds">Sorted: the fields that differ, and missing, extra, count, errors, open, limit, loop, memory.</param>
 /// <param name="Answer">"strict" or "lenient", where the case has both answers: the one that the reader was held to.</param>
 /// <param name="Differences">Where the reader differs from the right answer.</param>
 public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<string> Kinds, string? Answer, IReadOnlyList<Guide.Wrong> Differences)
@@ -53,15 +55,9 @@ public sealed record CaseVerdict(string Case, Verdict Verdict, IReadOnlyList<str
 /// <param name="Opened">Whether the reader opened the volume.</param>
 /// <param name="OpenError">Why the reader refused the volume.</param>
 /// <param name="Cases">A verdict for each case, and one for the differences that no case is about.</param>
-/// <param name="Events">Hangs, crashes, timeouts, loops and memory.</param>
-/// <param name="Attempts">How many child processes it took to read it.</param>
-/// <param name="Orders">What came of reading its files again in other orders.</param>
-/// <param name="Space">What came of the used and free space of the volume.</param>
-public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenError, IReadOnlyList<CaseVerdict> Cases, IReadOnlyList<ReadEvent> Events, int Attempts, StageResult Orders, StageResult Space)
+/// <param name="Events">Loops, memory and the limit of a broken disk.</param>
+public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenError, IReadOnlyList<CaseVerdict> Cases, IReadOnlyList<ReadEvent> Events)
 {
-    /// <summary>The stages by name, for their time and memory.</summary>
-    internal IReadOnlyDictionary<string, StageReading> Stages { get; init; } = new Dictionary<string, StageReading>();
-
     private const int DifferencesShown = 10;
 
     /// <summary>Fails when a case is worse, better or other than the list of known failures says.</summary>
@@ -121,9 +117,6 @@ internal static partial class Judge
     /// <summary>Stands for a case where a difference is in none: a disk can hold more than its cases are about.</summary>
     public const string NoCase = "-";
 
-    /// <summary>The kind of an event where the time was up while the reader still got on. That is no fault of it.</summary>
-    internal const string Timeout = "timeout";
-
     /// <summary>The kind of an event where a reader missed the time of a broken disk's limit.</summary>
     internal const string Limit = "limit";
 
@@ -136,11 +129,9 @@ internal static partial class Judge
         var gaps = format.GapsOf(fixture);
         var whole = fixture.ReadListing();
 
-        // A disk that a right reader may refuse. One that gives nothing and no error has not refused it, nor has one that hangs or dies.
+        // A disk that a right reader may refuse. One that gives nothing and no error has not refused it, nor has one that runs out of memory.
         var mayRefuse = answer.Opened || fixture.Open == ExpectOpen.Refuses || answer.Events.Any(e => e.Operation == Observation.Mount) ? null
             : fixture.Cases.Select(c => c.MayRefuse).FirstOrDefault(why => why is not null);
-        var notRead = mayRefuse is null ? null : StageResult.Nothing($"the reader refuses the disk, which is right too: {mayRefuse}", true);
-        var space = notRead ?? Space.ResultOf(format, fixture, whole, answer);
         var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, whole);
         if (mayRefuse is null)
         {
@@ -152,19 +143,18 @@ internal static partial class Judge
 
         var corrected = Guide.Corrected(expect, listing);
         TakeEmptyLabel(corrected, answer);
-        var refused = !answer.Opened || format.EmptyMeansRefused && answer.IsComplete && answer.Lines.Count == 1
+        var refused = !answer.Opened || format.EmptyMeansRefused && answer.Lines.Count == 1
             && (fixture.Open == ExpectOpen.Refuses || corrected.Count > 1);
         var openError = answer.OpenError ?? (refused ? "it gives no object" : null);
 
-        FixtureResult Result(IEnumerable<CaseVerdict> verdicts) => new(fixture, !refused, openError, [.. verdicts], answer.Events, answer.Attempts,
-            notRead ?? OtherOrders.ResultOf(gaps, hidden, format.CanAsk(fixture), answer), space) { Stages = answer.Stages };
+        FixtureResult Result(IEnumerable<CaseVerdict> verdicts) => new(fixture, !refused, openError, [.. verdicts], answer.Events);
 
-        if (!format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind is "hang" or "crash" or "memory"))
+        if (answer.LeftOut.Contains(Observation.VolumePath) || !format.CanAsk(fixture) && !answer.Events.Any(e => e.Kind == "memory"))
         {
             return Result(fixture.Cases.Select(c => new CaseVerdict(c.Id, Verdict.NotTested, [], null, [])));
         }
 
-        // A reader that hangs or dies while it opens the volume has no answer at all. That is never the refusal that is asked for.
+        // A reader that runs out of memory while it opens the volume has no answer at all. That is never the refusal that is asked for.
         if (answer.Events.FirstOrDefault(e => e.Operation == Observation.Mount) is { } end)
         {
             return Result(fixture.Cases.Select(c => c.Id).DefaultIfEmpty(NoCase).Select(id => new CaseVerdict(id, VerdictOf([end], []), [end.Kind], null, [])));
@@ -186,19 +176,17 @@ internal static partial class Judge
             corrected = Guide.Corrected(check.Answer!, listing);
         }
 
-        // What stands for an object where the reader hung or died is no answer to compare. Objects it did not come to are not missing: those
-        // below such a folder or one with an error that is wrong, and all that are left when the reading ended there.
-        var ended = answer.Events.Where(e => e.Kind is "hang" or "crash" or Timeout).Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
-        var closed = check.Wrong.Where(w => w.Field == "errors").Select(w => w.Path).Concat(ended).ToHashSet(StringComparer.Ordinal);
+        // Objects that the reader did not come to are not missing: a known hang with all below it, and what is below a folder with an error that is wrong.
+        var closed = check.Wrong.Where(w => w.Field == "errors").Select(w => w.Path).Concat(answer.LeftOut).ToHashSet(StringComparer.Ordinal);
         var read = mine.Skip(1).Select(PathOf).ToHashSet(StringComparer.Ordinal);
         var unread = refused ? [] : corrected.Skip(1).Select(PathOf)
-            .Where(path => !read.Contains(path) && (!answer.IsComplete || closed.Any(c => c != path && Guide.Covers(c, path))))
+            .Where(path => !read.Contains(path) && (answer.LeftOut.Contains(path) || closed.Any(c => c != path && Guide.Covers(c, path))))
             .ToHashSet(StringComparer.Ordinal);
         var errorsOf = ErrorsOf(mine);
 
         // The folders of cases that were taken out. What is right there is not settled, also for a case of the whole volume.
         var gone = (expect["no_case"] as JsonArray ?? []).Select(folder => Guide.Str(folder!["path"])).ToList();
-        var differences = check.Wrong.Where(w => !ended.Contains(w.Path) && (KindOf(w) != "missing" || !unread.Contains(w.Path)))
+        var differences = check.Wrong.Where(w => KindOf(w) != "missing" || !unread.Contains(w.Path))
             .Where(w => !gone.Any(path => Guide.Covers(path, w.Path)))
             .Select(w => w.Field == "errors" ? w with { What = w.What + string.Concat(errorsOf[w.Path]) } : w)
             .ToList();
@@ -221,7 +209,7 @@ internal static partial class Judge
                 || mayRefuse is not null && known.MayRefuse is null
                 || refused && fixture.Open == ExpectOpen.Refuses && known.Result != CaseResult.Refuses
                 || unseen.Contains(known.Id)
-                || (known.WholeVolume ? !answer.IsComplete && unread.Count > 0 : unread.Any(path => known.Paths.Any(p => Guide.Covers(p, path))));
+                || (known.WholeVolume ? answer.LeftOut.Any(path => Guide.Owners(entries, path).Contains(known.Id)) : unread.Any(path => known.Paths.Any(p => Guide.Covers(p, path))));
             if (verdict == Verdict.Right && isOpen)
             {
                 verdict = Verdict.NotTested;
@@ -404,11 +392,7 @@ internal static partial class Judge
     private static partial Regex WholeTime();
 
     private static Verdict VerdictOf(IReadOnlyList<ReadEvent> events, IReadOnlyList<Guide.Wrong> differences) =>
-        events.Any(e => e.Kind == "hang") ? Verdict.Hang
-        : events.Any(e => e.Kind == "crash") ? Verdict.Crash
-        : differences.Count > 0 || events.Any(e => e.Kind != Timeout) ? Verdict.Wrong
-        : events.Count > 0 ? Verdict.NotTested
-        : Verdict.Right;
+        differences.Count > 0 || events.Count > 0 ? Verdict.Wrong : Verdict.Right;
 
     private static List<string> KindsOf(IEnumerable<ReadEvent> events, IEnumerable<Guide.Wrong> differences) =>
         [.. events.Select(e => e.Kind).Concat(differences.Select(KindOf)).Distinct().Order(StringComparer.Ordinal)];

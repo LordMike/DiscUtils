@@ -4,7 +4,6 @@ squashfs-grd-compress-012	SQUASHFS-GRD-COMPRESS-012	wrong	errors
 squashfs-grd-dir-017	SQUASHFS-GRD-DIR-017	wrong	errors
 squashfs-grd-dir-024	SQUASHFS-GRD-DIR-024	wrong	extra,missing
 squashfs-grd-file-019	SQUASHFS-GRD-FILE-019	wrong	errors
-squashfs-grd-file-021	SQUASHFS-GRD-FILE-021	hang	hang
 squashfs-grd-file-022	SQUASHFS-GRD-FILE-022	wrong	errors
 squashfs-grd-file-023	SQUASHFS-GRD-FILE-023	wrong	errors
 squashfs-grd-file-025	SQUASHFS-GRD-FILE-025	wrong	errors

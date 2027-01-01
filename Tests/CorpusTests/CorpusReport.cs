@@ -8,18 +8,21 @@ namespace CorpusTests;
 
 /// <summary>
 /// The files of a run, in &lt;DISCUTILS_CORPUS_REPORT&gt;/&lt;format&gt;/&lt;framework&gt;: summary.md, results.tsv with a line per case, differences/ with a file per
-/// fixture that has any, orders.tsv and space.tsv with a line per fixture for the other orders and the used and free space, times.tsv with the time and memory of each stage, and the lists of known failures as they would be after the run.
+/// fixture that has any, measures.tsv with the time and memory per fixture, orders.tsv and space.tsv with a line per fixture for the other orders and the used and
+/// free space, and the lists of known failures as they would be after the run. Each test class writes its own.
 /// </summary>
 internal static class CorpusReport
 {
     private const int DifferencesPerFixture = 10_000;
 
-    private const int SlowestShown = 10;
+    /// <summary>The folder of the report, or null when none is asked for. Two frameworks can run at the same time.</summary>
+    public static string? FolderOf(string format) => Environment.GetEnvironmentVariable("DISCUTILS_CORPUS_REPORT") is { Length: > 0 } folder
+        ? Directory.CreateDirectory(Path.Combine(folder, format, $"net{Environment.Version.ToString(2)}")).FullName
+        : null;
 
-    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<FixtureResult> results, (Baseline Before, Baseline After) known,
-        (StageBaseline Before, StageBaseline After) orders, (StageBaseline Before, StageBaseline After) space)
+    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<(FixtureResult Result, TimeSpan Took, long MostAllocated)> readings, Baseline before)
     {
-        var (before, after) = known;
+        var results = readings.Select(r => r.Result).ToList();
         var differences = Path.Combine(folder, "differences");
         if (Directory.Exists(differences))
         {
@@ -38,107 +41,22 @@ internal static class CorpusReport
                 .Select(d => $"{string.Join(',', d.Cases.DefaultIfEmpty(Judge.NoCase))}\t{Escape(d.Path)}\t{d.Field}\t{Escape(d.What)}"));
         }
 
-        after.Write(Path.Combine(folder, Baseline.FileName));
-        var stages = StagesOf(results);
-        File.WriteAllLines(Path.Combine(folder, "times.tsv"), results
-            .SelectMany(r => stages.Where(r.Stages.ContainsKey).Select(name => (r.Fixture.Name, Stage: name, Reading: r.Stages[name])))
-            .Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Name}\t{s.Stage}\t{s.Reading.Time.TotalSeconds:0.00}\t{s.Reading.PeakBytes >> 20}\t{(s.Reading.IsWhole ? "" : "not ended")}"))
-            .Prepend("# fixture\tstage\tseconds\tpeak MiB of the process\t"));
-        orders.After.Write(Path.Combine(folder, StageBaseline.OrdersFile));
-        File.WriteAllLines(Path.Combine(folder, "orders.tsv"), results
-            .Select(r => string.Join('\t', r.Fixture.Name, VerdictOf(r.Orders), r.Orders.Judged.Count, r.Orders.Faults.Count, Escape(r.Orders.NotJudged ?? "")))
-            .Prepend("# fixture\tverdict\tfiles judged\tfiles with a fault\tnot judged because"));
-        space.After.Write(Path.Combine(folder, StageBaseline.SpaceFile));
-        File.WriteAllLines(Path.Combine(folder, "space.tsv"), results
-            .Select(r => string.Join('\t', r.Fixture.Name, VerdictOf(r.Space), Escape(r.Space.Told), Escape(r.Space.NotJudged ?? "")))
-            .Prepend("# fixture\tverdict\twhat the reader gave\tnot judged because"));
-        File.WriteAllLines(Path.Combine(folder, "summary.md"), Summary(format, results, before)
-            .Concat(StageSummary("Other orders", "A test of its own: files that are right from front to back, read again. orders.tsv has each fixture.", results, r => r.Orders, orders.Before))
-            .Concat(StageSummary("Used and free space", "A test of its own: the numbers of the whole volume. space.tsv has each fixture.", results, r => r.Space, space.Before))
-            .Concat(Slowest(results, stages)));
+        File.WriteAllLines(Path.Combine(folder, "measures.tsv"), readings
+            .Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Result.Fixture.Name}\t{r.Took.TotalSeconds:0.00}\t{r.MostAllocated >> 20}"))
+            .Prepend("# fixture\tseconds\tmost MiB allocated at once"));
+        File.WriteAllLines(Path.Combine(folder, "summary.md"), Summary(format, results, before));
     }
+
+    /// <summary>Writes what came of the other orders or of the space: orders.tsv or space.tsv.</summary>
+    public static void Write(string folder, string name, IReadOnlyList<(string Fixture, PathResult Result)> results) =>
+        File.WriteAllLines(Path.Combine(folder, name), results
+            .Select(r => string.Join('\t', r.Fixture, VerdictOf(r.Result), r.Result.Judged.Count, r.Result.Faults.Count,
+                Escape(string.Join("; ", r.Result.Told.Length > 0 ? [r.Result.Told] : r.Result.Events.Select(e => $"{e.Kind} {e.Path}: {e.What}"))), Escape(r.Result.NotJudged ?? "")))
+            .Prepend("# fixture\tverdict\tjudged\twrong\twhat happened\tnot judged because"));
 
     // A fault that was seen is one, also when the time was up later.
-    private static string VerdictOf(StageResult result) =>
+    private static string VerdictOf(PathResult result) =>
         result.Faults.Count > 0 ? result.Pending ?? "wrong" : result.NotJudged is not null ? "not-judged" : "right";
-
-    private static List<string> StagesOf(IReadOnlyList<FixtureResult> results) =>
-        [.. results.SelectMany(r => r.Stages.Keys).Distinct().OrderBy(name => name != Stage.Read).ThenBy(name => name, StringComparer.Ordinal)];
-
-    private static IEnumerable<string> Slowest(IReadOnlyList<FixtureResult> results, List<string> stages)
-    {
-        yield return "";
-        yield return "## The slowest fixtures";
-        yield return "";
-        yield return "Seconds, and the peak memory of the process in MiB. It keeps what an earlier stage took. times.tsv has all.";
-        yield return "";
-        yield return $"| Fixture | {string.Join(" | ", stages.Select(s => $"{s} s | {s} MiB"))} |";
-        yield return $"| --- |{string.Concat(stages.Select(_ => " ---: | ---: |"))}";
-        foreach (var result in results.OrderByDescending(r => r.Stages.Values.Sum(s => s.Time.TotalSeconds)).Take(SlowestShown))
-        {
-            yield return $"| {result.Fixture.Name} | {string.Join(" | ", stages.Select(s => Cells(result.Stages.GetValueOrDefault(s))))} |";
-        }
-
-        yield return "";
-        yield return "All together: " + string.Join(", ", stages.Select(name =>
-            string.Create(CultureInfo.InvariantCulture, $"{name} {results.Sum(r => r.Stages.GetValueOrDefault(name)?.Time.TotalSeconds ?? 0):0.0} s"))) + ".";
-    }
-
-    private static string Cells(StageReading? reading) =>
-        reading is null ? " | " : string.Create(CultureInfo.InvariantCulture, $"{reading.Time.TotalSeconds:0.0} | {reading.PeakBytes >> 20}");
-
-    private static IEnumerable<string> StageSummary(string title, string about, IReadOnlyList<FixtureResult> results, Func<FixtureResult, StageResult> of,
-        StageBaseline before)
-    {
-        yield return "";
-        yield return $"## {title}";
-        yield return "";
-        yield return about;
-        yield return "";
-        yield return "| Verdict | Fixtures |";
-        yield return "| --- | ---: |";
-        foreach (var verdict in results.GroupBy(r => VerdictOf(of(r))).OrderBy(g => g.Key, StringComparer.Ordinal))
-        {
-            yield return $"| {verdict.Key} | {verdict.Count()} |";
-        }
-
-        yield return "";
-        var known = 0;
-        var events = new List<string>();
-        foreach (var result in results)
-        {
-            var name = result.Fixture.Name;
-            var stage = of(result);
-            var changes = before.Compare(name, stage);
-            foreach (var change in changes)
-            {
-                yield return $"- {name} {Escape(change.Path)}: {change.Before} -> {change.Now}";
-            }
-
-            foreach (var path in before.Stale(name, stage))
-            {
-                yield return $"- {name} {Escape(path)}: stale, it is listed and not judged any more";
-            }
-
-            var changed = changes.Select(change => change.Path).ToHashSet(StringComparer.Ordinal);
-            var listed = stage.Faults.Keys.Where(path => !changed.Contains(path)).ToHashSet(StringComparer.Ordinal);
-            known += listed.Count;
-            events.AddRange(stage.Events.Where(e => !listed.Contains(e.Path) || e.Kind is Stage.TimeUp or OtherOrders.Slow).Select(e => $"- {name}: {e.Kind} {Escape(e.Path)}: {Escape(e.What)}"));
-        }
-
-        foreach (var name in CorpusSet.IsNarrowed ? [] : before.Fixtures.Except(results.Select(r => r.Fixture.Name)))
-        {
-            yield return $"- {name}: listed, and not in the set";
-        }
-
-        yield return "";
-        yield return $"{known} fail as listed. What else happened:";
-        yield return "";
-        foreach (var e in events)
-        {
-            yield return e;
-        }
-    }
 
     private static string Row(FixtureResult result, CaseVerdict verdict, Baseline before)
     {
@@ -197,13 +115,13 @@ internal static class CorpusReport
         }
 
         yield return "";
-        yield return "## Hangs, crashes, timeouts, loops and memory";
+        yield return "## Loops, memory and time";
         yield return "";
         foreach (var result in results)
         {
             foreach (var e in result.Events)
             {
-                yield return $"- {result.Fixture.Name} ({result.Attempts} attempts): {e.Kind} in {e.Operation} {Escape(e.Path)}: {Escape(e.What)}";
+                yield return $"- {result.Fixture.Name}: {e.Kind} in {e.Operation} {Escape(e.Path)}: {Escape(e.What)}";
             }
         }
     }
