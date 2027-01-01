@@ -10,7 +10,7 @@ exfat-dmg-name-015	EXFAT-DMG-NAME-015	wrong	btime,content,mtime,size
 exfat-grd-bitmap-007	EXFAT-GRD-BITMAP-007	wrong	open
 exfat-grd-chain-013	EXFAT-GRD-CHAIN-013	wrong	memory,open
 exfat-grd-chain-015	EXFAT-GRD-CHAIN-015	wrong	open
-exfat-grd-dir-014	EXFAT-GRD-DIR-014	wrong	errors,loop
+exfat-grd-dir-014	EXFAT-GRD-DIR-014	wrong	extra,loop
 exfat-grd-entry-009	EXFAT-GRD-ENTRY-009	wrong	extra
 exfat-grd-name-014	EXFAT-GRD-NAME-014	wrong	extra,loop
 exfat-grd-upcase-012	EXFAT-GRD-UPCASE-012	wrong	errors

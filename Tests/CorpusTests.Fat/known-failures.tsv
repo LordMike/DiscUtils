@@ -2,7 +2,6 @@
 fat-chk-boot-033	FAT-CHK-BOOT-033	wrong	open
 fat-chk-boot-035	FAT-CHK-BOOT-035	wrong	label
 fat-dmg-boot-037	FAT-DMG-BOOT-037	wrong	memory
-fat-dmg-boot-053	FAT-DMG-BOOT-053	wrong	missing
 fat-dmg-file-011	FAT-DMG-FILE-011	wrong	content,errors
 fat-dmg-lfn-013	FAT-DMG-LFN-013	wrong	errors
 fat-grd-boot-048	FAT-GRD-BOOT-048	wrong	open
@@ -35,7 +34,6 @@ fat-val-32-times	FAT-VAL-TIME-002	wrong	errors,mtime
 fat-val-32-times	FAT-VAL-TIME-004	wrong	errors
 fat-val-32-times	FAT-VAL-TIME-005	wrong	errors
 fat-val-32-times	FAT-VAL-TIME-007	wrong	errors
-fat-val-32-times	FAT-VAL-TIME-008	wrong	btime
 fat-val-32-times	FAT-VAL-TIME-010	wrong	errors
 fat-val-32-times	FAT-VAL-TIME-011	wrong	errors
 fat-val-boot-007	FAT-VAL-BOOT-007	wrong	label

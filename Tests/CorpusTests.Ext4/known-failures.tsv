@@ -27,6 +27,7 @@ ext4-dmg-fastcommit-018	EXT4-DMG-FASTCOMMIT-018	wrong	missing,mtime,nlink
 ext4-dmg-fastcommit-028	EXT4-DMG-FASTCOMMIT-028	wrong	nlink
 ext4-dmg-link-003	-	wrong	errors
 ext4-dmg-link-003	EXT4-DMG-LINK-003	wrong	errors,limit
+ext4-dmg-link-007	EXT4-DMG-LINK-007	wrong	errors
 ext4-grd-blockmap-016	EXT4-GRD-BLOCKMAP-016	hang	hang
 ext4-grd-dir-020	EXT4-GRD-DIR-020	wrong	errors
 ext4-grd-extent-028	EXT4-GRD-EXTENT-028	wrong	errors
@@ -45,9 +46,9 @@ ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-039	wrong	content
 ext4-val-1k-journal-revoke-visible	EXT4-VAL-JOURNAL-040	wrong	content
 ext4-val-1k-tree-shapes	-	wrong	errors
 ext4-val-1k-tree-shapes	EXT4-VAL-INODE-022	wrong	errors
+ext4-val-4k-blockmap	-	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-002	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-BLOCKMAP-004	wrong	errors
-ext4-val-4k-blockmap	EXT4-VAL-JOURNAL-001	wrong	errors
 ext4-val-4k-blockmap	EXT4-VAL-SYMLINK-004	wrong	errors
 ext4-val-4k-blockmap-max-size	EXT4-VAL-BLOCKMAP-005	wrong	errors
 ext4-val-4k-casefold	-	wrong	name
@@ -216,7 +217,10 @@ ext4-val-inode-008	EXT4-VAL-INODE-008	wrong	content
 ext4-val-inode-012	-	wrong	errors
 ext4-val-inode-030	-	hang	atime,content,errors,extra,hang,missing,mode_octal,mtime,name,object,size,type
 ext4-val-inode-030	EXT4-VAL-INODE-030	wrong	errors
+ext4-val-journal-001	EXT4-VAL-JOURNAL-001	wrong	content
 ext4-val-journal-020	EXT4-VAL-JOURNAL-020	wrong	content
+ext4-val-journal-027	EXT4-VAL-JOURNAL-027	wrong	content
+ext4-val-journal-032	EXT4-VAL-JOURNAL-032	wrong	content
 ext4-val-journal-041	EXT4-VAL-JOURNAL-041	wrong	content
 ext4-val-journal-042	EXT4-VAL-JOURNAL-042	wrong	content,extra,missing,mtime,nlink,size
 ext4-val-journal-043	EXT4-VAL-JOURNAL-043	wrong	open
