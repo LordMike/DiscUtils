@@ -1,0 +1,3 @@
+# fixture	path	hang or crash	what DiscUtils does
+vhdx-dmg-bat-017	"[2621440, 524288]"	hang	the file ends before the block does, and a read that gives no byte is tried for ever
+vhdx-val-log-022	"[0, 8388608]"	hang	the replay of the log does not make the file as long as the log says, and a read past its end that gives no byte is tried for ever

@@ -1,0 +1,8 @@
+# fixture	path	kinds	reason
+vhd-val-bat-025	"[1114112, 983040]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-child-sectors	"[0, 1046528]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-child-sectors	"[2162688, 983040]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-parent-014	"[0, 1048576]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-parent-014	"[1048576, 1048576]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-parent-016	"[1048576, 65536]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block
+vhd-val-parent-016	"[1114112, 983040]"	order	a read that does not begin at a sector takes the first sector's bitmap bit for all that it reads of the block

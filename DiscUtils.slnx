@@ -78,6 +78,8 @@
     <Project Path="Tests/CorpusTests.Partitions/CorpusTests.Partitions.csproj" />
     <Project Path="Tests/CorpusTests.SquashFs/CorpusTests.SquashFs.csproj" />
     <Project Path="Tests/CorpusTests.Udf/CorpusTests.Udf.csproj" />
+    <Project Path="Tests/CorpusTests.Vhd/CorpusTests.Vhd.csproj" />
+    <Project Path="Tests/CorpusTests.Vhdx/CorpusTests.Vhdx.csproj" />
     <Project Path="Tests/CorpusTests.Xfs/CorpusTests.Xfs.csproj" />
     <Project Path="Tests/ExFat.Generator/ExFat.Generator.csproj" />
     <Project Path="Tests/GeneratedRegistrationPlugin/GeneratedRegistrationPlugin.csproj" />
