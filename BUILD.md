@@ -70,7 +70,7 @@ Keep reference images read-only; use disposable images for mutation and native c
 
 ### Corpus sets
 
-`Tests/CorpusTests.Btrfs`, `.ExFat`, `.Ext4`, `.Fat`, `.Iso9660`, `.Lvm`, `.Partitions`, `.SquashFs`, `.Udf` and `.Xfs` read a set of small images each, made with Linux, and compare every object with what Linux shows. [Tests/CorpusTests](Tests/CorpusTests) has the shared part and its self-tests. CI has no sets: it runs the self-tests, and the format projects are skipped without a set. They need modern .NET, so they say nothing about net46 and net48.
+`Tests/CorpusTests.Btrfs`, `.ExFat`, `.Ext4`, `.Fat`, `.Iso9660`, `.Lvm`, `.Ntfs`, `.Partitions`, `.SquashFs`, `.Udf` and `.Xfs` read a set of small images each, made with Linux, and compare every object with what Linux shows. The NTFS images are made and listed mostly with Windows, and compared with what Windows shows. [Tests/CorpusTests](Tests/CorpusTests) has the shared part and its self-tests. CI has no sets: it runs the self-tests, and the format projects are skipped without a set. They need modern .NET, so they say nothing about net46 and net48.
 
 The sets come from [DiscUtils/Test-Fixtures](https://github.com/DiscUtils/Test-Fixtures): the manifests are in Git, and the listings and images are release files. In a checkout, `python tools/corpus/common/fetch.py squashfs` downloads those of one format beside its manifests. Its `docs/using-the-sets.md` says what a reader has to do with a fixture, and `Guide.cs` follows it.
 

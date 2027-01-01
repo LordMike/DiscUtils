@@ -75,6 +75,7 @@
     <Project Path="Tests/CorpusTests.Fat/CorpusTests.Fat.csproj" />
     <Project Path="Tests/CorpusTests.Iso9660/CorpusTests.Iso9660.csproj" />
     <Project Path="Tests/CorpusTests.Lvm/CorpusTests.Lvm.csproj" />
+    <Project Path="Tests/CorpusTests.Ntfs/CorpusTests.Ntfs.csproj" />
     <Project Path="Tests/CorpusTests.Partitions/CorpusTests.Partitions.csproj" />
     <Project Path="Tests/CorpusTests.SquashFs/CorpusTests.SquashFs.csproj" />
     <Project Path="Tests/CorpusTests.Udf/CorpusTests.Udf.csproj" />
