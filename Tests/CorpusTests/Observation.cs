@@ -356,7 +356,15 @@ public sealed class Observation
         var others = new HashSet<string>(StringComparer.Ordinal);
         foreach (var line in fixture.Listing().Skip(1))
         {
-            if (format.MayGive(line))
+            if (line.ContainsKey("range"))
+            {
+                foreach (var range in DiskRange.Of(line).Where(range => range.Hash is not null))
+                {
+                    _seen.Add(range.Path);
+                    objects.Add(new(range.Path, null, range.Length, new() { ["sha256"] = range.Hash }, null));
+                }
+            }
+            else if (format.MayGive(line))
             {
                 See(line);
                 objects.Add(ObjectOf(Judge.PathOf(line), line));

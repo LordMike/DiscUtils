@@ -235,6 +235,11 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
         {
             var fixture = set.Load(name);
             using var room = Room.For(fixture);
+            if (fixture.ReadListing() is var disk && DiskRange.IsDisk(disk[0]))
+            {
+                return [.. WrongInOwn(fixture, disk)];
+            }
+
             var (expect, listing, _, _) = CorpusTests.Judge.Prepare(format, format.GapsOf(fixture), fixture.Expect, fixture.ReadListing());
             var mine = fixture.Open == ExpectOpen.Refuses ? null : WithFaults(expect, Guide.Corrected(expect, listing));
             var wrong = Guide.Check(expect, listing, mine).Wrong.Select(w => $"{name} {w.Path}: {w.What}").ToList();
@@ -248,6 +253,23 @@ public abstract class SetTest<TFormat> : CorpusTest<TFormat>
         }
     }
 
+    /// <summary>The same for a virtual disk: as a reader gives it that refuses what it has to, and as one that opens it where that is right too.</summary>
+    private static IEnumerable<string> WrongInOwn(Fixture fixture, List<JsonObject> listing)
+    {
+        List<JsonObject> own = [new() { ["disk"] = listing[0]["disk"]!.DeepClone() }, .. listing.Skip(1).SelectMany(line => DiskRange.Of(line).Select(range => new JsonObject
+        {
+            ["range"] = new JsonArray(range.At, range.Length),
+            [range.Hash is null ? "errors" : "sha256"] = range.Hash is null ? line["errors"]!.DeepClone() : range.Hash,
+        }))];
+        var refuses = fixture.Open == ExpectOpen.Refuses;
+        var wrong = refuses ? Guide.CheckDisk(fixture.Expect, listing, null).Wrong : [];
+        if (!refuses || fixture.Cases.All(c => c.HasLenient))
+        {
+            wrong = [.. wrong, .. Guide.CheckDisk(fixture.Expect, listing, own).Wrong];
+        }
+
+        return wrong.Select(w => $"{fixture.Name} {w.Path}: {w.What}");
+    }
     /// <summary>
     /// The corrected listing with the errors of a reader that checks. Where a case has a second answer without its fault, and
     /// Linux gives that one, the listing has no error: it is then at the case's own paths, or where both answers have it.

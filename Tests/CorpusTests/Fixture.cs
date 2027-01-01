@@ -8,8 +8,9 @@ namespace CorpusTests;
 
 /// <summary>An image of a fixture. Its file may be named after another fixture, whose image it then is.</summary>
 /// <param name="File">The name of the file, without the .zst of the published form.</param>
-/// <param name="Role">image, journal, volume, realtime, log or pv.</param>
-public sealed record FixtureImage(string File, string Role);
+/// <param name="Role">image, journal, volume, realtime, log or pv, and of a VHD or VHDX parent, extent or decoy.</param>
+/// <param name="Place">The path that the file has to have for the others to find it, where the container itself is under test. Null: it is a VHDX that only holds the disk.</param>
+public sealed record FixtureImage(string File, string Role, string? Place = null);
 
 /// <summary>Whether a volume has to open. Unlisted: it has to, and only the objects of the block are known.</summary>
 public enum ExpectOpen
@@ -73,7 +74,8 @@ public sealed class Fixture
     {
         Set = set;
         Name = name;
-        Images = [.. manifest["images"]!.AsArray().Select(image => new FixtureImage((string)image!["file"]!, (string)image["role"]!))];
+        Images = [.. manifest["images"]!.AsArray().Select(image => new FixtureImage((string)image!["file"]!, (string)image["role"]!,
+            (string?)image["container"] == "none" ? (string)image["place"]! : null))];
         _view = manifest["views"]![0]!.AsObject();
         Mount = [.. (_view["mount"] as JsonArray ?? []).Select(option => (string)option!)];
         SectorSize = (int?)manifest["sector_size"] ?? 512;

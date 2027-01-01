@@ -61,6 +61,9 @@ internal sealed class OtherOrders(Observation into)
     // These lie across the borders of sectors, clusters and compression units.
     private static readonly int[] OddBlocks = [61, 509, 4097, 65521];
 
+    /// <summary>How much is read at a time of files that are parts of one stream.</summary>
+    private const int SpanBlock = 65521;
+
     private readonly List<Known> _files = [];
     private readonly Dictionary<string, int> _alike = new(StringComparer.Ordinal);
     private readonly Stopwatch _clock = new();
@@ -71,6 +74,12 @@ internal sealed class OtherOrders(Observation into)
 
     /// <summary>A file that was right from front to back.</summary>
     private sealed record Known(string Path, long Size, JsonObject Content, string Hash, Func<object, Stream> Open, Samples? Samples, TimeSpan Front, bool HasEnd);
+
+    /// <summary>A stream that the files are parts of, and where each begins in it.</summary>
+    internal sealed record PartsOf(Func<object, Stream> Open, IReadOnlyDictionary<string, long> Offsets);
+
+    /// <summary>Set where the files are the ranges of a disk. They are then read across their borders too.</summary>
+    internal PartsOf? Places { get; set; }
 
     /// <summary>The files that were read again.</summary>
     internal HashSet<string> Judged { get; } = new(StringComparer.Ordinal);
@@ -197,6 +206,75 @@ internal sealed class OtherOrders(Observation into)
         if (waiting is not null)
         {
             IsJudged(waiting);
+        }
+
+        if (Places is not null)
+        {
+            try
+            {
+                AcrossBorders(Places);
+            }
+            catch (TimeUpException)
+            {
+                Report(TimeUp, Observation.VolumePath, string.Create(CultureInfo.InvariantCulture, $"the time was up after {_clock.Elapsed.TotalSeconds:0.0} s, while ranges were read across their borders"));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads neighbours that were right as one piece of their stream, in shuffled blocks that do not heed where one ends, and then each by its
+    /// own hash. Where there are more than go into one piece, the last of it is the first of the next.
+    /// </summary>
+    private void AcrossBorders(PartsOf parts)
+    {
+        var files = _files.Where(file => file.Samples is null).OrderBy(file => parts.Offsets[file.Path]).ToList();
+        for (var first = 0; first < files.Count - 1;)
+        {
+            var start = parts.Offsets[files[first].Path];
+            var end = start + files[first].Size;
+            var last = first;
+            while (last + 1 < files.Count && parts.Offsets[files[last + 1].Path] == end && end - start + files[last + 1].Size <= 2 * WholeLimit)
+            {
+                end += files[++last].Size;
+            }
+
+            if (last == first)
+            {
+                first++;
+                continue;
+            }
+
+            var group = files[first..(last + 1)];
+            into.Begin(Operation, $"{group[0].Path} and {group.Count - 1} ranges behind it");
+            var whole = new byte[end - start];
+            var pieces = new List<Piece>();
+            for (var at = start; at < end; at += SpanBlock)
+            {
+                pieces.Add(new(at, Math.Min(SpanBlock, end - at), true));
+            }
+
+            var order = pieces.ToArray();
+            RandomOf(group[0].Path).Shuffle(order);
+            var pattern = string.Create(CultureInfo.InvariantCulture, $"across the borders of {group.Count} ranges");
+            if (Try(group[0], Order, pattern, () =>
+            {
+                using var stream = parts.Open(_reader);
+                foreach (var piece in order)
+                {
+                    Fill(stream, piece, whole, start);
+                }
+
+                return null;
+            }))
+            {
+                foreach (var file in group)
+                {
+                    var own = whole.AsMemory((int)(parts.Offsets[file.Path] - start), (int)file.Size).ToArray();
+                    Try(file, Order, pattern, () => Compare(file, own));
+                }
+            }
+
+            first = last;
         }
     }
 

@@ -132,6 +132,11 @@ internal static partial class Judge
         // A disk that a right reader may refuse. One that gives nothing and no error has not refused it, nor has one that runs out of memory.
         var mayRefuse = answer.Opened || fixture.Open == ExpectOpen.Refuses || answer.Events.Any(e => e.Operation == Observation.Mount) ? null
             : fixture.Cases.Select(c => c.MayRefuse).FirstOrDefault(why => why is not null);
+        if (DiskRange.IsDisk(whole[0]))
+        {
+            return OfDisk(gaps, fixture, whole, answer, mayRefuse);
+        }
+
         var (expect, listing, hidden, unseen) = Prepare(format, gaps, fixture.Expect, whole);
         if (mayRefuse is null)
         {
@@ -229,6 +234,67 @@ internal static partial class Judge
         return Result(verdicts);
     }
 
+    /// <summary>The same for a VHD or VHDX: the ranges of its disk in the place of objects. Each case is about the whole disk.</summary>
+    private static FixtureResult OfDisk(IReadOnlyList<Gap> gaps, Fixture fixture, IReadOnlyList<JsonObject> listing, Answer answer, string? mayRefuse)
+    {
+        FixtureResult Result(Func<string, CaseVerdict> verdict) =>
+            new(fixture, answer.Opened, answer.OpenError, [.. fixture.Cases.Select(c => c.Id).DefaultIfEmpty(NoCase).Select(verdict)], answer.Events);
+
+        if (answer.LeftOut.Contains(Observation.VolumePath))
+        {
+            return Result(id => new(id, Verdict.NotTested, [], null, []));
+        }
+
+        // A reader that runs out of memory while it opens the disk has not refused it.
+        if (answer.Events.FirstOrDefault(e => e.Operation == Observation.Mount) is { } end)
+        {
+            return Result(id => new(id, VerdictOf([end], []), [end.Kind], null, []));
+        }
+
+        List<JsonObject>? mine = null;
+        var differences = new List<Guide.Wrong>();
+        var ids = fixture.Cases.Select(c => c.Id).ToList();
+        if (answer.Opened)
+        {
+            var disk = answer.Lines[0]["volume"]!.DeepClone().AsObject();
+            if (disk["errors"] is { } errors)
+            {
+                differences.Add(new(ids, "disk", "errors", $"its size, sectors or chain give an error: {errors.ToJsonString()}"));
+                disk.Remove("errors");
+            }
+
+            LeaveOut(gaps, disk, Observation.VolumePath);
+            mine = [new() { ["disk"] = disk }, .. answer.Lines.Skip(1).Select(RangeOf)];
+        }
+
+        var said = answer.Lines.Skip(1).GroupBy(PathOf).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var check = Guide.CheckDisk(fixture.Expect, listing, mine);
+
+        // A known hang is not read, and not missing either.
+        differences.AddRange(check.Wrong.Where(w => w.Field != "missing" || !answer.LeftOut.Contains(w.Path))
+            .Select(w => said.TryGetValue(w.Path, out var line) && (line["errors"] ?? line["content"]?["sha256"]) is { } given ? w with { What = $"{w.What}; {given.ToJsonString()}" } : w));
+        var verdict = VerdictOf(answer.Events, differences);
+        return Result(id => new(id,
+            verdict == Verdict.Right && (answer.LeftOut.Count > 0 || mayRefuse is not null && fixture.Cases.First(c => c.Id == id).MayRefuse is null) ? Verdict.NotTested : verdict,
+            KindsOf(answer.Events, differences),
+            fixture.Cases.FirstOrDefault(c => c.Id == id) is { HasLenient: true } ? check.Lenient.Contains(id) ? "lenient" : "strict" : null,
+            differences));
+    }
+
+    private static JsonObject RangeOf(JsonObject line)
+    {
+        var range = new JsonObject { ["range"] = JsonNode.Parse(PathOf(line)) };
+        if (line["errors"] is { } errors)
+        {
+            range["errors"] = errors.DeepClone();
+        }
+        else
+        {
+            range["sha256"] = (string?)line["content"]?["sha256"];
+        }
+
+        return range;
+    }
     /// <summary>
     /// The block and the listing as a reader of this format can answer them: without the objects that its API does not give, and with the
     /// times cut to what it can hold. Hidden: those objects, which count neither way when the reader gives them after all. Unseen: the cases
