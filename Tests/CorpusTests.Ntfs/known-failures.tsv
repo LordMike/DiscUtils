@@ -1,6 +1,6 @@
 # fixture	case	verdict	kinds	reason
 ntfs-chk-compress-011	NTFS-CHK-COMPRESS-011	wrong	errors	reads a file whose compression value Windows refuses, with no error
-ntfs-dmg-boot-008	NTFS-DMG-BOOT-008	wrong	bytes,extra	opens the cut image at the size its boot sector gives, and lists and reads behind the end with no error
+ntfs-dmg-boot-008	NTFS-DMG-BOOT-008	wrong	errors,ntfs:clusters	the common API throws IOException 'Attempt to read beyond end of stream' at files that Windows reads; the cluster count is cut at the end of the image, where the boot sector gives more
 ntfs-dmg-mft-008	NTFS-DMG-MFT-008	wrong	open	refuses the volume when record 0 of $MFT is lost (IOException: Corrupt record); it does not read $MFTMirr
 ntfs-dmg-mft-010	NTFS-DMG-MFT-010	wrong	errors,ntfs:attributes,ntfs:index	NullReferenceException at a sound file whose record the $MFT bitmap calls free; drops the attribute bits above 0xFFFF
 ntfs-dmg-record-010	-	wrong	ntfs:attributes,ntfs:index	drops the attribute bits above 0xFFFF: pinned and unpinned files are normal
@@ -15,7 +15,7 @@ ntfs-val-lnx-reparse	NTFS-VAL-REPARSE-005	wrong	errors	reads the local data of a
 ntfs-val-srv-base	NTFS-VAL-INFO-002	wrong	mtime	the common API gives the folder entry's times, which are old
 ntfs-val-srv-base	NTFS-VAL-INFO-005	wrong	mtime,ntfs:attributes,ntfs:index	drops the attribute bits above 0xFFFF: pinned and unpinned files are normal; the common API gives the folder entry's times, which are old
 ntfs-val-srv-encrypted	-	wrong	errors	reads the encrypted bytes as the content, with no error
-ntfs-val-srv-encrypted	NTFS-VAL-DATA-012	wrong	errors	reads the encrypted bytes as the content, with no error
+ntfs-val-srv-encrypted	NTFS-VAL-DATA-012	wrong	errors,ntfs:streams	reads the encrypted bytes as the content, with no error, also of the named stream
 ntfs-val-srv-encrypted	NTFS-VAL-DATA-013	wrong	errors,mtime	reads the encrypted bytes as the content, with no error; the common API gives the folder entry's times, which are old
 ntfs-val-srv-names	NTFS-VAL-NAME-004	wrong	atime,btime,content,ctime,extra,missing,mtime,ntfs:index,object	finds names without regard to case: of the folder that has Alpha.txt and alpha.txt, Alpha.txt opens alpha.txt
 ntfs-val-srv-names	NTFS-VAL-NAME-010	wrong	mtime	the common API gives the folder entry's times, which are old

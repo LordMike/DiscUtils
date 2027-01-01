@@ -28,19 +28,25 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 
     private const string Reparse = "ntfs:reparse";
 
-    private const string ObjectId = "ntfs:object_id";
+    private const string ShortName = "ntfs:short_name";
+
+    /// <summary>
+    /// What stands for "there is none" in a field that the listing gives as null, on an object that Windows read: null alone is not compared.
+    /// </summary>
+    private const string None = "none";
+
+    /// <summary>What a stream's content is where reading it has to fail, or failed.</summary>
+    private const string Error = "an error";
 
     private const string Streams = "ntfs:streams";
 
     private const string Index = "ntfs:index";
 
     /// <summary>What the common API gives of the folder's entry.</summary>
-    private static readonly string[] IndexFields = ["mtime", "atime", "btime", "attributes"];
+    private static readonly string[] IndexFields = ["mtime", "atime", "btime", "attributes", "reparse_tag"];
 
     private const uint SymbolicLink = 0xA000000C;
 
-    /// <summary>The hex digits of the object ID itself, without the IDs of its birth.</summary>
-    private const int ObjectIdDigits = 32;
 
     /// <summary>The length of a time of the listing, such as 2026-12-30T00:05:09.3015772Z.</summary>
     private const int SevenDigits = 28;
@@ -56,6 +62,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         ["NTFS-VAL-EA-002"] = "it is about the size of the extended attributes in the folder's entry, which no API gives",
         ["NTFS-VAL-EA-003"] = Extended,
         ["NTFS-VAL-EA-004"] = Extended,
+        ["NTFS-VAL-ATTR-005"] = "it is about the object ID, which no API gives",
     };
 
     // By their bits, in the order of these. The set's own words.
@@ -92,9 +99,10 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     [
         new("xattrs", "no API gives the extended attributes"),
         new("owner", "it is the security descriptor in words; ntfs:security_descriptor is compared by its parts"),
-        new("target", "no API gives the target of a link or junction; the raw data of the reparse point, which holds it, is compared"),
+        new("target", "no API gives the target of a link or junction; the raw data of the reparse point, which holds it, is compared without print_name, which the listing takes from it. The type symlink is taken from the tag"),
+        new("the upper half of uuid", "VolumeId has 32 bits: the reader gives the lower half of the serial number alone, which is compared", Defect: true),
         new("ntfs:path_raw", "it is the path in UTF-16; the path and, where it is no valid UTF-16, name_raw are compared"),
-        new("the birth IDs of ntfs:object_id", "only the ID itself is compared: the three IDs of its birth are in an index that no API gives"),
+        new("ntfs:object_id", "no API gives the object ID"),
         new("the place of ntfs:runs in the file", "the runs are compared as clusters on the disk alone: the API gives no place in the file, and no runs of a folder or of a folder's streams"),
         new("the allocated size of ntfs:streams", "no API gives it; name, size, clusters and content are compared"),
         new("ntfs:allocated", "no API gives the allocated size; the runs are compared"),
@@ -103,7 +111,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         new("ntfs:case_sensitive", "no API gives the flag of a folder"),
         new("ntfs:content_through_reparse", "no API gives it apart from the content, which is compared"),
         new("times and attributes of the common API", "GetLastWriteTimeUtc, GetAttributes and the others give those of the folder's entry, which can be old, where Windows gives the file's own. They are compared with the entry, as ntfs:index, and the file's own with GetFileStandardInformation. A case about the file's own times or attributes is judged by the common API as well", Defect: true),
-        new("ntfs:index size, allocated, ctime, ea_size and reparse_tag", "no API gives them of a folder's entry"),
+        new("ntfs:index allocated, ctime and ea_size, and the size of a folder's entry", "no API gives them. The size of a file's entry is GetFileLength with FileLengthFromDirectoryEntries, and the tag of the entry is compared with the file's own"),
         new("ntfs:index_after", "no API gives what a folder's entry says of a file"),
         new("ntfs:links", "no API gives all paths of a file; each path, the link count and the file's ID are compared"),
         new("ntfs:need_ea", "no API gives the extended attributes"),
@@ -135,7 +143,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         var listed = fixture.Listing().Skip(1)
-            .Where(line => CanSee(line) && known.Paths.Any(path => Covers(path, (string)line["path"]!)))
+            .Where(line => known.Paths.Any(path => Covers(path, (string)line["path"]!)))
             .Select(AsAsked)
             .ToList();
         using var disks = FixtureDisks.Open(fixture);
@@ -182,11 +190,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     private static bool Covers(string path, string other) => other == path || other.StartsWith(path.TrimEnd('/') + "/", StringComparison.Ordinal);
 
     /// <inheritdoc />
-    // Windows does not open these to look, so that the listing has nothing of them.
-    public override bool CanSee(JsonObject expectedLine) =>
-        expectedLine["errors"] is not JsonObject errors || (string?)errors["open"] is not ("ERROR_INVALID_REPARSE_DATA" or "WIN32_4393");
-
-    /// <inheritdoc />
     public override JsonObject AsAsked(JsonObject expectedLine)
     {
         var line = expectedLine.DeepClone().AsObject();
@@ -208,9 +211,17 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         var isFolder = (string?)line["type"] == "dir";
+        var errors = line["errors"] as JsonObject;
+        var isRead = errors is null;
+
         if (line.ContainsKey(Runs))
         {
-            line[Runs] = isFolder ? null : OnDisk(line[Runs]);
+            line[Runs] = isFolder ? null : OrNone(OnDisk(line[Runs]), isRead);
+        }
+
+        foreach (var field in new[] { ShortName, Reparse }.Where(field => isRead && line.TryGetPropertyValue(field, out var value) && value is null))
+        {
+            line[field] = None;
         }
 
         if ((string?)line[Security] is { } descriptor)
@@ -218,28 +229,34 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             line[Security] = PartsOf(Convert.FromHexString(descriptor));
         }
 
-        if ((string?)line[ObjectId] is { Length: > ObjectIdDigits } ids)
-        {
-            line[ObjectId] = ids[..ObjectIdDigits];
-        }
-
         (line[Reparse] as JsonObject)?.Remove("print_name");
         if (line[Index] is JsonObject index)
         {
-            line[Index] = new JsonObject(IndexFields.Select(field => KeyValuePair.Create(field, Padded(index[field]?.DeepClone()))));
+            // The reader gives the size of a file's entry alone, and a link to a folder is a folder there.
+            var isFile = !isFolder && !(line["ntfs:attributes"] as JsonArray ?? []).Any(word => (string?)word == "directory");
+            line[Index] = new JsonObject(IndexFields.Append(isFile ? "size" : null).OfType<string>().Where(index.ContainsKey)
+                .Select(field => KeyValuePair.Create(field, Padded(index[field]?.DeepClone()))));
         }
 
         if (line[Streams] is JsonObject streams)
         {
-            foreach (var (_, value) in streams)
+            foreach (var (name, value) in streams)
             {
                 if (value is JsonObject stream)
                 {
                     stream.Remove("allocated");
-                    stream["runs"] = isFolder ? null : OnDisk(stream["runs"]);
+                    if (stream.ContainsKey("runs"))
+                    {
+                        stream["runs"] = isFolder ? null : OrNone(OnDisk(stream["runs"]), isRead);
+                    }
+
                     if (stream["content"] is JsonObject content)
                     {
                         stream["content"] = content["sha256"]?.DeepClone();
+                    }
+                    else if (errors?.ContainsKey($"read::{name}:$DATA") == true)
+                    {
+                        stream["content"] = Error;
                     }
                 }
             }
@@ -247,6 +264,9 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 
         return line;
     }
+
+    /// <summary>The value, or <see cref="None" /> for null where it is known that there is none.</summary>
+    private static JsonNode? OrNone(JsonNode? value, bool isKnown = true) => value ?? (isKnown ? None : null);
 
     private static JsonNode? Padded(JsonNode? time) =>
         time is JsonValue value && value.TryGetValue(out string? text) && text is { Length: SevenDigits } && text[^1] == 'Z' ? text[..^1] + "00Z" : time;
@@ -258,6 +278,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         var holes = StreamHoles(fixture);
         return () =>
         {
+            // The listing has the hidden and system files as Windows lists them. The metafiles stay hidden, as Windows hides them too.
             var fs = new NtfsFileSystem(volume);
             fs.NtfsOptions.HideHiddenFiles = false;
             fs.NtfsOptions.HideSystemFiles = false;
@@ -288,6 +309,11 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             ["btime"] = line["btime"]?.DeepClone(),
             ["attributes"] = WordsOf((uint)fs.GetAttributes(fsPath)),
         };
+        if (type == "file")
+        {
+            line[Index]!["size"] = EntrySize(fs, fsPath);
+        }
+
         var own = fs.GetFileStandardInformation(fsPath);
         line["mtime"] = Observation.Time(own.LastWriteTime);
         line["atime"] = Observation.Time(own.LastAccessTime);
@@ -297,7 +323,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         line["nlink"] = fs.GetHardLinkCount(fsPath);
         var id = fs.GetFileId(fsPath);
         line["object"] = id;
-        line["ntfs:short_name"] = fsPath.Length > 1 ? fs.GetShortName(fsPath) : null;
+        line[ShortName] = (fsPath.Length > 1 ? fs.GetShortName(fsPath) : null) ?? None;
         line[Security] = null;
         if (fs.GetSecurity(fsPath) is { } descriptor)
         {
@@ -313,15 +339,13 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             line["name" + Observation.Raw] = Convert.ToHexStringLower(MemoryMarshal.AsBytes(name.AsSpan()));
         }
 
-        line[Reparse] = null;
+        line[Reparse] = None;
         if (fs.GetReparsePoint(fsPath) is { } reparse)
         {
             var tag = (uint)reparse.Tag;
-            line[Reparse] = new JsonObject
-            {
-                ["tag"] = Tags.GetValueOrDefault(tag) ?? string.Create(CultureInfo.InvariantCulture, $"unknown_0x{tag:x8}"),
-                ["data"] = Convert.ToHexStringLower(reparse.Content),
-            };
+            var word = Tags.GetValueOrDefault(tag) ?? string.Create(CultureInfo.InvariantCulture, $"unknown_0x{tag:x8}");
+            line[Reparse] = new JsonObject { ["tag"] = word, ["data"] = Convert.ToHexStringLower(reparse.Content) };
+            line[Index]!["reparse_tag"] = word;
             if (tag == SymbolicLink)
             {
                 line["type"] = "symlink";
@@ -330,21 +354,37 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 
         if (type == "file")
         {
-            line[Runs] = Joined(fs.PathToClusters(fsPath).Select(run => (run.Offset, run.Count)));
+            line[Runs] = OrNone(Joined(fs.PathToClusters(fsPath).Select(run => (run.Offset, run.Count))));
         }
 
-        line[Streams] = StreamsOf(fs, fsPath, (string)line["path"]!, type);
+        line[Streams] = StreamsOf(fs, fsPath, line, type);
 
         // The upper bits of the ID are how often the record was used.
         var record = fs.GetMasterFileTable()[id & 0xffff_ffff_ffff];
         line["ntfs:usn"] = record.Attributes.OfType<StandardInformationAttribute>().First().JournalSequenceNumber;
-        line[ObjectId] = record.Attributes.FirstOrDefault(attribute => attribute.AttributeType == AttributeType.ObjectId) is { } objectId
-            ? Convert.ToHexStringLower(ContentOf(record.GetRawBuffer(objectId)))[..ObjectIdDigits] : null;
     }
 
-    /// <summary>The named streams by name: size, SHA-256 of the whole content and, of a file, the clusters. An error is the stream's value.</summary>
-    private static JsonObject StreamsOf(NtfsFileSystem fs, string fsPath, string path, string type)
+    /// <summary>The size that the folder's entry gives of a file.</summary>
+    private static long EntrySize(NtfsFileSystem fs, string fsPath)
     {
+        fs.NtfsOptions.FileLengthFromDirectoryEntries = true;
+        try
+        {
+            return fs.GetFileLength(fsPath);
+        }
+        finally
+        {
+            fs.NtfsOptions.FileLengthFromDirectoryEntries = false;
+        }
+    }
+
+    /// <summary>
+    /// The named streams by name: size, SHA-256 of the content and, of a file, the clusters. A content that cannot be read is <see cref="Error" />,
+    /// and the error is the object's, as the listing has it; an error before it is the stream's value.
+    /// </summary>
+    private static JsonObject StreamsOf(NtfsFileSystem fs, string fsPath, JsonObject line, string type)
+    {
+        var path = (string)line["path"]!;
         var holes = HolesOfStreams.TryGetValue(fs, out var known) ? known : [];
         var streams = new JsonObject();
         foreach (var name in fs.GetAlternateDataStreams(fsPath))
@@ -353,12 +393,23 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             try
             {
                 var stream = new JsonObject { ["size"] = fs.GetFileLength(streamPath) };
-                using (var content = fs.OpenFile(streamPath, FileMode.Open, FileAccess.Read))
+                try
                 {
+                    using var content = fs.OpenFile(streamPath, FileMode.Open, FileAccess.Read);
                     stream["content"] = holes.TryGetValue($"{path}:{name}", out var inStream) ? WithoutHoles(content, inStream) : Convert.ToHexStringLower(SHA256.HashData(content));
                 }
+                catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
+                {
+                    stream["content"] = Error;
+                    if (line["errors"] is not JsonObject errors)
+                    {
+                        line["errors"] = errors = [];
+                    }
 
-                stream["runs"] = type == "file" ? Joined(fs.PathToClusters(streamPath).Select(run => (run.Offset, run.Count))) : null;
+                    errors[$"read::{name}:$DATA"] = $"{e.GetType().Name}: {e.Message}";
+                }
+
+                stream["runs"] = type == "file" ? OrNone(Joined(fs.PathToClusters(streamPath).Select(run => (run.Offset, run.Count)))) : null;
                 streams[name] = stream;
             }
             catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
@@ -453,13 +504,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         return parts.ToString();
-    }
-
-    private static byte[] ContentOf(IBuffer buffer)
-    {
-        var content = new byte[buffer.Capacity];
-        buffer.Read(0, content, 0, (int)buffer.Capacity);
-        return content;
     }
 
     private static JsonArray WordsOf(uint attributes)
