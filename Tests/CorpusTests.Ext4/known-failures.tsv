@@ -81,6 +81,7 @@ ext4-val-4k-ea-inode-i128	EXT4-VAL-XATTR-018	wrong	open	1
 ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-014	wrong	open	1
 ext4-val-4k-ea-odd-entries	EXT4-VAL-XATTR-027	wrong	open	1
 ext4-val-4k-edit-inode	-	wrong	atime,mtime	1
+ext4-val-4k-edit-inode	EXT4-VAL-INODE-014	wrong	btime	2	the change time is given as the creation time, which the disk does not have
 ext4-val-4k-encrypt	EXT4-VAL-CRYPT-004	wrong	errors,extra,loop,missing	251
 ext4-val-4k-encrypt	EXT4-VAL-CRYPT-017	wrong	errors,extra,missing	9
 ext4-val-4k-encrypt	EXT4-VAL-CRYPT-018	wrong	errors	1
@@ -120,7 +121,7 @@ ext4-val-4k-inline	EXT4-VAL-INLINE-005	wrong	open	1
 ext4-val-4k-inline	EXT4-VAL-INLINE-006	wrong	open	1
 ext4-val-4k-inline	EXT4-VAL-SYMLINK-008	wrong	open	1
 ext4-val-4k-inline	EXT4-VAL-SYMLINK-012	wrong	open	1
-ext4-val-4k-inode128	EXT4-VAL-INODE-013	wrong	atime,mode_octal,mtime,object,size,type	1	symbolic links are followed: a link has the type, size, mode and times of its target, or throws when that is missing
+ext4-val-4k-inode128	EXT4-VAL-INODE-013	wrong	atime,btime,mode_octal,mtime,object,size,type	4	the change time is given as the creation time, which the disk does not have; the link is followed
 ext4-val-4k-inode128	EXT4-VAL-TIME-001	wrong	atime,mtime	2
 ext4-val-4k-jcsum-v1-crash	EXT4-VAL-JOURNAL-008	wrong	missing,mtime	2
 ext4-val-4k-journal-checksum-v1	EXT4-VAL-JOURNAL-008	wrong	content	2

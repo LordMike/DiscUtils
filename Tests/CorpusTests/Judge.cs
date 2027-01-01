@@ -170,10 +170,11 @@ internal static partial class Judge
             ? [answer.Lines[0].DeepClone().AsObject(), .. answer.Lines.Skip(1).Where(line => !hidden.Contains(PathOf(line)))]
             : [new() { ["volume"] = new JsonObject() }];
         TakeLocalTimes(corrected, mine);
-        LeaveOut(gaps, mine[0]["volume"]!.AsObject(), Observation.VolumePath);
+        var absent = AbsentOf(expect);
+        LeaveOut(gaps, mine[0]["volume"]!.AsObject(), Observation.VolumePath, absent);
         foreach (var line in mine.Skip(1))
         {
-            LeaveOut(gaps, line, PathOf(line));
+            LeaveOut(gaps, line, PathOf(line), absent);
         }
 
         var check = Guide.Check(expect, listing, refused ? null : mine);
@@ -264,7 +265,7 @@ internal static partial class Judge
                 disk.Remove("errors");
             }
 
-            LeaveOut(gaps, disk, Observation.VolumePath);
+            LeaveOut(gaps, disk, Observation.VolumePath, []);
             mine = [new() { ["disk"] = disk }, .. answer.Lines.Skip(1).Select(RangeOf)];
         }
 
@@ -431,10 +432,15 @@ internal static partial class Judge
     private static IEnumerable<(JsonArray List, JsonObject Change)> ChangesOf(JsonObject expect) =>
         Guide.ChangesOf(expect).SelectMany(list => list.Select(change => (list, change!.AsObject())));
 
-    /// <summary>Takes the fields of the gaps from a line of the reader.</summary>
-    private static void LeaveOut(IReadOnlyList<Gap> gaps, JsonObject line, string path)
+    /// <summary>The fields that have to be absent from an object in the right answer: what a reader gives there is its own invention, and a case is about it.</summary>
+    private static HashSet<(string Path, string Field)> AbsentOf(JsonObject expect) =>
+        [.. ChangesOf(expect).Where(c => c.List == expect["right"] && c.Change["field"] is not null && c.Change.ContainsKey("value") && c.Change["value"] is null)
+            .Select(c => (PathOf(c.Change), Guide.Str(c.Change["field"])))];
+
+    /// <summary>Takes the fields of the gaps from a line of the reader. A defect is no excuse for a field that a case says is absent.</summary>
+    private static void LeaveOut(IReadOnlyList<Gap> gaps, JsonObject line, string path, HashSet<(string Path, string Field)> absent)
     {
-        foreach (var gap in gaps.Where(gap => gap.Precision is null && (gap.Path is null || gap.Path == path)))
+        foreach (var gap in gaps.Where(gap => gap.Precision is null && (gap.Path is null || gap.Path == path) && !(gap.Defect && absent.Contains((path, gap.Field)))))
         {
             line.Remove(gap.Field);
             line.Remove(gap.Field + Observation.Raw);

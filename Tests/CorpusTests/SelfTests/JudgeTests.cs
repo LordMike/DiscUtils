@@ -243,6 +243,17 @@ public sealed class JudgeTests : IDisposable
             Changes("{'path':'/a','type':'dir','size':3}", "{'path':'/b','type':'file','size':9}"));
     }
 
+    /// <summary>A defect of the reader is not compared, but for a field that a case says is absent.</summary>
+    [Fact]
+    public void AnAbsentFieldOfACaseIsComparedInSpiteOfADefect()
+    {
+        const string right = "'right':[{'case':'A','path':'/a','field':'nlink','value':null}],";
+        const string given = "{'path':'/a','type':'file','size':3,'nlink':7}";
+        Assert.Equal(["A right []"], Verdicts($"'ok','cases':[{CaseA}]", [A], Gave([given])));
+        Assert.Equal(["A wrong [nlink]"], Verdicts($"'ok',{right}'cases':[{CaseA}]", [A], Gave([given])));
+        Assert.Equal(["A right []"], Verdicts($"'ok',{right}'cases':[{CaseA}]", [A], Gave([A])));
+    }
+
     /// <summary>A further object that differs in the same way is told, and one that no longer does.</summary>
     [Fact]
     public void TheBaselineTellsHowManyObjectsDiffer()
