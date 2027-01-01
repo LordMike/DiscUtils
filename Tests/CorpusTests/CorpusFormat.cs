@@ -25,6 +25,12 @@ public interface ICorpusFormat
     /// <summary>Whether the reader's API gives this object of the listing, so that a reader without it is wrong.</summary>
     bool CanSee(JsonObject expectedLine);
 
+    /// <summary>
+    /// A line of the listing, or of a change to it, in the form in which the reader's API gives its fields: a new line, or the same one where
+    /// nothing changes. A field that is left out has to be a gap.
+    /// </summary>
+    JsonObject AsAsked(JsonObject expectedLine);
+
     /// <summary>Whether a reader can give this object without being wrong. When <see cref="CanSee" /> is false it counts neither way.</summary>
     bool MayGive(JsonObject expectedLine);
 
@@ -92,6 +98,9 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
 
     /// <inheritdoc />
     public virtual bool CanSee(JsonObject expectedLine) => true;
+
+    /// <inheritdoc />
+    public virtual JsonObject AsAsked(JsonObject expectedLine) => expectedLine;
 
     /// <inheritdoc />
     public virtual bool MayGive(JsonObject expectedLine) => CanSee(expectedLine);
