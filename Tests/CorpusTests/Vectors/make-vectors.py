@@ -40,13 +40,13 @@ def record(expect, listing, mine, strict=False):
     answers.clear()
     wrong = check(expect, listing, mine, strict)
     lenient = next((ids for said, ids in answers if said is wrong), [])
+    if any("range" in line for line in [*listing, *(mine or [])]):
+        lenient = None    # check_disk() does not say it, nor in which field a difference is
     if mine and "space" in (mine[0].get("volume") or {}):
         return wrong    # Space.cs compares the space, in a test of its own
-    if any("range" in line for line in [*listing, *(mine or [])]):
-        return wrong    # a VHD or VHDX: no project reads these sets, and Guide.cs has no check_disk()
     vector = {"expect": index("expects", expect), "listing": [index("lines", x) for x in listing],
               "mine": None if mine is None else [index("lines", x) for x in mine], "strict": strict,
-              "wrong": [[list(cases), path, getattr(what, "field", None)] for cases, path, what in wrong], "lenient": lenient}
+              "wrong": [[list(cases), path, getattr(what, "field", None), *([what] if lenient is None else [])] for cases, path, what in wrong], "lenient": lenient}
     vectors.setdefault(json.dumps([vector[k] for k in ("expect", "listing", "mine", "strict")]), vector)
     return wrong
 

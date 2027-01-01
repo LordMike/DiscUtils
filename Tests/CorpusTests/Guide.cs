@@ -30,6 +30,11 @@ public static class Guide
     /// <summary>The guide's check(). mine is null when the reader refused the volume.</summary>
     public static Checked Check(JsonObject expect, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject>? mine, bool strict = false)
     {
+        if (listing.Concat(mine ?? []).Any(line => line.ContainsKey("range")))
+        {
+            return CheckDisk(expect, listing, mine, strict);
+        }
+
         var entries = Objects(expect["cases"]);
         if (mine is null && Str(expect["open"]) != "refuses" && entries.Any(e => e.ContainsKey("may_refuse")))
         {
@@ -58,6 +63,77 @@ public static class Guide
 
         return best;
     }
+
+    /// <summary>
+    /// The guide's check_disk(), for a VHD or VHDX, whose listing has ranges. mine: {"disk": {"bytes", "sector_size"}}, then {"range", "sha256"}, or
+    /// "errors" for `sha256`. The fields are this port's own: that of the disk, or range, content, errors and missing.
+    /// </summary>
+    public static Checked CheckDisk(JsonObject expect, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject>? mine, bool strict = false)
+    {
+        const string disk = "disk";
+        var entries = Objects(expect["cases"]);
+        var ids = entries.Select(Id).ToList();
+        var refuses = Str(expect["open"]) == "refuses";
+        var refused = entries.Where(e => Result(e) == "refuses").ToList();
+        var none = new HashSet<string>();
+        Checked Said(IReadOnlyList<Wrong> wrong, IReadOnlySet<string>? lenient = null) => new(wrong, lenient ?? none) { Answer = expect };
+        if (mine is null)
+        {
+            return Said(refuses || entries.Any(e => e.ContainsKey("may_refuse")) ? [] : [new(ids, disk, null, "refused, and has to open")]);
+        }
+
+        if (refuses && (strict || !refused.All(e => e.ContainsKey("lenient"))))
+        {
+            return Said([new(ids, disk, null, "opened, and has to be refused")]);
+        }
+
+        var given = listing[0][disk]!.AsObject();
+        var wrong = mine[0][disk]!.AsObject().Where(p => given.ContainsKey(p.Key) && !JsonNode.DeepEquals(given[p.Key], p.Value))
+            .Select(p => new Wrong(ids, disk, p.Key, $"{p.Key} is {Repr(p.Value)}, not {Repr(given[p.Key])}")).ToList();
+        static (long At, long Length) RangeOf(JsonObject line) => (Number(line["range"]![0]!), Number(line["range"]![1]!));
+        static bool FailsAt(JsonObject line) => line["errors"] is JsonObject { Count: > 0 };
+        foreach (var got in mine.Skip(1))
+        {
+            var (at, length) = RangeOf(got);    // a whole range of the listing, or a part of one that has no data
+            var line = listing.Skip(1).FirstOrDefault(x => RangeOf(x) is var (start, size) && start <= at && at + length <= start + size);
+            var path = PathOfRange(at, length);
+            if (line is null || line.ContainsKey("sha256") && RangeOf(line) != (at, length))
+            {
+                wrong.Add(new(ids, path, "range", "no range of the listing"));
+            }
+            else if (FailsAt(line) != FailsAt(got))
+            {
+                wrong.Add(new(ids, path, "errors", FailsAt(got) ? "an error, and has to be its data" : "no error, and has to be one"));
+            }
+            else if (!FailsAt(line) && Str(got["sha256"]) != (line["sha256"] is { } hash ? Str(hash) : HashOfZeros(length)))
+            {
+                wrong.Add(new(ids, path, "content", "other data"));
+            }
+        }
+
+        var read = mine.Skip(1).Select(x => RangeOf(x).At).ToHashSet();
+        wrong.AddRange(listing.Skip(1).Select(RangeOf).Where(x => !read.Any(at => x.At <= at && at < x.At + x.Length))
+            .Select(x => new Wrong(ids, PathOfRange(x.At, x.Length), "missing", "not read")));
+        return Said(wrong, refuses ? refused.Select(Id).ToHashSet(StringComparer.Ordinal) : null);
+    }
+
+    /// <summary>A range as the Python writes it.</summary>
+    internal static string PathOfRange(long at, long length) => string.Create(CultureInfo.InvariantCulture, $"[{at}, {length}]");
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, string> ZeroHashes = new();
+
+    /// <summary>The SHA-256 of so many zeros.</summary>
+    internal static string HashOfZeros(long length) => ZeroHashes.GetOrAdd(length, static bytes =>
+    {
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var zeros = new byte[1 << 16];
+        for (var left = bytes; left > 0; left -= zeros.Length)
+        {
+            digest.AppendData(zeros, 0, (int)Math.Min(left, zeros.Length));
+        }
+
+        return Convert.ToHexStringLower(digest.GetHashAndReset());
+    });
 
     /// <summary>The answers of an entry's `also`, each a list of changes.</summary>
     public static IEnumerable<JsonArray> AnswersOf(JsonObject entry) => (entry["also"] as JsonArray ?? []).Select(changes => changes!.AsArray());
@@ -1126,7 +1202,7 @@ public static class Guide
     /// <summary>
     /// A string value. A name may hold half of a surrogate pair, written as \udc00, which Python takes and System.Text.Json does not.
     /// </summary>
-    internal static string Str(JsonNode? node)
+    public static string Str(JsonNode? node)
     {
         var value = node!.AsValue();
         try

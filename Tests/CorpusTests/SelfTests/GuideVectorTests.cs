@@ -24,9 +24,15 @@ public class GuideVectorTests
 
         var said = Guide.Check(expect, Lines(v["listing"]!.AsArray()), mine, (bool)v["strict"]!);
 
+        var isDisk = v["lenient"] is null;
         Assert.Equal(
-            Sorted(v["wrong"]!.AsArray().Select(w => Row(w![0]!.AsArray().Select(Guide.Str), Guide.Str(w[1]), (string?)w[2]))),
-            Sorted(said.Wrong.Select(w => Row(w.Cases, w.Path, w.Field))));
+            Sorted(v["wrong"]!.AsArray().Select(w => Row(w![0]!.AsArray().Select(Guide.Str), Guide.Str(w[1]), isDisk ? (string?)w[3] : (string?)w[2]))),
+            Sorted(said.Wrong.Select(w => Row(w.Cases, w.Path, isDisk ? w.What : w.Field))));
+        if (isDisk)
+        {
+            return;
+        }
+
         Assert.Equal(Sorted(v["lenient"]!.AsArray().Select(Guide.Str)), Sorted(said.Lenient));
     }
 
