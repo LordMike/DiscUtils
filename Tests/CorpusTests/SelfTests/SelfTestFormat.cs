@@ -9,6 +9,9 @@ namespace CorpusTests.SelfTests;
 /// <summary>A reader that gives /a, /b and /c, and does with /b what the mount option <c>do</c> says.</summary>
 internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
 {
+    /// <summary>Milliseconds that are longer than any limit of the self-tests. After it the thread ends, as one that is stuck keeps others from being read.</summary>
+    private const int Long = 6_000;
+
     public override string Name => "selftest";
 
     public override IReadOnlyList<Gap> Gaps => [new("atime", "whole seconds", TimeSpan.FromSeconds(1)), new("nlink", "always 0", Defect: true),
@@ -32,7 +35,7 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
         {
             if (what == "hang-open")
             {
-                Thread.Sleep(Timeout.Infinite);
+                Hang();
             }
 
             return what == "refuse" ? throw new InvalidDataException("no volume") : new() { What = what };
@@ -50,7 +53,7 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
                 // The second reader is the one of the other orders. In turns it opens the file for the second time.
                 if (path == "/b" && with != reader && (with.What == "hang-again" || with.What == "hang-in-turns" && ++with.Opened == 2))
                 {
-                    Thread.Sleep(Timeout.Infinite);
+                    Hang();
                 }
 
                 return new MemoryStream([(byte)path[1]]);
@@ -62,15 +65,26 @@ internal sealed class SelfTestFormat : CorpusFormat<SelfTestReader>
         }
     }
 
+    private static void Hang() => Thread.Sleep(Long);
+
     private static void Do(SelfTestReader reader, JsonObject line, Observation into)
     {
         switch (reader.What)
         {
             case "hang":
-                Thread.Sleep(Timeout.Infinite);
+                Hang();
+                break;
+            case "hang-busy":
+                for (var start = Environment.TickCount64; Environment.TickCount64 - start < Long;)
+                {
+                }
+
                 break;
             case "memory":
                 throw new OutOfMemoryException();
+            case "waits":
+                Thread.Sleep(1200);
+                break;
             case "much-memory":
                 GC.KeepAlive(new byte[300 << 20]);
                 break;

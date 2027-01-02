@@ -81,7 +81,7 @@ The sets come from [DiscUtils/Test-Fixtures](https://github.com/DiscUtils/Test-F
 | `DISCUTILS_CORPUS_<FORMAT>` | The folder with one format's manifests, for example `DISCUTILS_CORPUS_EXT4`. It goes before both. |
 | `DISCUTILS_CORPUS_<FORMAT>_IMAGES` | The folder with the listings and images, when they are not beside the manifests. |
 | `DISCUTILS_CORPUS_ONLY` | Only these fixtures, separated by `;`. |
-| `DISCUTILS_CORPUS_REPORT` | A folder for the report. `<format>/<framework>` in it gets `summary.md`, `results.tsv` with each case, `measures.tsv` with the time and the most memory at once of each disk, and `differences/`. |
+| `DISCUTILS_CORPUS_REPORT` | A folder for the report. `<format>/<framework>` in it gets `summary.md`, `results.tsv` with each case, `measures.tsv` with the time by the clock and of the processor and the most memory at once of each disk, and `differences/`. |
 | `DISCUTILS_CORPUS_BASELINE` | `write`: write the lists of known failures from this run instead of comparing with them. |
 | `DISCUTILS_CORPUS_KNOWN_HANGS` | `run`: read also what `known-hangs.tsv` lists. |
 
@@ -125,6 +125,7 @@ The last column, the reason, says what DiscUtils does wrong, for people. It is o
 - Any disk: a reader that does not get on for some time, or does not end in all, fails with "took too long" (`ReaderLimits`). It is not repeated.
 - A broken disk also has a time and a memory limit in its manifest, else 10 s, 1 s per 100 MiB of the stored image, and 256 MiB, with more time where its listing is large. A reader that passes one is wrong. The row is first repeated alone (`Alone.cs`), so that none is blamed for what another one took.
 - Any other disk has the memory limit in `Observation.cs`.
+- On Windows these times are processor time of the thread that reads, so that other work on the computer does not count. By the clock a reader has four times as long, which ends one that only waits. On other systems the clock counts.
 - The heap of a test process is held to 8 GiB (`CorpusTests.Format.props`). When that is reached, the row is repeated alone. Count with that much for each project that runs at the same time.
 
 The times assume a machine about as fast as the one that the lists were made on. There is no setting for them: on a slow machine run one project at a time, and if that is not enough, raise them in `ReaderLimits`, `OtherOrders.cs` and `Fixture.cs`. Under a debugger none holds. Leave out `--blame-hang-timeout`: a shorter time than the whole set takes can end the run while its tests still go on.

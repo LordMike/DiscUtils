@@ -25,7 +25,7 @@ ext4-chk-xattr-040	EXT4-CHK-XATTR-040	wrong	atime,content,errors,extra,missing,m
 ext4-dmg-fastcommit-018	EXT4-DMG-FASTCOMMIT-018	wrong	missing,mtime,nlink	3
 ext4-dmg-fastcommit-028	EXT4-DMG-FASTCOMMIT-028	wrong	nlink	1
 ext4-dmg-link-003	-	wrong	errors	65535
-ext4-dmg-link-003	EXT4-DMG-LINK-003	wrong	errors,limit	1
+ext4-dmg-link-003	EXT4-DMG-LINK-003	wrong	errors	1
 ext4-dmg-link-007	EXT4-DMG-LINK-007	wrong	errors	3
 ext4-grd-dir-020	EXT4-GRD-DIR-020	wrong	errors	1
 ext4-grd-extent-028	EXT4-GRD-EXTENT-028	wrong	errors	1

@@ -7,7 +7,10 @@ using System.Threading;
 
 namespace CorpusTests;
 
-/// <summary>How long a reader may take.</summary>
+/// <summary>
+/// How long a reader may take, in processor time of its thread, as other work on the computer must not make it slow. One that waits and uses none is
+/// given up after <see cref="Patience" /> times as long by the clock.
+/// </summary>
 /// <param name="Idle">How long it may go without getting on. Reading content counts per MiB, and listing a folder per name.</param>
 /// <param name="Total">How long a test may read a disk.</param>
 internal sealed record ReaderLimits(TimeSpan Idle, TimeSpan Total)
@@ -15,10 +18,18 @@ internal sealed record ReaderLimits(TimeSpan Idle, TimeSpan Total)
     /// <summary>A larger listing has more time: a second for this many bytes.</summary>
     private const double BytesPerSecond = 20_000_000;
 
+    private const int Patience = 4;
+
     public static readonly ReaderLimits Default = new(TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(5));
 
     /// <summary>The time that a listing of this size adds.</summary>
     public static TimeSpan TimeFor(long listingBytes) => TimeSpan.FromSeconds(listingBytes / BytesPerSecond);
+
+    /// <summary>Whether it was longer than the limit.</summary>
+    /// <param name="limit">The limit.</param>
+    /// <param name="used">The processor time of the reader, or what the clock says where the system does not give it.</param>
+    /// <param name="passed">What the clock says.</param>
+    public static bool IsOver(TimeSpan limit, TimeSpan used, TimeSpan passed) => used > limit || passed > limit * Patience;
 }
 
 /// <summary>A reader that did not end. Once DiscUtils is known to hang there, the object belongs in <see cref="KnownHangs" />.</summary>
@@ -90,11 +101,11 @@ internal static class FixtureReader
 
         while (!ended.Wait(Look))
         {
-            var (idle, all) = into.Waiting;
-            if ((idle > limits.Idle || all > limits.Total) && !Debugger.IsAttached && into.Abandon())
+            var isIdle = into.IsIdleFor(limits.Idle);
+            if ((isIdle || into.IsReadingFor(limits.Total)) && !Debugger.IsAttached && into.Abandon())
             {
                 Interlocked.Increment(ref _stuck);
-                var why = idle > limits.Idle ? string.Create(CultureInfo.InvariantCulture, $"it did not get on for {limits.Idle.TotalSeconds:0} s")
+                var why = isIdle ? string.Create(CultureInfo.InvariantCulture, $"it did not get on for {limits.Idle.TotalSeconds:0} s")
                     : string.Create(CultureInfo.InvariantCulture, $"it still read after {limits.Total.TotalSeconds:0} s");
                 throw new TookTooLongException(HalfSurrogates.Escape(
                     $"{fixture.Name} took too long in {into.Place}: {why}. If DiscUtils hangs there, add a line to {KnownHangs.FileName}."));

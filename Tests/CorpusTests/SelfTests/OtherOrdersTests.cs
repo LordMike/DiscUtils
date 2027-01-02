@@ -177,7 +177,7 @@ public sealed class OtherOrdersTests : IDisposable
             into.IsForOtherOrders = true;
             format.Read(fixture, disks, into);
             into.OtherOrders.Run(Time);
-        }, new(TimeSpan.FromSeconds(3), TimeSpan.FromMinutes(1))));
+        }, new(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1))));
 
         Assert.Contains(told, e.Message, StringComparison.Ordinal);
     }

@@ -67,7 +67,7 @@ public abstract class CorpusRun<TFormat, TResult> : IDisposable
 
 /// <summary>The run of <see cref="ReadingTest{TFormat}" />.</summary>
 /// <typeparam name="TFormat">The format.</typeparam>
-public sealed class ReadingRun<TFormat>() : CorpusRun<TFormat, (FixtureResult Result, TimeSpan Took, long MostAllocated)>(Baseline.FileName)
+public sealed class ReadingRun<TFormat>() : CorpusRun<TFormat, (FixtureResult Result, Measures Measures)>(Baseline.FileName)
     where TFormat : ICorpusFormat, new()
 {
     internal Baseline Known { get; } = Baseline.Load(ListFile(Baseline.FileName));

@@ -8,7 +8,7 @@ namespace CorpusTests.SelfTests;
 /// <summary>Readers that go wrong in each way, and the limits on them.</summary>
 public sealed class FixtureReaderTests : IDisposable
 {
-    private static readonly ReaderLimits Limits = new(TimeSpan.FromSeconds(3), TimeSpan.FromMinutes(1));
+    private static readonly ReaderLimits Limits = new(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
 
     private readonly TemporarySet _made = new();
 
@@ -37,18 +37,19 @@ public sealed class FixtureReaderTests : IDisposable
 
     [Theory]
     [InlineData("hang", "read /b")]
+    [InlineData("hang-busy", "read /b")]
     [InlineData("hang-open", "mount volume")]
     public void AHangFailsWithItsPlace(string what, string place)
     {
         var e = Assert.Throws<TookTooLongException>(() => Read(what));
-        Assert.Contains($"a took too long in {place}: it did not get on for 3 s", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"a took too long in {place}: it did not get on for 1 s", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AReaderThatGetsOnForeverFailsToo()
     {
-        var e = Assert.Throws<TookTooLongException>(() => Read("slow", Limits with { Total = TimeSpan.FromSeconds(4) }));
-        Assert.Contains("took too long in lstat /b: it still read after 4 s", e.Message, StringComparison.Ordinal);
+        var e = Assert.Throws<TookTooLongException>(() => Read("slow", Limits with { Total = TimeSpan.FromSeconds(1) }));
+        Assert.Contains("took too long in lstat /b: it still read after 1 s", e.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -62,6 +63,23 @@ public sealed class FixtureReaderTests : IDisposable
 
         Assert.Equal(found is null ? [] : [found], into.Events.Select(e => $"{e.Kind} {e.Operation} {e.Path}"));
         Assert.Equal(["/a", "/b", "/c"], into.Lines.Skip(1).Select(Judge.PathOf));
+    }
+
+    [Fact]
+    public void TimeCountsOfTheProcessorAndFourTimesAsMuchOfTheClock()
+    {
+        var limit = TimeSpan.FromSeconds(10);
+        Assert.True(ReaderLimits.IsOver(limit, TimeSpan.FromSeconds(11), TimeSpan.FromSeconds(11)));
+        Assert.False(ReaderLimits.IsOver(limit, TimeSpan.FromSeconds(9), TimeSpan.FromSeconds(39)));
+        Assert.True(ReaderLimits.IsOver(limit, TimeSpan.Zero, TimeSpan.FromSeconds(41)));
+    }
+
+    [Fact]
+    public void AReaderThatWaitsUsesNoProcessorTime()
+    {
+        var measures = Read("waits").Measures;
+        Assert.True(measures.Took > TimeSpan.FromSeconds(1));
+        Assert.True(!OperatingSystem.IsWindows() || measures.Used < TimeSpan.FromSeconds(0.9), measures.ToString());
     }
 
     [Fact]

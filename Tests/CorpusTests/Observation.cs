@@ -68,9 +68,21 @@ public sealed class Observation
     private readonly long _memory;
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private readonly Stopwatch _clock = new();
+
+    // One for all files. A new one for each of a great many small files costs far more than reading them, and that would count as the reader's time.
+    private readonly byte[] _buffer = new byte[1 << 20];
     private ReadingNow? _now;
     private long _start;
     private long _progress;
+    private long _steps;
+    private long _lastSteps = -1;
+    private ProcessorTime? _processor;
+    private TimeSpan? _usedAtLast;
+    private TimeSpan _usedAtStart;
+    private TimeSpan _usedAside;
+    private TimeSpan? _used;
+    private TimeSpan _mostIdle;
+    private long _mostAllocated;
     private long _allocated;
     private long _most;
     private int _given;
@@ -134,15 +146,36 @@ public sealed class Observation
     /// <summary>The operation that runs, or ran last, with its object.</summary>
     internal string Place { get; private set; } = $"{Mount} {VolumePath}";
 
-    /// <summary>How long the reader has not got on, and how long it reads. Asked from another thread.</summary>
-    internal (TimeSpan Idle, TimeSpan All) Waiting => Volatile.Read(ref _start) == 0 ? default :
-        (TimeSpan.FromMilliseconds(Environment.TickCount64 - Volatile.Read(ref _progress)), TimeSpan.FromMilliseconds(Environment.TickCount64 - Volatile.Read(ref _start)));
+    /// <summary>Whether the reader has not got on for longer than this. Asked from another thread, again and again, as it compares with the last time.</summary>
+    internal bool IsIdleFor(TimeSpan limit)
+    {
+        if (Volatile.Read(ref _start) == 0)
+        {
+            return false;
+        }
 
-    /// <summary>How long the reading took.</summary>
-    internal TimeSpan Took => _clock.Elapsed;
+        var (got, steps, used) = (Volatile.Read(ref _progress), Volatile.Read(ref _steps), _processor?.Now);
+        if (steps != _lastSteps)
+        {
+            (_lastSteps, _usedAtLast) = (steps, used);
+        }
 
-    /// <summary>The most bytes that were allocated between two signs that the reader gets on.</summary>
-    internal long MostAllocated { get; private set; }
+        var passed = TimeSpan.FromMilliseconds(Environment.TickCount64 - got);
+        var idle = used - _usedAtLast ?? passed;
+        _mostIdle = idle > _mostIdle ? idle : _mostIdle;
+        return ReaderLimits.IsOver(limit, idle, passed);
+    }
+
+    /// <summary>Whether the reader reads for longer than this. Asked from another thread.</summary>
+    internal bool IsReadingFor(TimeSpan limit)
+    {
+        var start = Volatile.Read(ref _start);
+        var passed = TimeSpan.FromMilliseconds(Environment.TickCount64 - start);
+        return start != 0 && ReaderLimits.IsOver(limit, _processor?.Now - _usedAtStart ?? passed, passed);
+    }
+
+    /// <summary>What the reading took, once it has ended.</summary>
+    internal Measures Measures => new(_clock.Elapsed, _used ?? _clock.Elapsed, _mostIdle, _mostAllocated);
 
     /// <summary>Adds an object. A path may be added more than once.</summary>
     public JsonObject Add(string path)
@@ -426,6 +459,8 @@ public sealed class Observation
     {
         _now = now;
         _allocated = GC.GetAllocatedBytesForCurrentThread();
+        _processor = ProcessorTime.OfThisThread();
+        _usedAtStart = _processor?.Now ?? default;
         Progress();
         Volatile.Write(ref _start, Environment.TickCount64);
         _clock.Start();
@@ -437,7 +472,8 @@ public sealed class Observation
     /// <summary>Reports a reader that took longer than the limit of a broken disk. It is the case's failure: at its first object, or at the volume.</summary>
     internal void CheckTime(Fixture fixture)
     {
-        if (fixture.Limit is { } limit && Took > limit.Time + ReaderLimits.TimeFor(fixture.ListingBytes))
+        var (took, used) = (Measures.Took, Measures.Used);
+        if (fixture.Limit is { } limit && ReaderLimits.IsOver(limit.Time + ReaderLimits.TimeFor(fixture.ListingBytes), used, took))
         {
             if (!Alone.IsAlone)
             {
@@ -445,20 +481,21 @@ public sealed class Observation
             }
 
             Report(Judge.Limit, "read", fixture.Cases.SelectMany(known => known.Paths).FirstOrDefault() ?? VolumePath,
-                string.Create(CultureInfo.InvariantCulture, $"took {Took.TotalSeconds:0.0} s, and the disk's limit is {limit.Time.TotalSeconds:0.0} s"));
+                string.Create(CultureInfo.InvariantCulture, $"took {used.TotalSeconds:0.0} s of processor time and {took.TotalSeconds:0.0} s by the clock, and the disk's limit is {limit.Time.TotalSeconds:0.0} s"));
         }
     }
 
     /// <summary>Does work of the test itself on the reader's thread. Neither its time nor its memory counts for the reader.</summary>
     private T Aside<T>(Func<T> work)
     {
-        var (runs, before) = (_clock.IsRunning, GC.GetAllocatedBytesForCurrentThread());
+        var (runs, before, used) = (_clock.IsRunning, GC.GetAllocatedBytesForCurrentThread(), _processor?.Now);
         _clock.Stop();
         var result = work();
         _allocated += GC.GetAllocatedBytesForCurrentThread() - before;
-        Volatile.Write(ref _progress, Environment.TickCount64);
+        GotOn();
         if (runs)
         {
+            _usedAside += _processor?.Now - used ?? default;
             _clock.Start();
         }
 
@@ -466,7 +503,11 @@ public sealed class Observation
     }
 
     /// <summary>The reading has ended.</summary>
-    internal void End() => _clock.Stop();
+    internal void End()
+    {
+        _clock.Stop();
+        _used = _processor?.Now - _usedAtStart - _usedAside;
+    }
 
     /// <summary>Nobody waits for the reader any more. If it ever gets on, it ends at the next operation.</summary>
     /// <returns>False when it has ended meanwhile.</returns>
@@ -494,9 +535,15 @@ public sealed class Observation
     {
         var allocated = GC.GetAllocatedBytesForCurrentThread();
         _most = Math.Max(_most, allocated - _allocated);
-        MostAllocated = Math.Max(_most, MostAllocated);
+        _mostAllocated = Math.Max(_most, _mostAllocated);
         _allocated = allocated;
+        GotOn();
+    }
+
+    private void GotOn()
+    {
         Volatile.Write(ref _progress, Environment.TickCount64);
+        Volatile.Write(ref _steps, _steps + 1);
     }
 
     /// <summary>
@@ -638,7 +685,6 @@ public sealed class Observation
     private string HashOutside(Stream stream, long size, List<(long Offset, long Length)> leftOut, OtherOrders.Samples? samples = null)
     {
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var buffer = new byte[1 << 20];
         long at = 0;
         foreach (var (offset, length) in leftOut.Append((size, 0)))
         {
@@ -650,15 +696,15 @@ public sealed class Observation
 
             while (at < end)
             {
-                var read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, end - at));
+                var read = stream.Read(_buffer, 0, (int)Math.Min(_buffer.Length, end - at));
                 Progress();
                 if (read <= 0)
                 {
                     return EndsEarly;
                 }
 
-                digest.AppendData(buffer, 0, read);
-                samples?.Take(at, buffer.AsSpan(0, read));
+                digest.AppendData(_buffer, 0, read);
+                samples?.Take(at, _buffer.AsSpan(0, read));
                 at += read;
             }
 
@@ -672,7 +718,6 @@ public sealed class Observation
     /// <summary>What is wrong at the start or the end of a hole, or null: a byte that is not zero, or no byte.</summary>
     private string? FaultInHoles(Stream stream, long size, JsonObject content)
     {
-        var buffer = new byte[HoleSample];
         var undefined = Undefined(content).ToList();
         foreach (var (offset, end, most) in SamplesOf(content, size).Where(hole => hole.Sample > 0))
         {
@@ -704,7 +749,7 @@ public sealed class Observation
         string? FaultAt(long from, long to, long hole, long holeEnd)
         {
             stream.Position = from;
-            var sample = buffer.AsSpan(0, (int)(to - from));
+            var sample = _buffer.AsSpan(0, (int)(to - from));
             var read = stream.ReadAtLeast(sample, sample.Length, throwOnEndOfStream: false);
             Progress();
             var first = (int)Math.Max(0, hole - from);

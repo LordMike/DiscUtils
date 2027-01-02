@@ -20,7 +20,7 @@ internal static class CorpusReport
         ? Directory.CreateDirectory(Path.Combine(folder, format, $"net{Environment.Version.ToString(2)}")).FullName
         : null;
 
-    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<(FixtureResult Result, TimeSpan Took, long MostAllocated)> readings, Baseline before)
+    public static void Write(string folder, ICorpusFormat format, IReadOnlyList<(FixtureResult Result, Measures Measures)> readings, Baseline before)
     {
         var results = readings.Select(r => r.Result).ToList();
         var differences = Path.Combine(folder, "differences");
@@ -42,8 +42,8 @@ internal static class CorpusReport
         }
 
         File.WriteAllLines(Path.Combine(folder, "measures.tsv"), readings
-            .Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Result.Fixture.Name}\t{r.Took.TotalSeconds:0.00}\t{r.MostAllocated >> 20}"))
-            .Prepend("# fixture\tseconds\tmost MiB allocated at once"));
+            .Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Result.Fixture.Name}\t{r.Measures.Took.TotalSeconds:0.00}\t{r.Measures.MostAllocated >> 20}\t{r.Measures.Used.TotalSeconds:0.00}\t{r.Measures.MostIdle.TotalSeconds:0.0}"))
+            .Prepend("# fixture\tseconds\tmost MiB allocated at once\tseconds of processor time\tmost of these without getting on"));
         File.WriteAllLines(Path.Combine(folder, "summary.md"), Summary(format, results, before));
     }
 

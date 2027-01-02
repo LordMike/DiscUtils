@@ -69,9 +69,9 @@ public abstract class ReadingTest<TFormat>(ReadingRun<TFormat> run) : CorpusTest
         var fixture = Set.Load(name);
         var hangs = Hangs.Of(name);
         using var turn = LargeFixtures.Wait(fixture);
-        var (answer, took, mostAllocated, asked) = Read(fixture, hangs);
+        var (answer, measures, asked) = Read(fixture, hangs);
         var result = CorpusTests.Judge.Of(Format, fixture, answer) with { Asked = asked };
-        run.Add((result, took, mostAllocated));
+        run.Add((result, measures));
         if (Compares)
         {
             result.AssertMatchesBaseline(run.Known);
@@ -91,18 +91,18 @@ public abstract class ReadingTest<TFormat>(ReadingRun<TFormat> run) : CorpusTest
         }
     }
 
-    private static (Answer Answer, TimeSpan Took, long MostAllocated, string? Asked) Read(Fixture fixture, IReadOnlyList<KnownHang> hangs)
+    private static (Answer Answer, Measures Measures, string? Asked) Read(Fixture fixture, IReadOnlyList<KnownHang> hangs)
     {
         if (IsClosed(hangs))
         {
             var closed = new Observation(Format, fixture, hangs);
             closed.LeavesOut(Observation.VolumePath);
-            return (closed.ToAnswer(), default, 0, null);
+            return (closed.ToAnswer(), closed.Measures, null);
         }
 
         var into = FixtureReader.Read(Format, fixture, hangs, (disks, into) => Format.Read(fixture, disks, into));
         into.CheckTime(fixture);
-        return (into.ToAnswer(), into.Took, into.MostAllocated, into.Asked);
+        return (into.ToAnswer(), into.Measures, into.Asked);
     }
 }
 
