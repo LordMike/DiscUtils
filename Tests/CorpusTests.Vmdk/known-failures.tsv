@@ -1,0 +1,9 @@
+# fixture	case	verdict	kinds	objects	reason
+vmdk-chk-header-001	VMDK-CHK-HEADER-001	wrong	open	1	the magic number at the start of a sparse extent is not checked
+vmdk-chk-header-003	VMDK-CHK-HEADER-003	wrong	open	1	the version in the header of a sparse extent is not checked
+vmdk-dmg-chain-003	VMDK-DMG-CHAIN-003	wrong	errors	2	the child's parentCID is not compared with the parent's CID, so a parent that was written later is taken
+vmdk-dmg-extent-012	VMDK-DMG-EXTENT-012	wrong	errors	1	a FLAT file that is shorter than its line says is taken as it is, and what is missing gives no error
+vmdk-dmg-grain-009	VMDK-DMG-GRAIN-009	wrong	errors	1	a grain that the file ends in or before is read as a short read, not as an error
+vmdk-grd-chain-010	VMDK-GRD-CHAIN-010	wrong	memory	1	parents are followed without a note of those already open, so two that name each other are opened for ever
+vmdk-val-chain-008	VMDK-VAL-CHAIN-008	wrong	open	1	a line of the descriptor is split at every =, so a file name with one is cut there
+vmdk-val-zeroed-grain	VMDK-VAL-GRAIN-003	wrong	content	2	a grain table entry of 1 is taken as a sector number, also where the header says that it stands for zeros
