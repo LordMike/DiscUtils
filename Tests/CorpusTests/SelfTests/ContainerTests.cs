@@ -65,6 +65,25 @@ public sealed class ContainerTests : IDisposable
         Assert.Equal((Verdict.Wrong, kind), Of(fixture));
     }
 
+    /// <summary>A range that has to fail, and for which a case lets a lenient reader give data: what it gives is compared with that.</summary>
+    [Theory]
+    [InlineData("=", Verdict.Right, "lenient")]
+    [InlineData("00", Verdict.Wrong, "strict")]
+    public void LenientRangesAreReadAndCompared(string hash, Verdict verdict, string answer)
+    {
+        var (_, lines) = Add("a", 1);
+        var data = hash == "=" ? (string)lines[2]["sha256"]! : hash;
+        lines[2] = TemporarySet.Json("{'range':[1048576,1048576],'errors':{'read':'EIO'}}");
+        Write("a", lines);
+        Manifest("a", "{'open':'ok','cases':[{'id':'A','volume':true,'result':'error-on-access','class':'CHK','lenient':[{'path':'volume','field':'ranges',"
+            + $"'value':[{{'range':[1048576,1048576],'sha256':'{data}'}}]}}]}}]}}", ("a-img0.vhdx", "image", "disk.vhdx"), ("a-img1.vhdx", "parent", "parent.vhdx"));
+        var fixture = _made.Set().Load("a");
+
+        var said = Assert.Single(Judge.Of(new Format(), fixture, Read(fixture).ToAnswer()).Cases);
+
+        Assert.Equal((verdict, answer), (said.Verdict, said.Answer));
+    }
+
     [Fact]
     public void ARangeThatIsNotReadIsMissing()
     {

@@ -60,7 +60,10 @@ public abstract class ContainerFormat : CorpusFormat<PlacedDisk>
         var listing = fixture.ReadListing();
         var size = (long?)listing[0]["disk"]!["bytes"];
         var offsets = new Dictionary<string, long>(StringComparer.Ordinal);
-        foreach (var range in listing.Skip(1).SelectMany(DiskRange.Of))
+        // Where a case lets a lenient reader give data for what has to fail, that reader is read as the lenient ranges say.
+        var lenient = Guide.LenientDisks(fixture.Expect, listing).SelectMany(other => other.Listing.Skip(1)).SelectMany(DiskRange.Of).ToList();
+        var ranges = new Queue<DiskRange>(listing.Skip(1).SelectMany(DiskRange.Of));
+        while (ranges.TryDequeue(out var range))
         {
             var line = into.Add(range.Path);
             line["size"] = range.Length;
@@ -73,6 +76,13 @@ public abstract class ContainerFormat : CorpusFormat<PlacedDisk>
                 }
 
                 into.Step("read", line, () => TrySectors(disk.Content, range, fixture.SectorSize, line, into));
+                var inside = lenient.Where(other => other.At >= range.At && other.At + other.Length <= range.At + range.Length).Distinct().ToList();
+                if (line["content"] is not null && inside.Any(other => other.Hash is not null))
+                {
+                    into.Lines.Remove(line);
+                    inside.ForEach(ranges.Enqueue);
+                }
+
                 continue;
             }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Security.Cryptography;
@@ -87,6 +88,45 @@ public static class Guide
             return Said([new(ids, disk, null, "opened, and has to be refused")]);
         }
 
+        var best = CompareDisk(ids, listing, mine);
+        var lenient = refuses ? refused.Select(Id).ToHashSet(StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+
+        // A case can name other ranges that a lenient reader gives. The guide's check_disk() does not look at them.
+        foreach (var (id, other) in LenientDisks(expect, listing))
+        {
+            if (best.Count > 0 && CompareDisk(ids, other, mine) is var said && said.Count < best.Count)
+            {
+                best = said;
+                lenient.Add(id);
+            }
+        }
+
+        return Said(best, lenient);
+    }
+
+    /// <summary>For each case whose `lenient` has a value for the volume's `ranges`, the listing with those in the place of the lines that they cover.</summary>
+    internal static IEnumerable<(string Case, List<JsonObject> Listing)> LenientDisks(JsonObject expect, IReadOnlyList<JsonObject> listing)
+    {
+        static (long At, long End) Of(JsonObject line) => (Number(line["range"]![0]!), Number(line["range"]![0]!) + Number(line["range"]![1]!));
+        foreach (var entry in Objects(expect["cases"]))
+        {
+            foreach (var change in (entry["lenient"] as JsonArray ?? []).Select(c => c!.AsObject()).Where(c => (string?)c["field"] == "ranges"))
+            {
+                var others = Objects(change["value"]).ToList();
+                var covered = listing.Skip(1).Where(line => others.Any(other => Of(other).At < Of(line).End && Of(line).At < Of(other).End)).ToList();
+                if (others.Sum(other => Of(other).End - Of(other).At) != covered.Sum(line => Of(line).End - Of(line).At))
+                {
+                    throw new InvalidDataException($"{Id(entry)}: the lenient ranges do not cover whole lines of the listing.");
+                }
+
+                yield return (Id(entry), [listing[0], .. listing.Skip(1).Except(covered).Concat(others).OrderBy(line => Of(line).At)]);
+            }
+        }
+    }
+
+    private static List<Wrong> CompareDisk(List<string> ids, IReadOnlyList<JsonObject> listing, IReadOnlyList<JsonObject> mine)
+    {
+        const string disk = "disk";
         var given = listing[0][disk]!.DeepClone().AsObject();
         given.TryAdd("parent_chain", new JsonArray());    // a listing without it says that the disk has no parent
         var wrong = mine[0][disk]!.AsObject().Where(p => given.ContainsKey(p.Key) && !JsonNode.DeepEquals(given[p.Key], p.Value))
@@ -121,7 +161,7 @@ public static class Guide
         var read = mine.Skip(1).Select(x => RangeOf(x).At).ToHashSet();
         wrong.AddRange(listing.Skip(1).Select(RangeOf).Where(x => !read.Any(at => x.At <= at && at < x.At + x.Length))
             .Select(x => new Wrong(ids, PathOfRange(x.At, x.Length), "missing", "not read")));
-        return Said(wrong, refuses ? refused.Select(Id).ToHashSet(StringComparer.Ordinal) : null);
+        return wrong;
     }
 
     /// <summary>A range as the Python writes it.</summary>
