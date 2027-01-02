@@ -144,8 +144,8 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
 public abstract class FileSystemFormat<T> : CorpusFormat<T>
     where T : DiscFileSystem
 {
-    /// <summary>How much deeper than the listing a folder is entered: far from a stack overflow in the reader.</summary>
-    private const int MoreDepth = 64;
+    /// <summary>The deepest folder that is entered, unless the listing goes deeper: far from a stack overflow in the reader.</summary>
+    private const int MaxDepth = 64;
 
     /// <summary>Adds the format's own fields to the volume. The label is there already.</summary>
     protected virtual void Volume(T fs, JsonObject volume)
@@ -216,7 +216,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         // The reader resolves links in every path, so a link to a folder looks like the folder. Only the listing says that it is
         // none to enter.
         var links = into.Expected.Where(e => e.Type == "symlink").Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
-        var deepest = into.Expected.Select(e => DepthOf(e.Path)).DefaultIfEmpty().Max() + MoreDepth;
+        var deepest = into.Expected.Select(e => DepthOf(e.Path)).Append(MaxDepth).Max();
         var entered = new HashSet<string>(StringComparer.Ordinal);
         var shown = Shown(fs, fixture);
         var encoding = NameEncoding(fs);
