@@ -113,6 +113,7 @@ The last column, the reason, says what DiscUtils does wrong, for people. It is o
 
 #### What counts as right
 
+- In a long chain of folders that have nothing but the next one, far down only some are asked for (`Observation.NextBelow`). DiscUtils looks up each path from the root, so all of them would take many minutes. The paths of those that are asked for go through the others, which are not missing.
 - Folders of cases that were taken out (`no_case` in the manifest) are read, and not compared.
 - A time without a `Z` in the listing is local, zone not recorded: the clock reading as stored has to come back, from a `DateTime` of the kind `Unspecified` or `Local`. One that is given as UTC or shifted by an offset is wrong. Where the machine has no offset from UTC, `Local` cannot be told from UTC and counts as wrong: give `Unspecified`.
 - An empty string as label says that there is none, unless the right label is empty.

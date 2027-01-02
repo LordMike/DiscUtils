@@ -50,6 +50,11 @@ public sealed class Observation
 
     private const int HoleSample = 64 << 10;
 
+    /// <summary>How deep a folder is that may be gone through, and which depths are asked for all the same.</summary>
+    private const int ChainDepth = 64;
+
+    private const int ChainStep = 256;
+
     private const int HolesSampled = 64;
 
     /// <summary>Of the holes after those, this many are looked at, spread evenly and with the last one.</summary>
@@ -131,6 +136,9 @@ public sealed class Observation
     /// <summary>The known hangs that the reader came to, and was not let on.</summary>
     internal HashSet<string> LeftOut { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The folders that were not asked for, as the path of one below them goes through them.</summary>
+    internal HashSet<string> GoneThrough { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Whether the process had no more memory to give. That can be the doing of other disks: see <see cref="Alone" />.</summary>
     internal bool RanOut { get; private set; }
 
@@ -201,6 +209,24 @@ public sealed class Observation
 
         return isListed;
     }
+
+    /// <summary>
+    /// The object to ask for next in the place of a folder that is alone in its own. In a long chain of folders a reader looks up each path from the
+    /// root, so that asking for all of them takes time by the square of their number. Far down only some are asked for: their paths go through the others.
+    /// </summary>
+    internal string NextBelow(string path)
+    {
+        while (path.Count(c => c == '/') is > ChainDepth and var depth && depth % ChainStep != 0
+            && IsAloneAsFolder(path) && _expectedByFolder.Value[path + "/"].ToList() is [{ Type: "dir" } below])
+        {
+            GoneThrough.Add(path);
+            path = below.Path;
+        }
+
+        return path;
+    }
+
+    private bool IsAloneAsFolder(string path) => _expectedByFolder.Value[FolderOf(path)].ToList() is [{ Type: "dir" }];
 
     /// <summary>
     /// Runs one operation on the reader. An exception becomes an error of the object, and false is returned. The operation is one of those
@@ -467,7 +493,7 @@ public sealed class Observation
     }
 
     /// <summary>What the reader gave, for <see cref="Judge" />.</summary>
-    internal Answer ToAnswer() => new(IsOpen, OpenError, Lines, Events, LeftOut);
+    internal Answer ToAnswer() => new(IsOpen, OpenError, Lines, Events, LeftOut) { GoneThrough = GoneThrough };
 
     /// <summary>Reports a reader that took longer than the limit of a broken disk. It is the case's failure: at its first object, or at the volume.</summary>
     internal void CheckTime(Fixture fixture)

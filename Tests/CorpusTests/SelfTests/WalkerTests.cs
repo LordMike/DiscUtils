@@ -60,6 +60,29 @@ public sealed class WalkerTests : IDisposable
     }
 
     [Fact]
+    public void GoesThroughALongChainOfFolders()
+    {
+        var chain = Enumerable.Range(1, 90).Select(depth => string.Concat(Enumerable.Repeat("/D", depth))).ToList();
+        using (var fs = new FatFileSystem(_floppy))
+        {
+            fs.CreateDirectory(chain[^1][1..].Replace('/', '\\'));
+            Write(fs, (chain[^1] + "/IN")[1..].Replace('/', '\\'), "deep");
+        }
+
+        string[] listing = [.. chain.Select(path => $"{{'path':'{path}','type':'dir'}}"), $"{{'path':'{chain[^1]}/IN','type':'file'}}"];
+        var floppy = _floppy.ToArray();
+        var into = Walked(new FloppyFormat { Floppy = new MemoryStream(floppy) }, listing);
+
+        var given = into.Lines.Skip(1).Select(Judge.PathOf).ToHashSet();
+        Assert.Contains(chain[^1] + "/IN", given);
+        Assert.NotEmpty(into.GoneThrough);
+        Assert.Equal(chain.Order(StringComparer.Ordinal), chain.Where(given.Contains).Concat(into.GoneThrough).Order(StringComparer.Ordinal));
+
+        // A reader whose folders are others than in the listing is asked for each.
+        Assert.Empty(Walked(new FloppyFormat { Floppy = new MemoryStream(floppy) }, [.. listing.Select(line => line.Replace("/D", "/E"))]).GoneThrough);
+    }
+
+    [Fact]
     public void DoesNotEnterALink()
     {
         var lines = Walk(new MemoryStream(_floppy.ToArray()), "{'path':'/DIR','type':'symlink'}");
@@ -92,10 +115,12 @@ public sealed class WalkerTests : IDisposable
 
     private List<JsonObject> Walk(Stream floppy, params string[] listing) => Walk(new FloppyFormat { Floppy = floppy }, listing);
 
-    private List<JsonObject> Walk(FloppyFormat format, params string[] listing)
+    private List<JsonObject> Walk(FloppyFormat format, params string[] listing) => Walked(format, listing).Lines;
+
+    private Observation Walked(FloppyFormat format, params string[] listing)
     {
         var fixture = _made.Add("a", "{'open':'ok','cases':[]}", [TemporarySet.Volume, .. listing]);
-        return FixtureReader.Read(format, fixture, _hangs, (disks, into) => format.Read(fixture, disks, into)).Lines;
+        return FixtureReader.Read(format, fixture, _hangs, (disks, into) => format.Read(fixture, disks, into));
     }
 
     private static void Write(FatFileSystem fs, string path, string text)

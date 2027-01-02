@@ -144,8 +144,8 @@ public abstract class CorpusFormat<TReader> : ICorpusFormat
 public abstract class FileSystemFormat<T> : CorpusFormat<T>
     where T : DiscFileSystem
 {
-    /// <summary>The deepest folder that is entered: far beyond any fixture, and far from a stack overflow in the reader.</summary>
-    private const int MaxDepth = 64;
+    /// <summary>How much deeper than the listing a folder is entered: far from a stack overflow in the reader.</summary>
+    private const int MoreDepth = 64;
 
     /// <summary>Adds the format's own fields to the volume. The label is there already.</summary>
     protected virtual void Volume(T fs, JsonObject volume)
@@ -216,6 +216,7 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
         // The reader resolves links in every path, so a link to a folder looks like the folder. Only the listing says that it is
         // none to enter.
         var links = into.Expected.Where(e => e.Type == "symlink").Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
+        var deepest = into.Expected.Select(e => DepthOf(e.Path)).DefaultIfEmpty().Max() + MoreDepth;
         var entered = new HashSet<string>(StringComparer.Ordinal);
         var shown = Shown(fs, fixture);
         var encoding = NameEncoding(fs);
@@ -251,9 +252,16 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
             {
                 into.Content(line, fs, Opening(fsPath));
             }
-            else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(fsPath) && CanEnter(path, into))
+            else if ((string?)line["type"] == "dir" && !links.Contains(path) && entered.Add(fsPath) && CanEnter(path, deepest, into))
             {
-                foreach (var name in Names(fs, fsPath, line, into).AsEnumerable().Reverse())
+                var names = Names(fs, fsPath, line, into);
+                if (names.Count == 1 && $"{path.TrimEnd('/')}/{names[0]}" is var only && into.NextBelow(only) is var next && next != only)
+                {
+                    pending.Push((Below(fsPath) + next[(path.TrimEnd('/').Length + 1)..].Replace('/', Path.DirectorySeparatorChar), next, null));
+                    continue;
+                }
+
+                foreach (var name in names.AsEnumerable().Reverse())
                 {
                     // A slash cannot be in a name. It is written so that the path is no other object's, and never right.
                     var (text, bytes) = Observation.Stored(shown(name), encoding);
@@ -266,10 +274,12 @@ public abstract class FileSystemFormat<T> : CorpusFormat<T>
     // A lambda in the walk would hold the file system.
     private static Func<T, Stream> Opening(string fsPath) => fs => fs.OpenFile(fsPath, FileMode.Open, FileAccess.Read);
 
-    private static bool CanEnter(string path, Observation into)
+    private static int DepthOf(string path) => path.Count(c => c == '/');
+
+    private static bool CanEnter(string path, int deepest, Observation into)
     {
         var why = path[(path.LastIndexOf('/') + 1)..] is "." or ".." || path.Length > 1 && path[^1] == '/' ? "the folder lists itself"
-            : path.Count(c => c == '/') > MaxDepth ? $"deeper than {MaxDepth} folders"
+            : DepthOf(path) > deepest ? $"deeper than {deepest} folders"
             : into.IsFull ? $"more than {into.Limit} objects"
             : null;
         if (why is not null)

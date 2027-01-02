@@ -15,7 +15,11 @@ namespace CorpusTests;
 /// <param name="Lines">The volume's line, then the objects.</param>
 /// <param name="Events">What went wrong beside the errors of objects.</param>
 /// <param name="LeftOut">The known hangs, which were not touched. It can be the volume.</param>
-internal sealed record Answer(bool Opened, string? OpenError, IReadOnlyList<JsonObject> Lines, IReadOnlyList<ReadEvent> Events, IReadOnlySet<string> LeftOut);
+internal sealed record Answer(bool Opened, string? OpenError, IReadOnlyList<JsonObject> Lines, IReadOnlyList<ReadEvent> Events, IReadOnlySet<string> LeftOut)
+{
+    /// <summary>The folders that were only gone through: see <see cref="Observation.NextBelow" />.</summary>
+    public IReadOnlySet<string> GoneThrough { get; init; } = new HashSet<string>();
+}
 
 /// <summary>What a reader did with a case.</summary>
 public enum Verdict
@@ -201,7 +205,7 @@ internal static partial class Judge
 
         // The folders of cases that were taken out. What is right there is not settled, also for a case of the whole volume.
         var gone = (expect["no_case"] as JsonArray ?? []).Select(folder => Guide.Str(folder!["path"])).ToList();
-        var differences = check.Wrong.Where(w => KindOf(w) != "missing" || !unread.Contains(w.Path))
+        var differences = check.Wrong.Where(w => KindOf(w) != "missing" || !unread.Contains(w.Path) && !answer.GoneThrough.Contains(w.Path))
             .Where(w => !gone.Any(path => Guide.Covers(path, w.Path)))
             .Select(w => w.Field == "errors" ? w with { What = w.What + string.Concat(errorsOf[w.Path]) } : w)
             .ToList();

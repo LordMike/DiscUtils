@@ -1,9 +1,11 @@
 # fixture	case	verdict	kinds	objects	reason
 ntfs-chk-compress-011	NTFS-CHK-COMPRESS-011	wrong	errors	1	reads a file whose compression value Windows refuses, with no error
+ntfs-dmg-attrlist-013	NTFS-DMG-ATTRLIST-013	wrong	errors,ntfs:streams	1	leaves out the streams whose record is another file's now, with no error
 ntfs-dmg-boot-008	NTFS-DMG-BOOT-008	wrong	errors,ntfs:clusters	6	the common API throws IOException 'Attempt to read beyond end of stream' at files whose data lies inside the image; the cluster count is cut at the end of the image, where the boot sector gives more
 ntfs-dmg-mft-008	NTFS-DMG-MFT-008	wrong	open	1	refuses the volume when record 0 of $MFT is lost (IOException: Corrupt record); it does not read $MFTMirr
 ntfs-dmg-mft-010	NTFS-DMG-MFT-010	wrong	errors,ntfs:attributes,ntfs:index	3	NullReferenceException at a sound file whose record the $MFT bitmap calls free; drops the attribute bits above 0xFFFF
 ntfs-dmg-record-010	-	wrong	ntfs:attributes,ntfs:index	2	drops the attribute bits above 0xFFFF: pinned and unpinned files are normal
+ntfs-dmg-reparse-015	NTFS-DMG-REPARSE-015	wrong	errors	1	gives a reparse point with the tag 0 and no data, with no error
 ntfs-grd-name-018	-	wrong	atime,btime,content,count,ctime,extra,missing,mtime,ntfs:index,object,size	5	the separator \ in paths: the name a\b opens the file b of the folder a; a lone surrogate in a name becomes U+FFFD
 ntfs-grd-name-018	NTFS-GRD-NAME-018	wrong	missing	1	lists the stored name colon/x as colon\x, with no error
 ntfs-val-compress-005	NTFS-VAL-COMPRESS-005	wrong	errors	1	IOException 'Decompression returned too little data' at a unit whose compressed data ends early, where the rest reads as zeros

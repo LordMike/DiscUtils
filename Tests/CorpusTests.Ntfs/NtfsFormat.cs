@@ -43,7 +43,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     private const string Index = "ntfs:index";
 
     /// <summary>What the common API gives of the folder's entry.</summary>
-    private static readonly string[] IndexFields = ["mtime", "atime", "btime", "attributes", "reparse_tag"];
+    private static readonly string[] IndexFields = ["mtime", "atime", "btime", "attributes"];
 
 
     private const string Extended = "it is about extended attributes, which no API gives";
@@ -86,7 +86,8 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         new("ntfs:case_sensitive", "no API gives the flag of a folder"),
         new("ntfs:content_through_reparse", "no API gives it apart from the content, which is compared"),
         new("times and attributes of the common API", "GetLastWriteTimeUtc, GetAttributes and the others give those of the folder's entry, which can be old, where Windows gives the file's own. They are compared with the entry, as ntfs:index, and the file's own with GetFileStandardInformation. A case about the file's own times or attributes is judged by the common API as well", Defect: true),
-        new("ntfs:index allocated, ctime and ea_size, and the size of a folder's entry", "no API gives them. The size of a file's entry is GetFileLength with FileLengthFromDirectoryEntries, and the tag of the entry is compared with the file's own"),
+        new("ntfs:index allocated, ctime and ea_size, and the size of a folder's entry", "no API gives them. The size of a file's entry is GetFileLength with FileLengthFromDirectoryEntries"),
+        new("the tag in ntfs:index", "no API gives the one of the folder's entry, which can be old or 0; the file's own is compared, with its data"),
         new("ntfs:index_after", "no API gives what a folder's entry says of a file"),
         new("ntfs:links", "no API gives all paths of a file; each path, the link count and the file's ID are compared"),
         new("ntfs:need_ea", "no API gives the extended attributes"),
@@ -262,6 +263,8 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     /// <inheritdoc />
     protected override void Volume(NtfsFileSystem fs, JsonObject volume)
     {
+        // Null says that the volume has no such attribute, where Windows gives an empty label.
+        volume["label"] ??= "";
         volume["uuid"] = fs.VolumeId.ToString("x8", CultureInfo.InvariantCulture);
         volume["bytes"] = fs.TotalSectors * fs.SectorSize;
         volume["sector_size"] = fs.SectorSize;
@@ -317,7 +320,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             var tag = (uint)reparse.Tag;
             var word = WindowsFields.TagOf(tag);
             line[Reparse] = new JsonObject { ["tag"] = word, ["data"] = Convert.ToHexStringLower(reparse.Content) };
-            line[Index]!["reparse_tag"] = word;
             if (tag == WindowsFields.SymbolicLink)
             {
                 line["type"] = "symlink";
