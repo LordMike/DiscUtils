@@ -1,3 +1,4 @@
 # fixture	path	kinds	reason
 refs-val-base	"used"	too-low by 943718400	counts the clusters that files reserved, and that lie nowhere yet, neither as used nor as free: Windows counts them as used
 refs-val-cluster-64k	"used"	too-low by 209715200	counts the clusters that files reserved, and that lie nowhere yet, neither as used nor as free: Windows counts them as used
+refs-val-tree-006	"used"	too-low by 943718400	counts the clusters that files reserved, and that lie nowhere yet, neither as used nor as free: Windows counts them as used

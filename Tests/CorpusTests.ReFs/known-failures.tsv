@@ -9,7 +9,15 @@ refs-dmg-dir-003	-	wrong	ctime	1	gives the change time of the folder's entry for
 refs-grd-name-010	-	wrong	count,extra,missing	4	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: two names are the same; e/ is listed as a second e
 refs-grd-name-010	REFS-GRD-NAME-010	wrong	missing	1	lists the stored name e/ as e, with no error
 refs-val-base	REFS-VAL-DIR-001	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-val-checksum-010	REFS-VAL-CHECKSUM-010	wrong	errors	1	gives an error for a wrong checksum, also where the file says that it is not enforced: Windows gives the bytes
 refs-val-info	REFS-VAL-LINK-003	wrong	atime,content,ctime,mtime,size	1	takes size, times and attributes of a second name from that name's entry, which is old: the content is cut at the old size
+refs-val-more	-	wrong	refs:attributes	1	takes times and attributes of a second name from that name's entry, which is old
+refs-val-more	REFS-VAL-LINK-014	wrong	errors,refs:reparse,type	1	does not put a long link target together that is in several rows: an error, and the link is listed as a file
+refs-val-more	REFS-VAL-STREAM-015	wrong	refs:attributes	1	gives the sparse flag that only a named stream has, as Windows does in the listing of the folder, but not for the opened file
 refs-val-name	REFS-VAL-NAME-006	wrong	extra,missing	3	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: two names are the same
+refs-val-sddl	-	wrong	refs:security_descriptor	2	reads a security descriptor from one row, and takes one that goes on in the next rows for damage: no object of the volume has permissions then
+refs-val-sddl	REFS-VAL-INFO-008	wrong	refs:security_descriptor	4	reads a security descriptor from one row, and takes one that goes on in the next rows for damage: no object of the volume has permissions then
+refs-val-split	REFS-VAL-STREAM-012	wrong	atime,ctime,mtime	1	takes times and attributes of a second name from that name's entry, which is old
 refs-val-stream	REFS-VAL-STREAM-004	wrong	refs:streams	1	gives no named streams of a folder
+refs-val-tree-006	-	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
 refs-val-v31-cut	REFS-VAL-LOG-011	wrong	open	1	refuses to apply the log of this 3.1 volume: a record moves a row into a folder that it does not find in the object table

@@ -230,13 +230,17 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
         var id = fs.GetFileId128(fsPath);
         line["refs:file_id"] = string.Create(CultureInfo.InvariantCulture, $"{id.Directory:x}:{id.Index:x}");
         line[ShortName] = fs.GetShortName(fsPath) ?? None;
-        line[Security] = null;
-        if (fs.GetSecurity(fsPath) is { } descriptor)
+        line[Security] = ValueOrError(() =>
         {
+            if (fs.GetSecurity(fsPath) is not { } descriptor)
+            {
+                return null;
+            }
+
             var bytes = new byte[descriptor.BinaryLength];
             descriptor.GetBinaryForm(bytes, 0);
-            line[Security] = WindowsFields.PartsOf(bytes);
-        }
+            return WindowsFields.PartsOf(bytes);
+        });
 
         // Half a surrogate pair is allowed in a name.
         var name = fsPath[(fsPath.LastIndexOf(Path.DirectorySeparatorChar) + 1)..];
@@ -273,6 +277,21 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
             stream => fs.OpenStream(fsPath, stream));
     }
 
+    /// <summary>A value, or the error that it gives: the rest of the object can still be read, and what a folder has in it.</summary>
+    private static JsonNode? ValueOrError(Func<JsonNode?> value)
+    {
+        try
+        {
+            return value();
+        }
+        catch (Exception e) when (IsOfReader(e))
+        {
+            return $"{e.GetType().Name}: {e.Message}";
+        }
+    }
+
+    private static bool IsOfReader(Exception e) => e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException;
+
     /// <summary>Size and SHA-256 of each content by its name, or the error that it gives.</summary>
     private static JsonObject Contents(ReFsFileSystem fs, string path, string field, IEnumerable<string> names, Func<string, Stream> open)
     {
@@ -291,7 +310,7 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
                         : Convert.ToHexStringLower(SHA256.HashData(content)),
                 };
             }
-            catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
+            catch (Exception e) when (IsOfReader(e))
             {
                 contents[name] = $"{e.GetType().Name}: {e.Message}";
             }
