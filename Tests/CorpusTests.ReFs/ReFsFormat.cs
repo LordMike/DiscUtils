@@ -46,10 +46,6 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
 
     private const string FarTimes = "REFS-VAL-INFO-003";
 
-    private const string Bytes = "bytes";
-
-    private const string VolumePath = "volume";
-
     /// <summary>Names in another case that Windows takes for the file, by the case that is about it. The listing has the names as they are stored.</summary>
     private static readonly Dictionary<string, (string Other, string Stored)[]> OtherCase = new(StringComparer.Ordinal)
     {
@@ -95,13 +91,6 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
         new("refs:reserved_clusters", "it is what the running driver keeps back"),
         new("refs:promised_clusters", "no API gives it apart from the free space"),
     ];
-
-    /// <inheritdoc />
-    // Where Windows could not ask the volume itself, as with the older versions, the listing has the size of the partition.
-    public override IReadOnlyList<Gap> GapsOf(Fixture fixture) =>
-        fixture.Listing().First()["volume"]!["refs:clusters"] is null
-            ? [.. Gaps, new(Bytes, "the listing has the size of the partition and not of the volume", Path: VolumePath)]
-            : Gaps;
 
     /// <inheritdoc />
     // The numbers are those of Windows, which gives the free space with and without what the running driver keeps back.
@@ -223,7 +212,7 @@ public sealed class ReFsFormat : FileSystemFormat<ReFsFileSystem>
     {
         var details = fs.GetVolumeDetails();
         volume["uuid"] = details.Serial.ToString("x16", CultureInfo.InvariantCulture);
-        volume[Bytes] = fs.Size;
+        volume["bytes"] = fs.Size;
         volume["refs:version"] = fs.FormatVersion.ToString(2);
         volume["refs:clusters"] = details.TotalClusters;
         volume["refs:cluster_size"] = details.ClusterSize;

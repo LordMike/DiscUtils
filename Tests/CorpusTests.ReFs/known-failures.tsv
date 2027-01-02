@@ -12,5 +12,4 @@ refs-val-base	REFS-VAL-DIR-001	wrong	ctime	1	gives the change time of the folder
 refs-val-info	REFS-VAL-LINK-003	wrong	atime,content,ctime,mtime,size	1	takes size, times and attributes of a second name from that name's entry, which is old: the content is cut at the old size
 refs-val-name	REFS-VAL-NAME-006	wrong	extra,missing	3	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: two names are the same
 refs-val-stream	REFS-VAL-STREAM-004	wrong	refs:streams	1	gives no named streams of a folder
-refs-val-v1-cut	REFS-VAL-OLDV1-004	wrong	open	1	refuses ReFS 1.x
 refs-val-v31-cut	REFS-VAL-LOG-011	wrong	open	1	refuses to apply the log of this 3.1 volume: a record moves a row into a folder that it does not find in the object table
