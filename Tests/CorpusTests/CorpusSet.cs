@@ -63,8 +63,12 @@ public sealed class CorpusSet
     /// <summary>Reads the manifest of a fixture.</summary>
     public Fixture Load(string fixture) => new(this, fixture, Manifest(fixture));
 
+    /// <summary>The name of a fixture's files, which two rows can share.</summary>
+    internal static string ManifestNameOf(string fixture) =>
+        fixture.EndsWith(Fixture.Intercepted, StringComparison.Ordinal) ? fixture[..^Fixture.Intercepted.Length] : fixture;
+
     private JsonObject Manifest(string fixture) =>
-        JsonNode.Parse(File.ReadAllBytes(Path.Combine(ManifestFolder, fixture + ManifestSuffix)))!.AsObject();
+        JsonNode.Parse(File.ReadAllBytes(Path.Combine(ManifestFolder, ManifestNameOf(fixture) + ManifestSuffix)))!.AsObject();
 
     /// <summary>Opens a listing or an image: the file itself, or its published form &lt;file&gt;.zst.</summary>
     public Stream OpenFile(string file)
@@ -108,7 +112,7 @@ public sealed class CorpusSet
     {
         var names = Directory.EnumerateFiles(ManifestFolder, "*" + ManifestSuffix)
             .Select(path => Path.GetFileName(path)[..^ManifestSuffix.Length])
-            .Where(name => only.Count == 0 || only.Contains(name))
+            .Where(name => only.Count == 0 || only.Any(o => ManifestNameOf(o) == name))
             .Order(StringComparer.Ordinal);
         var fixtures = new List<string>();
         var missing = new List<(string, string)>();
@@ -126,7 +130,9 @@ public sealed class CorpusSet
             missing.AddRange(absent.Select(file => (name, file)));
             if (absent.Count == 0)
             {
-                fixtures.Add(name);
+                // Two checks of the same cases: see FullPaths.cs.
+                string[] rows = fixture.Images.Any(image => image.Link is not null) ? [name, name + Fixture.Intercepted] : [name];
+                fixtures.AddRange(rows.Where(row => only.Count == 0 || only.Contains(name) || only.Contains(row)));
             }
         }
 

@@ -27,19 +27,32 @@ public sealed class FixtureDisks : IDisposable
     /// <summary>The files of a fixture whose container is under test, else null.</summary>
     public PlacedFiles? Files { get; private init; }
 
+    /// <summary>The same files as a file system, in the place of <see cref="Files" />, for the row of a fixture that is read through one.</summary>
+    public Finder? Finder { get; private init; }
+
     /// <summary>Loads the images of a fixture. This is before anything of DiscUtils runs.</summary>
     public static IReadOnlyList<LoadedImage> Load(Fixture fixture) => [.. fixture.Images.Select(image => new LoadedImage(fixture.Set, image))];
 
     /// <summary>Opens the disks of a fixture for the test itself.</summary>
-    public static FixtureDisks Open(Fixture fixture) => Open(Load(fixture), () => { });
+    public static FixtureDisks Open(Fixture fixture) => Open(Load(fixture), () => { }, fixture.IsIntercepted);
 
     /// <summary>Opens the disks in the images.</summary>
     /// <param name="images">The images.</param>
     /// <param name="onRead">Is called before each read of an image, and can end the reader with an exception.</param>
-    public static FixtureDisks Open(IReadOnlyList<LoadedImage> images, Action onRead)
+    /// <param name="intercept">Whether the files with places are a <see cref="Finder" />.</param>
+    public static FixtureDisks Open(IReadOnlyList<LoadedImage> images, Action onRead, bool intercept = false)
     {
         var placed = images.Where(loaded => loaded.Image.Place is not null).ToList();
-        var disks = new FixtureDisks { Files = placed.Count > 0 ? new PlacedFiles(placed, onRead) : null };
+        foreach (var loaded in placed)
+        {
+            loaded.Image.Link?.Check(loaded);
+        }
+
+        var disks = new FixtureDisks
+        {
+            Files = placed.Count > 0 && !intercept ? new PlacedFiles(placed, onRead) : null,
+            Finder = placed.Count > 0 && intercept ? new Finder(placed, onRead) : null,
+        };
         try
         {
             foreach (var loaded in images.Except(placed))
@@ -65,5 +78,6 @@ public sealed class FixtureDisks : IDisposable
         }
 
         Files?.Dispose();
+        Finder?.Dispose();
     }
 }

@@ -238,6 +238,8 @@ public sealed class ContainerTests : IDisposable
         public override IReadOnlyList<Gap> Gaps => [new("past-end", "always", Defect: true)];
 
         protected override VirtualDisk Open(string path) => new Disk(path, FileAccess.Read);
+
+        protected override VirtualDisk Open(DiscFileSystem files, string path) => new Disk(files, path, FileAccess.Read);
     }
 
     /// <summary>Gives zeros for what is behind a MiB where the read began before it.</summary>

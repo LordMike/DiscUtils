@@ -128,6 +128,9 @@ public sealed class Observation
     /// <summary>Why it did not.</summary>
     internal string? OpenError { get; private set; }
 
+    /// <summary>The paths that the reader asked a <see cref="Finder" /> for, for a failure message.</summary>
+    internal string? Asked { get; set; }
+
     /// <summary>The operation that runs, or ran last, with its object.</summary>
     internal string Place { get; private set; } = $"{Mount} {VolumePath}";
 

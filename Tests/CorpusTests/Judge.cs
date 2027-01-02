@@ -61,6 +61,9 @@ public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenErr
 {
     private const int DifferencesShown = 10;
 
+    /// <summary>The paths that the reader asked for, where it was given a file system.</summary>
+    public string? Asked { get; init; }
+
     /// <summary>Fails when a case is worse, better or other than the list of known failures says.</summary>
     public void AssertMatchesBaseline(Baseline baseline)
     {
@@ -74,6 +77,11 @@ public sealed record FixtureResult(Fixture Fixture, bool Opened, string? OpenErr
         if (OpenError is not null)
         {
             text.Append($"the reader did not open it: {OpenError}\n");
+        }
+
+        if (Asked is not null)
+        {
+            text.Append($"the reader asked for: {Asked}\n");
         }
 
         foreach (var change in changes)

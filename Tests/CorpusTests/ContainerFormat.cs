@@ -25,18 +25,24 @@ public abstract class ContainerFormat : CorpusFormat<PlacedDisk>
     /// <summary>Opens the disk in a file, with the parents that it names.</summary>
     protected abstract VirtualDisk Open(string path);
 
+    /// <summary>
+    /// The same for a file in a file system. This is the disk's constructor: VirtualDisk.OpenDisk() puts a separator before each path that it asks the
+    /// file system for, also before a full path of Windows, which is then none that any file system has.
+    /// </summary>
+    protected abstract VirtualDisk Open(DiscFileSystem files, string path);
+
     /// <inheritdoc />
     protected sealed override Func<PlacedDisk> Opening(Fixture fixture, FixtureDisks disks)
     {
-        var files = disks.Files!;
+        var (files, finder) = (disks.Files, disks.Finder);
         return () =>
         {
             // The reader finds most of what is wrong with a disk only when its content is asked for: that refuses it too.
-            var disk = Open(files.Image);
+            var disk = finder is null ? Open(files!.Image) : Open(finder, finder.Image);
             try
             {
                 _ = disk.Content;
-                return new(disk, files.NameOf);
+                return new(disk, finder is null ? files!.NameOf : finder.NameOf);
             }
             catch
             {

@@ -61,9 +61,16 @@ internal static class FixtureReader
                 using var now = ReadingNow.Of(fixture);
                 var images = FixtureDisks.Load(fixture);
                 into.Start(now);
-                using var disks = FixtureDisks.Open(images, into.Check);
-                work(disks, into);
-                into.End();
+                using var disks = FixtureDisks.Open(images, into.Check, fixture.IsIntercepted);
+                try
+                {
+                    work(disks, into);
+                    into.End();
+                }
+                finally
+                {
+                    into.Asked = disks.Finder?.Asked;
+                }
             }
             catch (Exception e)
             {

@@ -11,4 +11,7 @@ public sealed class VhdxFormat : ContainerFormat
 
     /// <inheritdoc />
     protected override VirtualDisk Open(string path) => new DiscUtils.Vhdx.Disk(path, FileAccess.Read);
+
+    /// <inheritdoc />
+    protected override VirtualDisk Open(DiscFileSystem files, string path) => new DiscUtils.Vhdx.Disk(files, path, FileAccess.Read);
 }

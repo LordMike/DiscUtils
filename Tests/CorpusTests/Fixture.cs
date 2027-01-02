@@ -10,7 +10,8 @@ namespace CorpusTests;
 /// <param name="File">The name of the file, without the .zst of the published form.</param>
 /// <param name="Role">image, journal, volume, realtime, log or pv, and of a VHD or VHDX parent, extent or decoy.</param>
 /// <param name="Place">The path that the file has to have for the others to find it, where the container itself is under test. Null: it is a VHDX that only holds the disk.</param>
-public sealed record FixtureImage(string File, string Role, string? Place = null);
+/// <param name="Link">The full path by which it names its parent, where it does.</param>
+public sealed record FixtureImage(string File, string Role, string? Place = null, FullPathLink? Link = null);
 
 /// <summary>Whether a volume has to open. Unlisted: it has to, and only the objects of the block are known.</summary>
 public enum ExpectOpen
@@ -70,12 +71,15 @@ public sealed class Fixture
 {
     private readonly JsonObject _view;
 
+    /// <summary>Behind the name of a fixture: the row of one with a full path in which the reader is given a file system that has it.</summary>
+    internal const string Intercepted = "+finder";
+
     internal Fixture(CorpusSet set, string name, JsonObject manifest)
     {
         Set = set;
         Name = name;
         Images = [.. manifest["images"]!.AsArray().Select(image => new FixtureImage((string)image!["file"]!, (string)image["role"]!,
-            (string?)image["container"] == "none" ? (string)image["place"]! : null))];
+            (string?)image["container"] == "none" ? (string)image["place"]! : null, FullPathLink.Of(image["full_path"])))];
         _view = manifest["views"]![0]!.AsObject();
         Mount = [.. (_view["mount"] as JsonArray ?? []).Select(option => (string)option!)];
         SectorSize = (int?)manifest["sector_size"] ?? 512;
@@ -93,8 +97,11 @@ public sealed class Fixture
     /// <summary>The limit of a broken disk, or null: the disk is sound, or its manifest is older than version 7.</summary>
     public DiskLimit? Limit { get; }
 
-    /// <summary>The fixture's name.</summary>
+    /// <summary>The fixture's name, with <see cref="Intercepted" /> behind it for that row.</summary>
     public string Name { get; }
+
+    /// <summary>Whether the reader is given a file system that has the files, and no path of this machine.</summary>
+    public bool IsIntercepted => Name.EndsWith(Intercepted, StringComparison.Ordinal);
 
     /// <summary>The set it is of.</summary>
     public CorpusSet Set { get; }
@@ -118,7 +125,7 @@ public sealed class Fixture
     public IReadOnlyList<ExpectCase> Cases { get; }
 
     /// <summary>The text about the fixture for people.</summary>
-    public string ReadmePath => Path.Combine(Set.ManifestFolder, Name + ".readme.md");
+    public string ReadmePath => Path.Combine(Set.ManifestFolder, CorpusSet.ManifestNameOf(Name) + ".readme.md");
 
     internal string ListingFile => (string)_view["file"]!;
 
