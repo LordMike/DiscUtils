@@ -45,13 +45,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     /// <summary>What the common API gives of the folder's entry.</summary>
     private static readonly string[] IndexFields = ["mtime", "atime", "btime", "attributes", "reparse_tag"];
 
-    private const uint SymbolicLink = 0xA000000C;
-
-
-    /// <summary>The length of a time of the listing, such as 2026-12-30T00:05:09.3015772Z.</summary>
-    private const int SevenDigits = 28;
-
-    private static readonly string[] TimeFields = ["mtime", "atime", "ctime", "btime"];
 
     private const string Extended = "it is about extended attributes, which no API gives";
 
@@ -65,15 +58,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         ["NTFS-VAL-ATTR-005"] = "it is about the object ID, which no API gives",
     };
 
-    // By their bits, in the order of these. The set's own words.
-    private static readonly (uint Bit, string Word)[] Attributes =
-    [
-        (0x1, "readonly"), (0x2, "hidden"), (0x4, "system"), (0x10, "directory"), (0x20, "archive"), (0x40, "device"), (0x80, "normal"),
-        (0x100, "temporary"), (0x200, "sparse_file"), (0x400, "reparse_point"), (0x800, "compressed"), (0x1000, "offline"),
-        (0x2000, "not_content_indexed"), (0x4000, "encrypted"), (0x8000, "integrity_stream"), (0x10000, "virtual"), (0x20000, "no_scrub_data"),
-        (0x40000, "ea"), (0x80000, "pinned"), (0x100000, "unpinned"), (0x400000, "recall_on_data_access"),
-    ];
-
     /// <summary>
     /// The holes of the named streams that have any, by path and name, as the listing has them: a hint, as for the content of a file, since the
     /// guide hashes a content without its holes.
@@ -81,17 +65,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
     private static readonly ConditionalWeakTable<NtfsFileSystem, Dictionary<string, List<(long Offset, long Length)>>> HolesOfStreams = new();
 
     private static readonly ConditionalWeakTable<Fixture, Dictionary<string, JsonObject>> ListedStreams = new();
-
-    private static readonly Dictionary<uint, string> Tags = new()
-    {
-        [0xA0000003] = "mount_point",
-        [SymbolicLink] = "symlink",
-        [0x80000017] = "wof",
-        [0x80000013] = "dedup",
-        [0x8000001B] = "app_exec_link",
-        [0xA000001D] = "lx_symlink",
-        [0x80000023] = "af_unix",
-    };
 
     /// <inheritdoc />
     public override string Name => "ntfs";
@@ -162,7 +135,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
                     ["mtime"] = Observation.Time(fs.GetLastWriteTimeUtc(fsPath)),
                     ["atime"] = Observation.Time(fs.GetLastAccessTimeUtc(fsPath)),
                     ["btime"] = Observation.Time(fs.GetCreationTimeUtc(fsPath)),
-                    ["ntfs:attributes"] = WordsOf((uint)fs.GetAttributes(fsPath)),
+                    ["ntfs:attributes"] = WindowsFields.WordsOf((uint)fs.GetAttributes(fsPath)),
                 };
                 foreach (var (field, value) in given)
                 {
@@ -207,9 +180,9 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         // The listing writes times to the 100 ns of NTFS, and the reader gives them with the digits of the other formats.
-        foreach (var field in TimeFields.Where(line.ContainsKey))
+        foreach (var field in WindowsFields.TimeFields.Where(line.ContainsKey))
         {
-            line[field] = Padded(line[field]);
+            line[field] = WindowsFields.Padded(line[field]);
         }
 
         var isFolder = (string?)line["type"] == "dir";
@@ -228,7 +201,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 
         if ((string?)line[Security] is { } descriptor)
         {
-            line[Security] = PartsOf(Convert.FromHexString(descriptor));
+            line[Security] = WindowsFields.PartsOf(Convert.FromHexString(descriptor));
         }
 
         (line[Reparse] as JsonObject)?.Remove("print_name");
@@ -237,7 +210,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             // The reader gives the size of a file's entry alone, and a link to a folder is a folder there.
             var isFile = !isFolder && !(line["ntfs:attributes"] as JsonArray ?? []).Any(word => (string?)word == "directory");
             line[Index] = new JsonObject(IndexFields.Append(isFile ? "size" : null).OfType<string>().Where(index.ContainsKey)
-                .Select(field => KeyValuePair.Create(field, Padded(index[field]?.DeepClone()))));
+                .Select(field => KeyValuePair.Create(field, WindowsFields.Padded(index[field]?.DeepClone()))));
         }
 
         if (line[StreamsField] is JsonObject streams)
@@ -269,9 +242,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
 
     /// <summary>The value, or <see cref="None" /> for null where it is known that there is none.</summary>
     private static JsonNode? OrNone(JsonNode? value, bool isKnown = true) => value ?? (isKnown ? None : null);
-
-    private static JsonNode? Padded(JsonNode? time) =>
-        time is JsonValue value && value.TryGetValue(out string? text) && text is { Length: SevenDigits } && text[^1] == 'Z' ? text[..^1] + "00Z" : time;
 
     /// <inheritdoc />
     protected override Func<NtfsFileSystem> Opening(Fixture fixture, FixtureDisks disks)
@@ -309,7 +279,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
             ["mtime"] = line["mtime"]?.DeepClone(),
             ["atime"] = line["atime"]?.DeepClone(),
             ["btime"] = line["btime"]?.DeepClone(),
-            ["attributes"] = WordsOf((uint)fs.GetAttributes(fsPath)),
+            ["attributes"] = WindowsFields.WordsOf((uint)fs.GetAttributes(fsPath)),
         };
         if (type == "file")
         {
@@ -321,7 +291,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         line["atime"] = Observation.Time(own.LastAccessTime);
         line["btime"] = Observation.Time(own.CreationTime);
         line["ctime"] = Observation.Time(own.ChangeTime);
-        line["ntfs:attributes"] = WordsOf((uint)own.FileAttributes);
+        line["ntfs:attributes"] = WindowsFields.WordsOf((uint)own.FileAttributes);
         line["nlink"] = fs.GetHardLinkCount(fsPath);
         var id = fs.GetFileId(fsPath);
         line["object"] = id;
@@ -331,7 +301,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         {
             var bytes = new byte[descriptor.BinaryLength];
             descriptor.GetBinaryForm(bytes, 0);
-            line[Security] = PartsOf(bytes);
+            line[Security] = WindowsFields.PartsOf(bytes);
         }
 
         // Half a surrogate pair is allowed in a name.
@@ -345,10 +315,10 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         if (fs.GetReparsePoint(fsPath) is { } reparse)
         {
             var tag = (uint)reparse.Tag;
-            var word = Tags.GetValueOrDefault(tag) ?? string.Create(CultureInfo.InvariantCulture, $"unknown_0x{tag:x8}");
+            var word = WindowsFields.TagOf(tag);
             line[Reparse] = new JsonObject { ["tag"] = word, ["data"] = Convert.ToHexStringLower(reparse.Content) };
             line[Index]!["reparse_tag"] = word;
-            if (tag == SymbolicLink)
+            if (tag == WindowsFields.SymbolicLink)
             {
                 line["type"] = "symlink";
             }
@@ -398,7 +368,7 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
                 try
                 {
                     using var content = fs.OpenFile(streamPath, FileMode.Open, FileAccess.Read);
-                    stream["content"] = holes.TryGetValue($"{path}:{name}", out var inStream) ? WithoutHoles(content, inStream) : Convert.ToHexStringLower(SHA256.HashData(content));
+                    stream["content"] = holes.TryGetValue($"{path}:{name}", out var inStream) ? WindowsFields.WithoutHoles(content, inStream) : Convert.ToHexStringLower(SHA256.HashData(content));
                 }
                 catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
                 {
@@ -459,32 +429,6 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         return holes;
     }
 
-    /// <summary>The SHA-256 of what lies outside the holes, as the guide hashes a content. A hole has to read as zeros.</summary>
-    private static string WithoutHoles(Stream content, List<(long Offset, long Length)> holes)
-    {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var buffer = new byte[1 << 16];
-        var at = 0L;
-        int read;
-        while ((read = content.Read(buffer)) > 0)
-        {
-            for (var i = 0; i < read; i++, at++)
-            {
-                var place = at;
-                if (!holes.Exists(hole => place >= hole.Offset && place < hole.Offset + hole.Length))
-                {
-                    hash.AppendData(buffer, i, 1);
-                }
-                else if (buffer[i] != 0)
-                {
-                    return $"not zero in a hole at {at}";
-                }
-            }
-        }
-
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
-    }
-
     /// <summary>The runs that are on the disk, as first cluster and count, neighbours as one. The reader does not say where in the file they are.</summary>
     private static JsonArray? OnDisk(JsonNode? runs) => runs is null ? null
         : Joined(runs.AsArray().Select(run => ((long)run![1]!, (long)run[2]!)).Where(run => run.Item1 >= 0));
@@ -505,36 +449,5 @@ public sealed partial class NtfsFormat : FileSystemFormat<NtfsFileSystem>
         }
 
         return joined.Count == 0 ? null : new([.. joined.Select(run => new JsonArray(run.Cluster, run.Count))]);
-    }
-
-    /// <summary>A security descriptor by its parts. They can lie in any order, and with room between them.</summary>
-    private static string PartsOf(ReadOnlySpan<byte> descriptor)
-    {
-        var parts = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"control {BinaryPrimitives.ReadUInt16LittleEndian(descriptor[2..]):x4}"));
-        foreach (var (name, place) in new[] { ("owner", 4), ("group", 8), ("sacl", 12), ("dacl", 16) })
-        {
-            var at = BinaryPrimitives.ReadInt32LittleEndian(descriptor[place..]);
-            if (at != 0)
-            {
-                // The second byte of an SID counts its numbers, and the second word of a list is its size.
-                var part = descriptor[at..];
-                var size = name is "owner" or "group" ? 8 + 4 * part[1] : BinaryPrimitives.ReadUInt16LittleEndian(part[2..]);
-                parts.Append(CultureInfo.InvariantCulture, $" {name} {Convert.ToHexStringLower(part[..size])}");
-            }
-        }
-
-        return parts.ToString();
-    }
-
-    private static JsonArray WordsOf(uint attributes)
-    {
-        var words = Attributes.Where(attribute => (attributes & attribute.Bit) != 0).Select(attribute => (JsonNode)attribute.Word).ToList();
-        var unknown = Attributes.Aggregate(attributes, (left, attribute) => left & ~attribute.Bit);
-        if (unknown != 0)
-        {
-            words.Add(string.Create(CultureInfo.InvariantCulture, $"0x{unknown:x}"));
-        }
-
-        return new([.. words.DefaultIfEmpty("normal")]);
     }
 }

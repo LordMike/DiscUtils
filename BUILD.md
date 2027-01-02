@@ -70,7 +70,7 @@ Keep reference images read-only; use disposable images for mutation and native c
 
 ### Corpus sets
 
-`Tests/CorpusTests.Btrfs`, `.ExFat`, `.Ext4`, `.Fat`, `.Iso9660`, `.Lvm`, `.Ntfs`, `.Partitions`, `.SquashFs`, `.Udf` and `.Xfs` read a set of small images each, made with Linux, and compare every object with what Linux shows. The NTFS images are made and listed mostly with Windows, and compared with what Windows shows. The NTFS test opens the volumes with `HideHiddenFiles` and `HideSystemFiles` off, as Windows lists those files; the metafiles stay hidden. `.Vhd` and `.Vhdx` read disk images, and compare the virtual disk with what Windows shows. [Tests/CorpusTests](Tests/CorpusTests) has the shared part and its self-tests. CI has no sets: it runs the self-tests, and the format projects are skipped without a set. They need modern .NET, so they say nothing about net46 and net48.
+`Tests/CorpusTests.Btrfs`, `.ExFat`, `.Ext4`, `.Fat`, `.Iso9660`, `.Lvm`, `.Ntfs`, `.Partitions`, `.ReFs`, `.SquashFs`, `.Udf` and `.Xfs` read a set of small images each, made with Linux, and compare every object with what Linux shows. The NTFS images are made and listed mostly with Windows, and the ReFS ones only with it, and compared with what Windows shows. The NTFS test opens the volumes with `HideHiddenFiles` and `HideSystemFiles` off, as Windows lists those files; the metafiles stay hidden. The ReFS test opens them with `ReplayLog` on, as Windows applies the log on every mount; the default leaves it out. `.Vhd` and `.Vhdx` read disk images, and compare the virtual disk with what Windows shows. [Tests/CorpusTests](Tests/CorpusTests) has the shared part and its self-tests. CI has no sets: it runs the self-tests, and the format projects are skipped without a set. They need modern .NET, so they say nothing about net46 and net48.
 
 The sets come from [DiscUtils/Test-Fixtures](https://github.com/DiscUtils/Test-Fixtures): the manifests are in Git, and the listings and images are release files. In a checkout, `python tools/corpus/common/fetch.py squashfs` downloads those of one format beside its manifests. Its `docs/using-the-sets.md` says what a reader has to do with a fixture, and `Guide.cs` follows it.
 
@@ -95,7 +95,7 @@ dotnet test Tests/CorpusTests.SquashFs/CorpusTests.SquashFs.csproj -c Release -f
 | --- | --- |
 | `Fixture` | Reads a disk from front to back and compares it with its listing. |
 | `ReadsInOtherOrders` | Reads the files that were right again, in other orders. |
-| `GivesUsedAndFreeSpace` | Compares the space of the volume. Btrfs, exFAT, ext4, FAT, NTFS and XFS have it. |
+| `GivesUsedAndFreeSpace` | Compares the space of the volume. Btrfs, exFAT, ext4, FAT, NTFS, ReFS and XFS have it. |
 | `SetIsComplete` | Every file that a manifest of the set names is there. |
 | `KnownFailuresAreCurrent` | The lists name only fixtures that the set has. |
 | `ListingsPassAsTheirOwnReading` | Each listing, given as the reader's answer, is right. It tests the comparison, and not DiscUtils. |
@@ -155,6 +155,7 @@ In the sets of VHD and VHDX the container itself is under test (`ContainerFormat
 - XFS: both between two bounds, as the format has several counts: at most the groups' free blocks with the free lists and the free space trees, which is also what an up to date superblock says, and at least the groups' free blocks alone or what Linux says, which holds some back.
 - btrfs: used space exactly, either Linux' number, with all copies in units of the data's copies, or the superblock's, which counts each byte once and is what `btrfs filesystem show` prints. Free space at most what Linux calls free, as how much fits depends on the chunks that are still to be made. A volume is skipped where Linux adds a reserve that it estimates, or takes all block groups as full.
 - NTFS: used and free space exactly, as both are a count of bits in the bitmap. The numbers are those of Windows.
+- ReFS: used space exactly, and free space exactly, with what the running driver keeps back or without it. The numbers are those of Windows, which counts clusters that files reserved, and that lie nowhere yet, as used.
 - ISO 9660, SquashFS and UDF: nothing, as DiscUtils says that it does not give the space. LVM, partition tables, VHD and VHDX have no such number.
 
 #### Other systems

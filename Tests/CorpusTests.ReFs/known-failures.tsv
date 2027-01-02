@@ -1,0 +1,16 @@
+# fixture	case	verdict	kinds	objects	reason
+refs-chk-checksum-004	-	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-chk-checksum-005	-	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-dmg-checkpoint-001	REFS-DMG-CHECKPOINT-001	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-dmg-checkpoint-002	REFS-DMG-CHECKPOINT-002	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-dmg-container-002	REFS-DMG-CONTAINER-002	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-dmg-data-008	-	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-dmg-dir-003	-	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-grd-name-010	-	wrong	count,extra,missing	4	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: two names are the same; e/ is listed as a second e
+refs-grd-name-010	REFS-GRD-NAME-010	wrong	missing	1	lists the stored name e/ as e, with no error
+refs-val-base	REFS-VAL-DIR-001	wrong	ctime	1	gives the change time of the folder's entry for a file whose name is in another folder than its record, also from GetFileStandardInformation, where Windows gives the file's own
+refs-val-info	REFS-VAL-LINK-003	wrong	atime,content,ctime,mtime,size	1	takes size, times and attributes of a second name from that name's entry, which is old: the content is cut at the old size
+refs-val-name	REFS-VAL-NAME-006	wrong	extra,missing	3	decodes names with Encoding.Unicode, which makes a lone surrogate U+FFFD: two names are the same
+refs-val-stream	REFS-VAL-STREAM-004	wrong	refs:streams	1	gives no named streams of a folder
+refs-val-v1-cut	REFS-VAL-OLDV1-004	wrong	open	1	refuses ReFS 1.x
+refs-val-v31-cut	REFS-VAL-LOG-011	wrong	open	1	refuses to apply the log of this 3.1 volume: a record moves a row into a folder that it does not find in the object table

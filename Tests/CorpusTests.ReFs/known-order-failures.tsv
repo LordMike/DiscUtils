@@ -1,0 +1,3 @@
+# fixture	path	kinds	reason
+refs-grd-name-010	"/cases/REFS-VAL-NAME-006/x\uFFFDy"	end,order	two names become this one, and it opens the same file for both
+refs-val-name	"/cases/REFS-VAL-NAME-006/x\uFFFDy"	end,order	two names become this one, and it opens the same file for both
